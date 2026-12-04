@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>重本研究室のホームページ</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: "MS P明朝", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    color: #000000;
+    background-color: #ffffff;
+  }
+
+  .frame-container {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    width: 200px;
+    flex-shrink: 0;
+    background-color: #f0f0ff;
+    border-right: 4px ridge #cccccc;
+    padding: 25px 15px;
+    box-sizing: border-box;
+    font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-size: 14px;
+  }
+
+  .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .sidebar li {
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+  }
+
+  .dot {
+    font-size: 14px;
+    margin-right: 8px;
+  }
+
+  .sidebar a {
+    color: #0000ff;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .sidebar a:visited {
+    color: #800080;
+  }
+
+  .sidebar a:hover {
+    color: #ff0000;
+  }
+
+  .main-content {
+    flex-grow: 1;
+    padding: 30px 40px;
+    box-sizing: border-box;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='130'><text x='15' y='75' fill='%23eef2f5' font-size='24' font-family='serif' font-weight='bold' transform='rotate(-12 130 65)'>SHIGEMOTO LAB</text></svg>");
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin-top: 0;
+    margin-bottom: 12px;
+  }
+
+  /* 90年代風アクセスカウンター */
+  .counter-wrap {
+    text-align: center;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+
+  .counter-digits {
+    display: inline-block;
+    background-color: #000000;
+    color: #00ff00;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    padding: 3px 8px 3px 11px;
+    border: 2px inset #888888;
+    margin: 0 5px;
+    vertical-align: middle;
+  }
+
+  h2 {
+    font-size: 20px;
+    border-bottom: 2px solid #000080;
+    padding-bottom: 4px;
+    margin-top: 0;
+  }
+
+  h3 {
+    font-size: 16px;
+    margin-top: 22px;
+    margin-bottom: 8px;
+    color: #000080;
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid #999999;
+    margin: 20px 0;
+  }
+
+  .top-grid {
+    display: flex;
+    gap: 35px;
+    max-width: 850px;
+    margin: 0 auto;
+    align-items: flex-start;
+  }
+
+  .profile-col {
+    width: 300px;
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  /* 写真スライドショー枠 */
+  .photo-box {
+    width: 240px;
+    height: 300px;
+    border: 1px solid #666666;
+    background-color: #e8e8e8;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 15px;
+  }
+
+  .photo-box img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .photo-box img.active {
+    opacity: 1;
+  }
+
+  .photo-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555555;
+    font-size: 13px;
+    text-align: center;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  /* スパム対策用：@マークを画像（SVG）として表示 */
+  .at-mark {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+    margin: 0 1px;
+  }
+
+  .news-col {
+    flex-grow: 1;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .news-header {
+    text-align: center;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 15px;
+  }
+
+  .news-item {
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #cccccc;
+  }
+
+  .badge-new {
+    color: #ff0000;
+    font-weight: bold;
+    margin-left: 4px;
+  }
+
+  /* トップページ下部の注意書き */
+  .top-footer-note {
+    max-width: 850px;
+    margin: 30px auto 0;
+    padding-top: 12px;
+    border-top: 1px dashed #999999;
+    font-size: 12px;
+    color: #444444;
+    line-height: 1.6;
+  }
+
+  .page-section {
+    display: none;
+    max-width: 850px;
+    margin: 0 auto;
+  }
+
+  .page-section.active {
+    display: block;
+  }
+
+  table.retro-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  table.retro-table th,
+  table.retro-table td {
+    border: 1px solid #888888;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  table.retro-table th {
+    background-color: #e6e6fa;
+    width: 110px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    .frame-container {
+      flex-direction: column;
+    }
+    .sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 4px ridge #cccccc;
+      padding: 12px;
+    }
+    .sidebar ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sidebar li {
+      margin-bottom: 0;
+    }
+    .top-grid {
+      flex-direction: column;
+    }
+    .profile-col {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame-container">
+  <nav class="sidebar">
+    <ul>
+      <li><span class="dot" style="color: #ffcccc;">●</span><a onclick="showPage('top')">トップ</a></li>
+      <li><span class="dot" style="color: #00cc99;">●</span><a onclick="showPage('research')">研究内容</a></li>
+      <li><span class="dot" style="color: #ff9900;">●</span><a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a></li>
+      <li><span class="dot" style="color: #33cccc;">●</span><a onclick="showPage('publications')">研究業績</a></li>
+      <li><span class="dot" style="color: #0099ff;">●</span><a onclick="showPage('members')">メンバー</a></li>
+      <li><span class="dot" style="color: #3366ff;">●</span><a onclick="showPage('classes')">担当授業・卒研</a></li>
+      <li><span class="dot" style="color: #99cc00;">●</span><a onclick="showPage('access')">アクセス・連絡先</a></li>
+    </ul>
+  </nav>
+
+  <main class="main-content">
+
+    <!-- トップページ -->
+    <section id="top" class="page-section active">
+      <h1>重本研究室のホームページ</h1>
+
+      <!-- レトロなアクセスカウンター -->
+      <div class="counter-wrap">
+        あなたは <span id="visitor-counter" class="counter-digits">------</span> 人目の訪問者です
+      </div>
+
+      <div class="top-grid">
+        <div class="profile-col">
+          <!-- 自動切り替えスライドショー -->
+          <div class="photo-box" id="photo-slideshow">
+            <div class="photo-placeholder">
+              写真（photo1.jpg 等）を<br>アップロードすると<br>自動で切り替わります
+            </div>
+          </div>
+          <div>
+            <strong>重本 将也（Shigemoto Masaya）</strong><br>
+            大島商船高等専門学校<br>
+            情報工学科<br>
+            <br>
+            専門分野：生体信号処理（脳波・EEG） / 機械学習 / 工学教育<br>
+            E-mail：<span class="protected-email"></span><br>
+            <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> /
+            <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a>
+          </div>
+        </div>
+
+        <div class="news-col">
+          <div class="news-header">★★★ 最新情報 ★★★</div>
+          <div class="news-item">
+            <strong>・ホームページを開設しました</strong><span class="badge-new">NEW!</span><br>
+            研究業績は researchmap と連携して自動更新されます。
+          </div>
+          <div class="news-item">
+            <strong>・研究シーズを公開しています</strong><br>
+            共同研究・技術相談の参考として、<a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ集（PDF）</a>をご覧ください。
+          </div>
+          <div class="news-item">
+            <strong>・研究室配属（4年生向け）</strong><br>
+            研究室見学は随時受け付けています。気軽に居室までお越しください。
+          </div>
+        </div>
+      </div>
+
+      <!-- トップページ下部の注意書き -->
+      <div class="top-footer-note">
+        ※本ホームページの「研究業績」は、<a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> の公開情報と連動して自動更新されています。<br>
+        ※当サイトの内容、テキスト、画像等の無断転載・無断使用を固く禁じます。
+      </div>
+    </section>
+
+    <!-- 研究内容 -->
+    <section id="research" class="page-section">
+      <h2>研究内容</h2>
+      <p>本研究室では、主に以下のテーマを中心に研究を行っています。</p>
+      <ul>
+        <li><strong>生体信号処理・脳波（EEG）解析：</strong> 脳波データを用いた状態推定や深層学習（CNN等）による分類手法の研究</li>
+        <li><strong>IoT・組込みシステム応用：</strong> M5Stack等のマイコン・エッジAIデバイスを用いた計測・支援システムの開発</li>
+        <li><strong>工学教育・プログラミング教育：</strong> プログラミングコンテスト等の実践的活動を通じた教育効果の検証</li>
+      </ul>
+      <p>詳しい研究紹介は <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ（PDF）</a> もご覧ください。</p>
+    </section>
+
+    <!-- 研究業績（researchmap API 自動反映エリア） -->
+    <section id="publications" class="page-section">
+      <h2>研究業績</h2>
+      <p>※この一覧は <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> から自動取得しています。</p>
+      <!-- RESEARCHMAP_AUTO_START -->
+      <p>（GitHub Actionsを実行すると、ここに最新の業績一覧が自動挿入されます）</p>
+      <!-- RESEARCHMAP_AUTO_END -->
+    </section>
+
+    <!-- メンバー -->
+    <section id="members" class="page-section">
+      <h2>メンバー</h2>
+      <table class="retro-table">
+        <tr><th>教員</th><td>重本 将也</td></tr>
+        <tr><th>専攻科生</th><td>〇名</td></tr>
+        <tr><th>本科5年生</th><td>〇名</td></tr>
+      </table>
+    </section>
+
+    <!-- 担当授業・卒研 -->
+    <section id="classes" class="page-section">
+      <h2>担当授業・卒業研究</h2>
+      <p><strong>主な担当分野：</strong> C/C++プログラミング、Linux・OS、機械学習、生体信号処理 など</p>
+      <hr>
+      <p><strong>過去の卒業研究テーマ例：</strong></p>
+      <ul>
+        <li>（ここに過去の卒研テーマを記載してください）</li>
+      </ul>
+    </section>
+
+    <!-- アクセス・連絡先 -->
+    <section id="access" class="page-section">
+      <h2>アクセス・連絡先</h2>
+      <table class="retro-table">
+        <tr><th>所在地</th><td>〒742-2193 山口県大島郡周防大島町小松1091-1<br>大島商船高等専門学校 情報工学科（〇〇棟 〇階）</td></tr>
+        <tr><th>E-mail</th><td><span class="protected-email"></span><br><span style="font-size:12px; color:#555555;">※スパム対策のため、@マークは画像で表示しています。送信時は手動で入力してください。</span></td></tr>
+        <tr><th>researchmap</th><td><a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">https://researchmap.jp/m-shigemoto_oshima</a></td></tr>
+      </table>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // 1. ページ切り替え
+  function showPage(pageId) {
+    document.querySelectorAll('.page-section').forEach(sec => {
+      sec.classList.remove('active');
+    });
+    const target = document.getElementById(pageId);
+    if (target) {
+      target.classList.add('active');
+      window.scrollTo(0, 0);
+    }
+  }
+
+  // 2. 来場者カウンター（無料カウンターAPIを利用し、6桁ゼロ埋めで表示）
+  (function initCounter() {
+    const el = document.getElementById('visitor-counter');
+    fetch('https://api.counterapi.dev/v1/shigemoto-lab-oshima/visits/up')
+      .then(res => res.json())
+      .then(data => {
+        if (typeof data.count === 'number') {
+          el.textContent = String(data.count).padStart(6, '0');
+        }
+      })
+      .catch(() => {
+        // 通信失敗時のフォールバック
+        el.textContent = '000001';
+      });
+  })();
+
+  // 3. トップページ写真の自動切り替え（4秒ごと）
+  // GitHubリポジトリにアップロードした画像ファイル名をここに並べます
+  const PHOTO_LIST = [
+    'photo1.jpg',
+    'photo2.jpg',
+    'photo3.jpg'
+  ];
+
+  (function initSlideshow() {
+    const box = document.getElementById('photo-slideshow');
+    const loadedImgs = [];
+
+    PHOTO_LIST.forEach((src) => {
+      const img = new Image();
+      img.onload = () => {
+        if (loadedImgs.length === 0) {
+          box.innerHTML = ''; // 最初の画像が読み込めたらプレースホルダーを消す
+          img.classList.add('active');
+        }
+        box.appendChild(img);
+        loadedImgs.push(img);
+      };
+      img.src = src;
+    });
+
+    let current = 0;
+    setInterval(() => {
+      if (loadedImgs.length <= 1) return;
+      loadedImgs[current].classList.remove('active');
+      current = (current + 1) % loadedImgs.length;
+      loadedImgs[current].classList.add('active');
+    }, 4000);
+  })();
+
+  // 4. メールアドレスのスパム対策（HTMLソースに@を残さず、SVG画像で描画）
+  (function renderEmail() {
+    const user = ['shigemoto', 'masaya'].join('.');
+    const domain = ['oshima-k', 'ac', 'jp'].join('.');
+    const atSvg = '<svg class="at-mark" viewBox="0 0 24 24" aria-label="at"><text x="1" y="19" font-size="20" font-family="serif" fill="#000000">&#64;</text></svg>';
+    document.querySelectorAll('.protected-email').forEach(el => {
+      el.innerHTML = user + atSvg + domain;
+    });
+  })();
+</script>
+
+</body>
+</html>
