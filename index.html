@@ -20,7 +20,7 @@
   }
 
   .sidebar {
-    width: 200px;
+    width: 220px;
     flex-shrink: 0;
     background-color: #f0f0ff;
     border-right: 4px ridge #cccccc;
@@ -39,12 +39,14 @@
   .sidebar li {
     margin-bottom: 18px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    line-height: 1.4;
   }
 
   .dot {
     font-size: 14px;
     margin-right: 8px;
+    flex-shrink: 0;
   }
 
   .sidebar a {
@@ -205,6 +207,39 @@
     margin-left: 4px;
   }
 
+  /* ブログ記事のスタイル */
+  .blog-entry {
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid #888888;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .blog-entry-header {
+    border-bottom: 1px dotted #888888;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+
+  .blog-date {
+    font-size: 12px;
+    color: #555555;
+    margin-right: 10px;
+  }
+
+  .blog-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #000080;
+  }
+
+  .blog-body {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
   /* トップページ下部の注意書き */
   .top-footer-note {
     max-width: 850px;
@@ -248,6 +283,11 @@
     white-space: nowrap;
   }
 
+  table.retro-table ul {
+    margin: 4px 0 4px 18px;
+    padding: 0;
+  }
+
   @media (max-width: 720px) {
     .frame-container {
       flex-direction: column;
@@ -281,11 +321,10 @@
   <nav class="sidebar">
     <ul>
       <li><span class="dot" style="color: #ffcccc;">●</span><a onclick="showPage('top')">トップ</a></li>
-      <li><span class="dot" style="color: #00cc99;">●</span><a onclick="showPage('research')">研究内容</a></li>
-      <li><span class="dot" style="color: #ff9900;">●</span><a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a></li>
       <li><span class="dot" style="color: #33cccc;">●</span><a onclick="showPage('publications')">研究業績</a></li>
-      <li><span class="dot" style="color: #0099ff;">●</span><a onclick="showPage('members')">メンバー</a></li>
-      <li><span class="dot" style="color: #3366ff;">●</span><a onclick="showPage('classes')">担当授業・卒研</a></li>
+      <li><span class="dot" style="color: #0099ff;">●</span><a onclick="showPage('classes')">担当授業</a></li>
+      <li><span class="dot" style="color: #3366ff;">●</span><a onclick="showPage('thesis')">卒業研究・創造演習・特別研究</a></li>
+      <li><span class="dot" style="color: #ff9900;">●</span><a onclick="showPage('blog')">ブログ</a></li>
       <li><span class="dot" style="color: #99cc00;">●</span><a onclick="showPage('access')">アクセス・連絡先</a></li>
     </ul>
   </nav>
@@ -310,12 +349,11 @@
             </div>
           </div>
           <div>
-            <strong>重本 将也（Shigemoto Masaya）</strong><br>
+            <strong>重本 昌也（Shigemoto Masaya）</strong><br>
             大島商船高等専門学校<br>
             情報工学科<br>
             <br>
-            専門分野：生体信号処理（脳波・EEG） / 機械学習 / 工学教育<br>
-            E-mail：<span class="protected-email"></span><br>
+            専門分野：生体信号処理（脳波・EEG） / AI・機械学習 / 工学教育<br>
             <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> /
             <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a>
           </div>
@@ -325,7 +363,7 @@
           <div class="news-header">★★★ 最新情報 ★★★</div>
           <div class="news-item">
             <strong>・ホームページを開設しました</strong><span class="badge-new">NEW!</span><br>
-            研究業績は researchmap と連携して自動更新されます。
+            研究業績・担当授業・ブログは researchmap と連携して自動更新されます。
           </div>
           <div class="news-item">
             <strong>・研究シーズを公開しています</strong><br>
@@ -340,21 +378,9 @@
 
       <!-- トップページ下部の注意書き -->
       <div class="top-footer-note">
-        ※本ホームページの「研究業績」は、<a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> の公開情報と連動して自動更新されています。<br>
+        ※本ホームページの「研究業績」「担当授業」「ブログ」は、<a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> の公開情報と連動して自動更新されています。<br>
         ※当サイトの内容、テキスト、画像等の無断転載・無断使用を固く禁じます。
       </div>
-    </section>
-
-    <!-- 研究内容 -->
-    <section id="research" class="page-section">
-      <h2>研究内容</h2>
-      <p>本研究室では、主に以下のテーマを中心に研究を行っています。</p>
-      <ul>
-        <li><strong>生体信号処理・脳波（EEG）解析：</strong> 脳波データを用いた状態推定や深層学習（CNN等）による分類手法の研究</li>
-        <li><strong>IoT・組込みシステム応用：</strong> M5Stack等のマイコン・エッジAIデバイスを用いた計測・支援システムの開発</li>
-        <li><strong>工学教育・プログラミング教育：</strong> プログラミングコンテスト等の実践的活動を通じた教育効果の検証</li>
-      </ul>
-      <p>詳しい研究紹介は <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ（PDF）</a> もご覧ください。</p>
     </section>
 
     <!-- 研究業績（researchmap API 自動反映エリア） -->
@@ -362,67 +388,142 @@
       <h2>研究業績</h2>
       <p>※この一覧は <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> から自動取得しています。</p>
       <!-- RESEARCHMAP_AUTO_START -->
-      <h3>論文</h3>
-      <table class="retro-table">
-        <tr><th>2026-01</th><td><strong>Predicting Performance in Working Memory During the Waking Period by Applying a Convolutional Neural Network to EEG Data in the N-Back Task: A Pilot Study</strong><br><span style='color:#444444;'>Sensors</span></td></tr>
-        <tr><th>2023-01-18</th><td><strong>Detection of circadian rhythm disturbance of carbachol-induced beta wave dynamics in rat hippocampal slices using neural networks</strong><br><span style='color:#444444;'>SICE Journal of Control, Measurement, and System Integration</span></td></tr>
-        <tr><th>2022-06-07</th><td><strong>Detection of the change in characteristics of self-grooming by the neural network in the latent period of the Rat Kainate Epilepsy model</strong><br><span style='color:#444444;'>SICE Journal of Control, Measurement, and System Integration</span></td></tr>
-        <tr><th>2021-11</th><td><strong>Diurnal rhythm regulates the frequency of carbachol-induced beta oscillation via inhibitory neural system in rat hippocampus</strong><br><span style='color:#444444;'>Cognitive Neurodynamics</span></td></tr>
-        <tr><th>2021-09-08</th><td><strong>Neural network based time zone classification allows circadian rhythm analysis</strong><br><span style='color:#444444;'>2021 60th Annual Conference of the Society of Instrument and Control Engineers of Japan, SICE 2021</span></td></tr>
-        <tr><th>2020-12</th><td><strong>ラット海馬スライスにおけるβ周波数帯電気刺激のてんかん様発火の抑制</strong><br><span style='color:#444444;'>電子情報通信学会論文誌</span></td></tr>
-        <tr><th>2015</th><td><strong>がん細胞のタンパク質情報を考慮に入れたSVMによる病理診断システムの可能性</strong><br><span style='color:#444444;'>産業応用工学会論文誌</span></td></tr>
-      </table>
-      <h3>講演・口頭発表等</h3>
-      <table class="retro-table">
-        <tr><th>2026-03-12</th><td><strong>機械学習を用いた N-back 課題時の脳波の日内変化の分類</strong><br><span style='color:#444444;'>電子情報通信学会 2026年総合大会 ジュニア&amp;学生ポスターセッション</span></td></tr>
-        <tr><th>2025-10-25</th><td><strong>漁業技術継承のためのVRグローブによる動作記憶システムの開発および認識精度と関節角度の検証</strong><br><span style='color:#444444;'>2025 年度(第 76 回)電気・情報関連学会中国支部連合大会</span></td></tr>
-        <tr><th>2024-06-08</th><td><strong>畳み込みニューラルネットワークを用いた，ワーキングメモリ関連タスク時の脳波の日内変化の分類</strong><br><span style='color:#444444;'>2024年 電子情報通信学会 NOLTAソサイエティ大会</span></td></tr>
-        <tr><th>2021-09</th><td><strong>Neural network based time zone classification allows circadian rhythm analysis</strong><br><span style='color:#444444;'>SICE2021</span></td></tr>
-        <tr><th>2021-07-31</th><td><strong>The carbachol-induced beta oscillation causes the decrease in frequency by disinhibition at the midnight phase</strong><br><span style='color:#444444;'>Neuro2021</span></td></tr>
-        <tr><th>2021-06-25</th><td><strong>ラット海馬におけるカルバコール誘導ベータ振動の概日調節メカニズムには抑制性神経が関与している</strong><br><span style='color:#444444;'>電子情報通信学会MBE研究会</span></td></tr>
-        <tr><th>2021-01-21</th><td><strong>ラット海馬スライスにおけるカルバコール誘導脳波ダイナミックスの日内変化と照明環境条件の関連性</strong><br><span style='color:#444444;'>電子情報通信学会NLP/NC研究会</span></td></tr>
-        <tr><th>2020-07</th><td><strong>Circadian / diurnal modulation of carbachol-induced beta oscillations in rat hippocampal slices</strong><br><span style='color:#444444;'>Neuro2020</span></td></tr>
-        <tr><th>2020-05-15</th><td><strong>カルバコール誘導β振動周波数の概日調節と抑制性神経機構の関連性</strong><br><span style='color:#444444;'>電子情報通信学会NLP研究会</span></td></tr>
-        <tr><th>2020-05-15</th><td><strong>ラット海馬カルバコール誘導ベータ振動及びベータ波様電気刺激のてんかん様発火抑制 ～ 内因性アデノシン受容体との関与 ～</strong><br><span style='color:#444444;'>電子情報通信学会NLP研究会</span></td></tr>
-        <tr><th>2020-02-04</th><td><strong>ラット海馬スライスへのカルバコール投与により誘導される脳波様振動の概日調節機構</strong><br><span style='color:#444444;'>2019年度新学術領域研究学術研究支援基盤形成【先端モデル動物支援プラットフォーム】成果発表会</span></td></tr>
-        <tr><th>2019-12-19</th><td><strong>明暗条件と恒常暗条件で観測される、ラット海馬スライスにおけるカルバコール誘導脳波様振動の日内調節</strong><br><span style='color:#444444;'>次世代脳冬のシンポジウム</span></td></tr>
-        <tr><th>2019-10</th><td><strong>Diurnal rhythm modulates the frequency of carbachol-induced beta oscillations in rat hippocampal slices</strong><br><span style='color:#444444;'>Society for Neuroscience 2019</span></td></tr>
-        <tr><th>2019-07</th><td><strong>Constant dark condition suppresses the diurnal modulation of carbachol-induced oscillations in rat hippocampal slices.</strong><br><span style='color:#444444;'>Neuro2019</span></td></tr>
-        <tr><th>2019-05</th><td><strong>恒常暗条件下におけるラット海馬内脳波と概日リズムの関連性</strong><br><span style='color:#444444;'>電子情報通信学会NLP研究会</span></td></tr>
-        <tr><th>2018-07</th><td><strong>The carbachol-induced beta oscillations were modulated by diurnal rhythm in rat hippocampal slices</strong><br><span style='color:#444444;'>Neuro2018</span></td></tr>
-        <tr><th>2018-07</th><td><strong>The relationship between carbachol-induced oscillations and circadian rhythm in rat hippocampal slices</strong><br><span style='color:#444444;'>第3回領域会議・第1回国際シンポジウム</span></td></tr>
-        <tr><th>2018-04</th><td><strong>海馬スライスで観察される、日周リズムによる脳波の周波数調節</strong><br><span style='color:#444444;'>電子情報通信学会NLP研究会</span></td></tr>
-        <tr><th>2018-01-27</th><td><strong>海馬スライスにおけるカルバコール誘発振動と日周リズムの関連性</strong><br><span style='color:#444444;'>電子情報通信学会MBE/NLP/NC研究会</span></td></tr>
-      </table>
-      <h3>受賞</h3>
-      <table class="retro-table">
-        <tr><th>2018-01</th><td><strong>海馬スライスにおけるカルバコール誘発振動と日周リズムの関連性</strong><br><span style='color:#444444;'>奨励賞</span></td></tr>
-        <tr><th>2015-03</th><td><strong>サポートベクタ－マシンを用いたがん細胞の認識検証</strong><br><span style='color:#444444;'>優秀ポスター賞</span></td></tr>
-        <tr><th>2014-10</th><td><strong>SVMを用いたがん細胞認識システムの開発</strong><br><span style='color:#444444;'>奨励賞</span></td></tr>
-      </table>
-      <p style="font-size:12px; color:#555555;">最終自動更新：2026-12-04</p>
+      <p>（GitHub Actionsを実行すると、ここに最新の業績一覧が自動挿入されます）</p>
       <!-- RESEARCHMAP_AUTO_END -->
     </section>
 
-    <!-- メンバー -->
-    <section id="members" class="page-section">
-      <h2>メンバー</h2>
+    <!-- 担当授業（researchmap API 自動反映エリア） -->
+    <section id="classes" class="page-section">
+      <h2>担当授業</h2>
+      <p>※この一覧は <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> から自動取得しています。</p>
+      <!-- RESEARCHMAP_TEACHING_START -->
+      <p>（GitHub Actionsを実行すると、ここに担当授業の表が自動挿入されます）</p>
+      <!-- RESEARCHMAP_TEACHING_END -->
+    </section>
+
+    <!-- 卒業研究・創造演習・特別研究 -->
+    <section id="thesis" class="page-section">
+      <h2>卒業研究・創造演習・特別研究</h2>
+      <p>2022年度以降の卒業研究・特別研究のテーマおよび配属人数の一覧です。</p>
+
+      <h3>2026年度</h3>
       <table class="retro-table">
-        <tr><th>教員</th><td>重本 将也</td></tr>
-        <tr><th>専攻科生</th><td>〇名</td></tr>
-        <tr><th>本科5年生</th><td>〇名</td></tr>
+        <tr>
+          <th>特別研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>卒業研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <h3>2025年度</h3>
+      <table class="retro-table">
+        <tr>
+          <th>特別研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>卒業研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <h3>2024年度</h3>
+      <table class="retro-table">
+        <tr>
+          <th>特別研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>卒業研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <h3>2023年度</h3>
+      <table class="retro-table">
+        <tr>
+          <th>特別研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>卒業研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <h3>2022年度</h3>
+      <table class="retro-table">
+        <tr>
+          <th>特別研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>卒業研究</th>
+          <td>
+            <strong>〇名</strong>
+            <ul>
+              <li>（ここにテーマを記載）</li>
+            </ul>
+          </td>
+        </tr>
       </table>
     </section>
 
-    <!-- 担当授業・卒研 -->
-    <section id="classes" class="page-section">
-      <h2>担当授業・卒業研究</h2>
-      <p><strong>主な担当分野：</strong> C/C++プログラミング、Linux・OS、機械学習、生体信号処理 など</p>
-      <hr>
-      <p><strong>過去の卒業研究テーマ例：</strong></p>
-      <ul>
-        <li>（ここに過去の卒研テーマを記載してください）</li>
-      </ul>
+    <!-- ブログ（researchmap 活動記録 自動反映エリア） -->
+    <section id="blog" class="page-section">
+      <h2>ブログ（活動記録）</h2>
+      <p>※<a href="https://researchmap.jp/m-shigemoto_oshima/research_blogs" target="_blank" rel="noopener">researchmap 活動記録</a> の内容を転載しています。</p>
+      <!-- RESEARCHMAP_BLOG_START -->
+      <p>（GitHub Actionsを実行すると、ここに活動記録が自動挿入されます）</p>
+      <!-- RESEARCHMAP_BLOG_END -->
     </section>
 
     <!-- アクセス・連絡先 -->
@@ -451,7 +552,7 @@
     }
   }
 
-  // 2. 来場者カウンター（無料カウンターAPIを利用し、6桁ゼロ埋めで表示）
+  // 2. 来場者カウンター（6桁ゼロ埋め）
   (function initCounter() {
     const el = document.getElementById('visitor-counter');
     fetch('https://api.counterapi.dev/v1/shigemoto-lab-oshima/visits/up')
@@ -462,13 +563,11 @@
         }
       })
       .catch(() => {
-        // 通信失敗時のフォールバック
         el.textContent = '000001';
       });
   })();
 
   // 3. トップページ写真の自動切り替え（4秒ごと）
-  // GitHubリポジトリにアップロードした画像ファイル名をここに並べます
   const PHOTO_LIST = [
     'photo1.jpg',
     'photo2.jpg',
@@ -483,7 +582,7 @@
       const img = new Image();
       img.onload = () => {
         if (loadedImgs.length === 0) {
-          box.innerHTML = ''; // 最初の画像が読み込めたらプレースホルダーを消す
+          box.innerHTML = '';
           img.classList.add('active');
         }
         box.appendChild(img);
@@ -501,7 +600,7 @@
     }, 4000);
   })();
 
-  // 4. メールアドレスのスパム対策（HTMLソースに@を残さず、SVG画像で描画）
+  // 4. メールアドレスのスパム対策（アクセス・連絡先ページ用）
   (function renderEmail() {
     const user = ['shigemoto', 'masaya'].join('.');
     const domain = ['oshima-k', 'ac', 'jp'].join('.');
