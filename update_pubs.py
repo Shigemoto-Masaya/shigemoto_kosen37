@@ -31,9 +31,16 @@ def pick_text(obj):
 
 def fetch_items(endpoint):
     url = f"https://api.researchmap.jp/{PERMALINK}/{endpoint}?limit=100"
-    res = requests.get(url, timeout=30)
-    res.raise_for_status()
-    return res.json().get("items", [])
+    try:
+        res = requests.get(url, timeout=30)
+        if res.status_code == 404:
+            print(f"[INFO] {endpoint}: 公開データなし (404)")
+            return []
+        res.raise_for_status()
+        return res.json().get("items", [])
+    except Exception as e:
+        print(f"[WARN] {endpoint} の取得に失敗しました: {e}")
+        return []
 
 
 def build_pubs_html():
@@ -43,7 +50,7 @@ def build_pubs_html():
         if not items:
             continue
 
-        items.sort(key=lambda x: x.get(date_key, ""), reverse=True)
+        items.sort(key=lambda x: x.get(date_key, "") or "", reverse=True)
 
         rows = []
         for item in items:
@@ -62,6 +69,9 @@ def build_pubs_html():
             + "\n      </table>"
         )
 
+    if not blocks:
+        blocks.append("      <p>現在公開されている研究業績はありません。</p>")
+
     updated = datetime.now().strftime("%Y-%m-%d")
     blocks.append(f'      <p style="font-size:12px; color:#555555;">最終自動更新：{updated}</p>')
     return "\n".join(blocks)
@@ -72,7 +82,7 @@ def build_teaching_html():
     if not items:
         return "      <p>現在公開されている担当授業情報はありません。</p>"
 
-    items.sort(key=lambda x: x.get("from_date", ""), reverse=True)
+    items.sort(key=lambda x: x.get("from_date", "") or "", reverse=True)
 
     rows = [
         "        <tr><th>期間</th><th>科目名</th><th>機関</th></tr>"
@@ -107,15 +117,15 @@ def build_blog_html():
         res = requests.get(rss_url, timeout=30)
         res.raise_for_status()
         root = ET.fromstring(res.content)
-    except Exception:
+    except Exception as e:
+        print(f"[WARN] ブログRSSの取得に失敗しました: {e}")
         return (
-            f'      <p>活動記録の自動取得に失敗しました。'
+            f'      <p>活動記録は '
             f'<a href="https://researchmap.jp/{PERMALINK}/research_blogs" target="_blank" rel="noopener">'
-            f'researchmap の活動記録ページ</a>を直接ご覧ください。</p>'
+            f'researchmap の活動記録ページ</a>をご覧ください。</p>'
         )
 
     entries = []
-    # RSS 2.0 (<item>) または Atom (<entry>) に対応
     items = root.findall(".//item")
     for item in items:
         title = html.escape((item.findtext("title") or "無題").strip())
@@ -153,7 +163,8 @@ def replace_block(content, start_marker, end_marker, new_html):
     replacement = f"{start_marker}\n{new_html}\n      {end_marker}"
     updated_html, count = pattern.subn(replacement, content, count=1)
     if count == 0:
-        raise RuntimeError(f"マーカー {start_marker} が {HTML_FILE} 内に見つかりませんでした。")
+        print(f"[WARN] マーカー {start_marker} が {HTML_FILE} 内に見つかりませんでした（スキップします）。")
+        return content
     return updated_html
 
 
@@ -167,6 +178,7 @@ def main():
 
     with open(HTML_FILE, "w", encoding="utf-8") as f:
         f.write(content)
+    print("[INFO] index.html の更新が完了しました。")
 
 
 if __name__ == "__main__":
