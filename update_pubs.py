@@ -1,6 +1,5 @@
 import html
 import re
-import xml.etree.ElementTree as ET
 from datetime import datetime
 import requests
 
@@ -12,9 +11,6 @@ PUBS_END = "<!-- RESEARCHMAP_AUTO_END -->"
 
 TEACHING_START = "<!-- RESEARCHMAP_TEACHING_START -->"
 TEACHING_END = "<!-- RESEARCHMAP_TEACHING_END -->"
-
-BLOG_START = "<!-- RESEARCHMAP_BLOG_START -->"
-BLOG_END = "<!-- RESEARCHMAP_BLOG_END -->"
 
 SECTIONS = [
     ("論文", "published_papers", "paper_title", "publication_date", "publication_name"),
@@ -104,57 +100,6 @@ def build_teaching_html():
     )
 
 
-def strip_html_tags(text):
-    clean = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    clean = re.sub(r"</p>", "\n\n", clean, flags=re.IGNORECASE)
-    clean = re.sub(r"<[^>]+>", "", clean)
-    return html.unescape(clean).strip()
-
-
-def build_blog_html():
-    rss_url = f"https://researchmap.jp/{PERMALINK}/research_blogs/rss"
-    try:
-        res = requests.get(rss_url, timeout=30)
-        res.raise_for_status()
-        root = ET.fromstring(res.content)
-    except Exception as e:
-        print(f"[WARN] ブログRSSの取得に失敗しました: {e}")
-        return (
-            f'      <p>活動記録は '
-            f'<a href="https://researchmap.jp/{PERMALINK}/research_blogs" target="_blank" rel="noopener">'
-            f'researchmap の活動記録ページ</a>をご覧ください。</p>'
-        )
-
-    entries = []
-    items = root.findall(".//item")
-    for item in items:
-        title = html.escape((item.findtext("title") or "無題").strip())
-        link = html.escape((item.findtext("link") or f"https://researchmap.jp/{PERMALINK}/research_blogs").strip())
-        pub_date = html.escape((item.findtext("pubDate") or "").strip())
-        desc_raw = item.findtext("description") or ""
-        body = html.escape(strip_html_tags(desc_raw))
-
-        entries.append(
-            '      <div class="blog-entry">\n'
-            '        <div class="blog-entry-header">\n'
-            f'          <span class="blog-date">{pub_date}</span>\n'
-            f'          <a class="blog-title" href="{link}" target="_blank" rel="noopener">{title}</a>\n'
-            '        </div>\n'
-            f'        <div class="blog-body">{body}</div>\n'
-            '      </div>'
-        )
-
-    if not entries:
-        return (
-            f'      <p>現在公開されている活動記録はありません。'
-            f'（<a href="https://researchmap.jp/{PERMALINK}/research_blogs" target="_blank" rel="noopener">researchmapで見る</a>）</p>'
-        )
-
-    updated = datetime.now().strftime("%Y-%m-%d")
-    entries.append(f'      <p style="font-size:12px; color:#555555;">最終自動更新：{updated}</p>')
-    return "\n".join(entries)
-
-
 def replace_block(content, start_marker, end_marker, new_html):
     pattern = re.compile(
         re.escape(start_marker) + r".*?" + re.escape(end_marker),
@@ -174,7 +119,6 @@ def main():
 
     content = replace_block(content, PUBS_START, PUBS_END, build_pubs_html())
     content = replace_block(content, TEACHING_START, TEACHING_END, build_teaching_html())
-    content = replace_block(content, BLOG_START, BLOG_END, build_blog_html())
 
     with open(HTML_FILE, "w", encoding="utf-8") as f:
         f.write(content)
