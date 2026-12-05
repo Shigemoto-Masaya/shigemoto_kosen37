@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出席番号ランダム抽選</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --text: #1e293b;
+    --muted: #64748b;
+    --picked-bg: #dbeafe;
+    --picked-border: #3b82f6;
+    --picked-text: #1e40af;
+    --absent-bg: #e2e8f0;
+    --absent-text: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* ヘッダー・クラス選択 */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .class-tabs {
+    display: flex;
+    gap: 8px;
+  }
+
+  .class-tab {
+    padding: 10px 24px;
+    font-size: 18px;
+    font-weight: bold;
+    border: 2px solid var(--primary);
+    background-color: #ffffff;
+    color: var(--primary);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .class-tab.active {
+    background-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .controls-right {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-sub {
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: bold;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .btn-sub:hover {
+    background-color: #f1f5f9;
+  }
+
+  .btn-reset {
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border: none;
+    background-color: var(--danger);
+    color: #ffffff;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .btn-reset:hover {
+    background-color: var(--danger-hover);
+  }
+
+  /* 抽選表示エリア */
+  .stage {
+    background-color: var(--card);
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    margin-bottom: 20px;
+  }
+
+  .result-label {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .result-number {
+    font-size: 96px;
+    font-weight: bold;
+    line-height: 1.1;
+    color: var(--primary);
+    min-height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-number.rolling {
+    color: #94a3b8;
+  }
+
+  .btn-pick {
+    margin-top: 14px;
+    padding: 14px 48px;
+    font-size: 22px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    background-color: var(--primary);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #1e40af;
+    transition: transform 0.08s;
+  }
+
+  .btn-pick:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+  }
+
+  .btn-pick:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #1e40af;
+  }
+
+  .btn-pick:disabled {
+    background-color: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .status-bar {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* 番号一覧エリア */
+  .grid-card {
+    background-color: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .legend-items {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    vertical-align: -2px;
+    margin-right: 4px;
+    border: 1px solid #cbd5e1;
+  }
+
+  .number-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 8px;
+  }
+
+  .num-btn {
+    height: 52px;
+    font-size: 20px;
+    font-weight: bold;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.12s;
+  }
+
+  .num-btn:hover {
+    border-color: var(--primary);
+  }
+
+  /* 当選済み */
+  .num-btn.picked {
+    background-color: var(--picked-bg);
+    border-color: var(--picked-border);
+    color: var(--picked-text);
+  }
+
+  .num-btn.picked::after {
+    content: "済";
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 10px;
+    font-weight: bold;
+  }
+
+  /* 直前に当たった番号 */
+  .num-btn.latest {
+    background-color: var(--primary);
+    border-color: #1e3a8a;
+    color: #ffffff;
+  }
+
+  /* 欠席 */
+  .num-btn.absent {
+    background-color: var(--absent-bg);
+    border-color: #cbd5e1;
+    color: var(--absent-text);
+    text-decoration: line-through;
+  }
+
+  .num-btn.absent::after {
+    content: "欠";
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 10px;
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="class-tabs" id="class-tabs">
+      <button class="class-tab active" data-class="I2">I2</button>
+      <button class="class-tab" data-class="I3">I3</button>
+      <button class="class-tab" data-class="I4">I4</button>
+    </div>
+    <div class="controls-right">
+      <button class="btn-sub" id="btn-clear-absent">欠席のみ解除</button>
+      <button class="btn-reset" id="btn-reset">記録をリセット</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="result-label" id="result-label">クラス I2 の抽選</div>
+    <div class="result-number" id="result-number">--</div>
+    <button class="btn-pick" id="btn-pick">抽選する</button>
+    <div class="status-bar" id="status-bar"></div>
+  </div>
+
+  <div class="grid-card">
+    <div class="legend">
+      <span>※番号をクリックすると「欠席」のON/OFFを切り替えられます</span>
+      <div class="legend-items">
+        <span><span class="legend-dot" style="background:#ffffff;"></span>未選出</span>
+        <span><span class="legend-dot" style="background:#dbeafe; border-color:#3b82f6;"></span>選出済み</span>
+        <span><span class="legend-dot" style="background:#e2e8f0;"></span>欠席</span>
+      </div>
+    </div>
+    <div class="number-grid" id="number-grid"></div>
+  </div>
+</div>
+
+<script>
+  // クラスごとの出席番号定義
+  const CLASS_CONFIG = {
+    I2: { max: 49, exclude: [17] },
+    I3: { max: 44, exclude: [14, 24] },
+    I4: { max: 40, exclude: [17] }
+  };
+
+  let currentClass = 'I2';
+  let isRolling = false;
+  let latestPicked = null;
+
+  // クラスの有効な番号リストを生成
+  function getClassNumbers(cls) {
+    const { max, exclude } = CLASS_CONFIG[cls];
+    const list = [];
+    for (let i = 1; i <= max; i++) {
+      if (!exclude.includes(i)) list.push(i);
+    }
+    return list;
+  }
+
+  // localStorage から状態を読み込み
+  function loadState(cls) {
+    const raw = localStorage.getItem('attendance_picker_' + cls);
+    if (!raw) return { picked: [], absent: [] };
+    try {
+      const parsed = JSON.parse(raw);
+      return {
+        picked: Array.isArray(parsed.picked) ? parsed.picked : [],
+        absent: Array.isArray(parsed.absent) ? parsed.absent : []
+      };
+    } catch {
+      return { picked: [], absent: [] };
+    }
+  }
+
+  // localStorage へ状態を保存
+  function saveState(cls, state) {
+    localStorage.setItem('attendance_picker_' + cls, JSON.stringify(state));
+  }
+
+  // 抽選候補（未選出 かつ 欠席でない）を取得
+  function getCandidates(cls, state) {
+    return getClassNumbers(cls).filter(
+      n => !state.picked.includes(n) && !state.absent.includes(n)
+    );
+  }
+
+  // 画面の再描画
+  function render() {
+    const state = loadState(currentClass);
+    const numbers = getClassNumbers(currentClass);
+    const candidates = getCandidates(currentClass, state);
+
+    // タブのアクティブ表示
+    document.querySelectorAll('.class-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.class === currentClass);
+    });
+
+    document.getElementById('result-label').textContent = `クラス ${currentClass} の抽選`;
+    document.getElementById('status-bar').textContent =
+      `抽選対象: 残り ${candidates.length} 名 ／ 全 ${numbers.length} 名（選出済み: ${state.picked.length} 名、欠席: ${state.absent.length} 名）`;
+
+    const pickBtn = document.getElementById('btn-pick');
+    pickBtn.disabled = isRolling || candidates.length === 0;
+    pickBtn.textContent = candidates.length === 0 ? '対象者なし' : '抽選する';
+
+    // 番号グリッドを描画
+    const grid = document.getElementById('number-grid');
+    grid.innerHTML = '';
+    numbers.forEach(num => {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn';
+      btn.textContent = num;
+
+      if (state.absent.includes(num)) {
+        btn.classList.add('absent');
+      } else if (state.picked.includes(num)) {
+        btn.classList.add('picked');
+        if (num === latestPicked) btn.classList.add('latest');
+      }
+
+      btn.addEventListener('click', () => {
+        if (isRolling) return;
+        toggleAbsent(num);
+      });
+
+      grid.appendChild(btn);
+    });
+  }
+
+  // 欠席のON/OFF切り替え
+  function toggleAbsent(num) {
+    const state = loadState(currentClass);
+    if (state.absent.includes(num)) {
+      state.absent = state.absent.filter(n => n !== num);
+    } else {
+      state.absent.push(num);
+    }
+    saveState(currentClass, state);
+    render();
+  }
+
+  // ランダム抽選（ルーレット演出付き）
+  function startPick() {
+    const state = loadState(currentClass);
+    const candidates = getCandidates(currentClass, state);
+    if (candidates.length === 0 || isRolling) return;
+
+    isRolling = true;
+    const display = document.getElementById('result-number');
+    display.classList.add('rolling');
+    render();
+
+    let ticks = 0;
+    const totalTicks = 18;
+    const timer = setInterval(() => {
+      const randPreview = candidates[Math.floor(Math.random() * candidates.length)];
+      display.textContent = randPreview;
+      ticks++;
+
+      if (ticks >= totalTicks) {
+        clearInterval(timer);
+        const winner = candidates[Math.floor(Math.random() * candidates.length)];
+        display.classList.remove('rolling');
+        display.textContent = winner;
+
+        state.picked.push(winner);
+        saveState(currentClass, state);
+
+        latestPicked = winner;
+        isRolling = false;
+        render();
+      }
+    }, 55);
+  }
+
+  // イベント登録
+  document.querySelectorAll('.class-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isRolling) return;
+      currentClass = btn.dataset.class;
+      latestPicked = null;
+      document.getElementById('result-number').textContent = '--';
+      render();
+    });
+  });
+
+  document.getElementById('btn-pick').addEventListener('click', startPick);
+
+  document.getElementById('btn-clear-absent').addEventListener('click', () => {
+    if (isRolling) return;
+    const state = loadState(currentClass);
+    state.absent = [];
+    saveState(currentClass, state);
+    render();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (isRolling) return;
+    if (!confirm(`クラス ${currentClass} の選出済み記録と欠席設定をすべてリセットしますか？`)) {
+      return;
+    }
+    saveState(currentClass, { picked: [], absent: [] });
+    latestPicked = null;
+    document.getElementById('result-number').textContent = '--';
+    render();
+  });
+
+  // 初期表示
+  render();
+</script>
+
+</body>
+</html>
