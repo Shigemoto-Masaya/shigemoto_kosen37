@@ -45,7 +45,9 @@ def fetch_items(endpoint):
             print(f"[INFO] {endpoint}: 公開データなし (404)")
             return []
         res.raise_for_status()
-        return res.json().get("items", [])
+        items = res.json().get("items", [])
+        print(f"[INFO] {endpoint}: {len(items)} 件取得")
+        return items
     except Exception as e:
         print(f"[WARN] {endpoint} の取得に失敗しました: {e}")
         return []
@@ -90,6 +92,10 @@ def build_teaching_html():
     if not items:
         return "      <p>現在公開されている担当授業情報はありません。</p>"
 
+    # デバッグ用：最初の1件のキー構成をActionsログに出力
+    print("[DEBUG] teaching_experiences keys:", list(items[0].keys()))
+
+    # 開始日の新しい順に並べ替え
     items.sort(key=lambda x: x.get("from_date", "") or "", reverse=True)
 
     rows = [
@@ -98,14 +104,12 @@ def build_teaching_html():
     for item in items:
         from_str = format_ym(item.get("from_date"))
         to_str = format_ym(item.get("to_date")) or "現在"
-        if from_str:
-            period = f"{from_str} - {to_str}"
-        else:
-            period = "-"
+        period = f"{from_str} - {to_str}" if from_str else "-"
 
-        # APIのバージョン差異にも対応できるよう候補キーを順に確認
+        # researchmap APIの科目名キー（course_name 等）を順に確認
         course = (
-            pick_text(item.get("course_title"))
+            pick_text(item.get("course_name"))
+            or pick_text(item.get("course_title"))
             or pick_text(item.get("lecture_name"))
             or pick_text(item.get("title"))
             or ""
