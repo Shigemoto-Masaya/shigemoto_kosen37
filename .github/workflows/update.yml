@@ -32,4 +32,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
           git diff --staged --quiet || git commit -m "Auto-update publications from researchmap"
+          git pull --rebase origin main
           git push
