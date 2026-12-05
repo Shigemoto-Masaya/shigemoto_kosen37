@@ -9,9 +9,6 @@ HTML_FILE = "index.html"
 PUBS_START = "<!-- RESEARCHMAP_AUTO_START -->"
 PUBS_END = "<!-- RESEARCHMAP_AUTO_END -->"
 
-TEACHING_START = "<!-- RESEARCHMAP_TEACHING_START -->"
-TEACHING_END = "<!-- RESEARCHMAP_TEACHING_END -->"
-
 SECTIONS = [
     ("論文", "published_papers", "paper_title", "publication_date", "publication_name"),
     ("講演・口頭発表等", "presentations", "presentation_title", "publication_date", "event"),
@@ -26,7 +23,6 @@ def pick_text(obj):
 
 
 def format_ym(date_str):
-    """'2026-03' や '2026-03-01' を '2026年3月' に整形する"""
     if not date_str or str(date_str).startswith("9999"):
         return ""
     parts = str(date_str).split("-")
@@ -51,6 +47,38 @@ def fetch_items(endpoint):
     except Exception as e:
         print(f"[WARN] {endpoint} の取得に失敗しました: {e}")
         return []
+
+
+def build_projects_block():
+    items = fetch_items("research_projects")
+    if not items:
+        return ""
+
+    items.sort(key=lambda x: x.get("from_date", "") or "", reverse=True)
+
+    rows = []
+    for item in items:
+        from_str = format_ym(item.get("from_date"))
+        to_str = format_ym(item.get("to_date")) or "現在"
+        period = f"{from_str} - {to_str}" if from_str else "-"
+
+        title = html.escape(pick_text(item.get("research_project_title")))
+        org = html.escape(pick_text(item.get("offer_organization")))
+        system = html.escape(pick_text(item.get("system_name")))
+
+        sub_parts = [p for p in (org, system) if p]
+        detail = f"<strong>{title}</strong>"
+        if sub_parts:
+            detail += f"<br><span style='color:#444444;'>{' / '.join(sub_parts)}</span>"
+
+        rows.append(f"        <tr><th>{html.escape(period)}</th><td>{detail}</td></tr>")
+
+    return (
+        "      <h3>共同研究・競争的資金等の研究課題</h3>\n"
+        '      <table class="retro-table">\n'
+        + "\n".join(rows)
+        + "\n      </table>"
+    )
 
 
 def build_pubs_html():
@@ -79,56 +107,16 @@ def build_pubs_html():
             + "\n      </table>"
         )
 
+    projects_block = build_projects_block()
+    if projects_block:
+        blocks.append(projects_block)
+
     if not blocks:
         blocks.append("      <p>現在公開されている研究業績はありません。</p>")
 
     updated = datetime.now().strftime("%Y-%m-%d")
     blocks.append(f'      <p style="font-size:12px; color:#555555;">最終自動更新：{updated}</p>')
     return "\n".join(blocks)
-
-
-def build_teaching_html():
-    items = fetch_items("teaching_experiences")
-    if not items:
-        return "      <p>現在公開されている担当授業情報はありません。</p>"
-
-    # デバッグ用：最初の1件のキー構成をActionsログに出力
-    print("[DEBUG] teaching_experiences keys:", list(items[0].keys()))
-
-    # 開始日の新しい順に並べ替え
-    items.sort(key=lambda x: x.get("from_date", "") or "", reverse=True)
-
-    rows = [
-        "        <tr><th>時期</th><th>科目名</th></tr>"
-    ]
-    for item in items:
-        from_str = format_ym(item.get("from_date"))
-        to_str = format_ym(item.get("to_date")) or "現在"
-        period = f"{from_str} - {to_str}" if from_str else "-"
-
-        # researchmap APIの科目名キー（course_name 等）を順に確認
-        course = (
-            pick_text(item.get("course_name"))
-            or pick_text(item.get("course_title"))
-            or pick_text(item.get("lecture_name"))
-            or pick_text(item.get("title"))
-            or ""
-        )
-        aff = pick_text(item.get("affiliation"))
-
-        detail = f"<strong>{html.escape(course)}</strong>"
-        if aff:
-            detail += f" <span style='color:#555555; font-size:12px;'>（{html.escape(aff)}）</span>"
-
-        rows.append(f"        <tr><th>{html.escape(period)}</th><td>{detail}</td></tr>")
-
-    updated = datetime.now().strftime("%Y-%m-%d")
-    return (
-        '      <table class="retro-table">\n'
-        + "\n".join(rows)
-        + "\n      </table>\n"
-        + f'      <p style="font-size:12px; color:#555555;">最終自動更新：{updated}</p>'
-    )
 
 
 def replace_block(content, start_marker, end_marker, new_html):
@@ -149,7 +137,6 @@ def main():
         content = f.read()
 
     content = replace_block(content, PUBS_START, PUBS_END, build_pubs_html())
-    content = replace_block(content, TEACHING_START, TEACHING_END, build_teaching_html())
 
     with open(HTML_FILE, "w", encoding="utf-8") as f:
         f.write(content)
