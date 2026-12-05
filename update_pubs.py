@@ -25,6 +25,18 @@ def pick_text(obj):
     return str(obj) if obj else ""
 
 
+def format_ym(date_str):
+    """'2026-03' や '2026-03-01' を '2026年3月' に整形する"""
+    if not date_str or str(date_str).startswith("9999"):
+        return ""
+    parts = str(date_str).split("-")
+    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+        return f"{int(parts[0])}年{int(parts[1])}月"
+    if len(parts) == 1 and parts[0].isdigit():
+        return f"{int(parts[0])}年"
+    return str(date_str)
+
+
 def fetch_items(endpoint):
     url = f"https://api.researchmap.jp/{PERMALINK}/{endpoint}?limit=100"
     try:
@@ -81,15 +93,30 @@ def build_teaching_html():
     items.sort(key=lambda x: x.get("from_date", "") or "", reverse=True)
 
     rows = [
-        "        <tr><th>期間</th><th>科目名</th><th>機関</th></tr>"
+        "        <tr><th>時期</th><th>科目名</th></tr>"
     ]
     for item in items:
-        from_d = item.get("from_date", "") or ""
-        to_d = item.get("to_date", "") or "現在"
-        period = html.escape(f"{from_d} ～ {to_d}".strip(" ～") or "-")
-        course = html.escape(pick_text(item.get("course_title")))
-        aff = html.escape(pick_text(item.get("affiliation")))
-        rows.append(f"        <tr><th>{period}</th><td><strong>{course}</strong></td><td>{aff}</td></tr>")
+        from_str = format_ym(item.get("from_date"))
+        to_str = format_ym(item.get("to_date")) or "現在"
+        if from_str:
+            period = f"{from_str} - {to_str}"
+        else:
+            period = "-"
+
+        # APIのバージョン差異にも対応できるよう候補キーを順に確認
+        course = (
+            pick_text(item.get("course_title"))
+            or pick_text(item.get("lecture_name"))
+            or pick_text(item.get("title"))
+            or ""
+        )
+        aff = pick_text(item.get("affiliation"))
+
+        detail = f"<strong>{html.escape(course)}</strong>"
+        if aff:
+            detail += f" <span style='color:#555555; font-size:12px;'>（{html.escape(aff)}）</span>"
+
+        rows.append(f"        <tr><th>{html.escape(period)}</th><td>{detail}</td></tr>")
 
     updated = datetime.now().strftime("%Y-%m-%d")
     return (
