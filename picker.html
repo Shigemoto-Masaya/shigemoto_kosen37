@@ -10,6 +10,8 @@
     --card: #ffffff;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
+    --warning: #f59e0b;
+    --warning-hover: #d97706;
     --danger: #dc2626;
     --danger-hover: #b91c1c;
     --text: #1e293b;
@@ -33,9 +35,22 @@
     color: var(--text);
   }
 
+  /* 花火用キャンバス（画面全体に重ねて表示・クリックは透過） */
+  #fireworks-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
   .container {
     max-width: 960px;
     margin: 0 auto;
+    position: relative;
+    z-index: 1;
   }
 
   /* ヘッダー・クラス選択 */
@@ -72,6 +87,7 @@
 
   .controls-right {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -137,8 +153,16 @@
     color: #94a3b8;
   }
 
-  .btn-pick {
+  .action-buttons {
     margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn-pick {
     padding: 14px 48px;
     font-size: 22px;
     font-weight: bold;
@@ -166,6 +190,35 @@
     cursor: not-allowed;
   }
 
+  .btn-redo {
+    padding: 14px 26px;
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    background-color: var(--warning);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b45309;
+    transition: transform 0.08s;
+  }
+
+  .btn-redo:hover:not(:disabled) {
+    background-color: var(--warning-hover);
+  }
+
+  .btn-redo:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #b45309;
+  }
+
+  .btn-redo:disabled {
+    background-color: #cbd5e1;
+    color: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
   .status-bar {
     margin-top: 14px;
     font-size: 14px;
@@ -178,6 +231,7 @@
     border-radius: 14px;
     padding: 20px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    margin-bottom: 20px;
   }
 
   .legend {
@@ -230,7 +284,6 @@
     border-color: var(--primary);
   }
 
-  /* 当選済み */
   .num-btn.picked {
     background-color: var(--picked-bg);
     border-color: var(--picked-border);
@@ -246,14 +299,12 @@
     font-weight: bold;
   }
 
-  /* 直前に当たった番号 */
   .num-btn.latest {
     background-color: var(--primary);
     border-color: #1e3a8a;
     color: #ffffff;
   }
 
-  /* 欠席 */
   .num-btn.absent {
     background-color: var(--absent-bg);
     border-color: #cbd5e1;
@@ -269,9 +320,70 @@
     font-size: 10px;
     text-decoration: none;
   }
+
+  /* 抽選記録エリア */
+  .history-card {
+    background-color: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .history-title {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .history-note {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .history-list-wrap {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+
+  table.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  table.history-table th,
+  table.history-table td {
+    padding: 8px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+  }
+
+  table.history-table th {
+    background-color: #f8fafc;
+    color: var(--muted);
+    position: sticky;
+    top: 0;
+  }
+
+  .history-empty {
+    padding: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
+
+<canvas id="fireworks-canvas"></canvas>
 
 <div class="container">
   <div class="header">
@@ -281,6 +393,7 @@
       <button class="class-tab" data-class="I4">I4</button>
     </div>
     <div class="controls-right">
+      <button class="btn-sub" id="btn-sound">効果音: ON</button>
       <button class="btn-sub" id="btn-clear-absent">欠席のみ解除</button>
       <button class="btn-reset" id="btn-reset">記録をリセット</button>
     </div>
@@ -289,7 +402,10 @@
   <div class="stage">
     <div class="result-label" id="result-label">クラス I2 の抽選</div>
     <div class="result-number" id="result-number">--</div>
-    <button class="btn-pick" id="btn-pick">抽選する</button>
+    <div class="action-buttons">
+      <button class="btn-pick" id="btn-pick">抽選する</button>
+      <button class="btn-redo" id="btn-redo" disabled>やり直し</button>
+    </div>
     <div class="status-bar" id="status-bar"></div>
   </div>
 
@@ -304,6 +420,14 @@
     </div>
     <div class="number-grid" id="number-grid"></div>
   </div>
+
+  <div class="history-card">
+    <div class="history-header">
+      <h2 class="history-title" id="history-title">抽選記録（クラス I2）</h2>
+      <span class="history-note">※「記録をリセット」を押してもこの履歴は残ります</span>
+    </div>
+    <div class="history-list-wrap" id="history-list-wrap"></div>
+  </div>
 </div>
 
 <script>
@@ -317,8 +441,145 @@
   let currentClass = 'I2';
   let isRolling = false;
   let latestPicked = null;
+  let soundEnabled = true;
 
-  // クラスの有効な番号リストを生成
+  // ============================
+  // 効果音（Web Audio API）
+  // ============================
+  let audioCtx = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  // ルーレット回転中の「ピッ」という音
+  function playTickSound(step) {
+    if (!soundEnabled) return;
+    ensureAudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    // 少し音程を変化させてルーレット感を出す
+    osc.frequency.setValueAtTime(600 + (step % 5) * 90, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  }
+
+  // 決定時のファンファーレ音
+  function playWinSound() {
+    if (!soundEnabled) return;
+    ensureAudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // ド・ミ・ソ・高いド
+    const now = audioCtx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const start = now + i * 0.07;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.2, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.46);
+    });
+  }
+
+  // ============================
+  // 花火アニメーション（Canvas）
+  // ============================
+  const canvas = document.getElementById('fireworks-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let animId = null;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function createBurst(x, y) {
+    const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#af52de', '#ff2d55'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const count = 55;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+      const speed = 2.5 + Math.random() * 5.5;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.015 + Math.random() * 0.015,
+        color,
+        size: 2.5 + Math.random() * 2.5
+      });
+    }
+  }
+
+  function launchFireworks() {
+    const w = canvas.width;
+    const h = canvas.height;
+    // 時間差で5発打ち上げ
+    [0, 180, 360, 560, 760].forEach(delay => {
+      setTimeout(() => {
+        const x = w * (0.2 + Math.random() * 0.6);
+        const y = h * (0.15 + Math.random() * 0.4);
+        createBurst(x, y);
+        if (!animId) animateFireworks();
+      }, delay);
+    });
+  }
+
+  function animateFireworks() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08; // 重力
+      p.vx *= 0.98;
+      p.vy *= 0.98;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (particles.length > 0) {
+      animId = requestAnimationFrame(animateFireworks);
+    } else {
+      animId = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  // ============================
+  // データ管理（localStorage）
+  // ============================
   function getClassNumbers(cls) {
     const { max, exclude } = CLASS_CONFIG[cls];
     const list = [];
@@ -328,7 +589,7 @@
     return list;
   }
 
-  // localStorage から状態を読み込み
+  // 選出済み・欠席の状態（リセット対象）
   function loadState(cls) {
     const raw = localStorage.getItem('attendance_picker_' + cls);
     if (!raw) return { picked: [], absent: [] };
@@ -343,25 +604,51 @@
     }
   }
 
-  // localStorage へ状態を保存
   function saveState(cls, state) {
     localStorage.setItem('attendance_picker_' + cls, JSON.stringify(state));
   }
 
-  // 抽選候補（未選出 かつ 欠席でない）を取得
+  // 抽選記録（リセットしても残る）
+  function loadHistory(cls) {
+    const raw = localStorage.getItem('attendance_picker_history_' + cls);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(cls, history) {
+    localStorage.setItem('attendance_picker_history_' + cls, JSON.stringify(history));
+  }
+
+  function formatDateNow() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}年${m}月${day}日 ${hh}:${mm}`;
+  }
+
   function getCandidates(cls, state) {
     return getClassNumbers(cls).filter(
       n => !state.picked.includes(n) && !state.absent.includes(n)
     );
   }
 
-  // 画面の再描画
+  // ============================
+  // 画面描画
+  // ============================
   function render() {
     const state = loadState(currentClass);
+    const history = loadHistory(currentClass);
     const numbers = getClassNumbers(currentClass);
     const candidates = getCandidates(currentClass, state);
 
-    // タブのアクティブ表示
     document.querySelectorAll('.class-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.class === currentClass);
     });
@@ -374,7 +661,10 @@
     pickBtn.disabled = isRolling || candidates.length === 0;
     pickBtn.textContent = candidates.length === 0 ? '対象者なし' : '抽選する';
 
-    // 番号グリッドを描画
+    const redoBtn = document.getElementById('btn-redo');
+    redoBtn.disabled = isRolling || latestPicked === null;
+
+    // 番号グリッド
     const grid = document.getElementById('number-grid');
     grid.innerHTML = '';
     numbers.forEach(num => {
@@ -396,6 +686,22 @@
 
       grid.appendChild(btn);
     });
+
+    // 抽選記録
+    document.getElementById('history-title').textContent = `抽選記録（クラス ${currentClass}）`;
+    const wrap = document.getElementById('history-list-wrap');
+    if (history.length === 0) {
+      wrap.innerHTML = '<div class="history-empty">まだ抽選記録はありません</div>';
+    } else {
+      const rows = history.map(item =>
+        `<tr><td>${item.date}</td><td><strong>${item.number} 番</strong></td></tr>`
+      ).join('');
+      wrap.innerHTML =
+        `<table class="history-table">
+          <thead><tr><th>日付・時刻</th><th>当選番号</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
   }
 
   // 欠席のON/OFF切り替え
@@ -410,7 +716,7 @@
     render();
   }
 
-  // ランダム抽選（ルーレット演出付き）
+  // ランダム抽選
   function startPick() {
     const state = loadState(currentClass);
     const candidates = getCandidates(currentClass, state);
@@ -422,10 +728,11 @@
     render();
 
     let ticks = 0;
-    const totalTicks = 18;
+    const totalTicks = 20;
     const timer = setInterval(() => {
       const randPreview = candidates[Math.floor(Math.random() * candidates.length)];
       display.textContent = randPreview;
+      playTickSound(ticks);
       ticks++;
 
       if (ticks >= totalTicks) {
@@ -434,17 +741,49 @@
         display.classList.remove('rolling');
         display.textContent = winner;
 
+        // 選出済みに追加
         state.picked.push(winner);
         saveState(currentClass, state);
+
+        // 抽選記録の先頭に追加
+        const history = loadHistory(currentClass);
+        history.unshift({ date: formatDateNow(), number: winner });
+        saveHistory(currentClass, history);
 
         latestPicked = winner;
         isRolling = false;
         render();
+
+        // 決定音と花火
+        playWinSound();
+        launchFireworks();
       }
-    }, 55);
+    }, 65);
   }
 
+  // 直前の抽選をやり直し（取り消して未選出に戻す）
+  function redoPick() {
+    if (isRolling || latestPicked === null) return;
+
+    const state = loadState(currentClass);
+    state.picked = state.picked.filter(n => n !== latestPicked);
+    saveState(currentClass, state);
+
+    // 抽選記録の最新1件（直前の当選分）も取り消す
+    const history = loadHistory(currentClass);
+    if (history.length > 0 && history[0].number === latestPicked) {
+      history.shift();
+      saveHistory(currentClass, history);
+    }
+
+    latestPicked = null;
+    document.getElementById('result-number').textContent = '--';
+    render();
+  }
+
+  // ============================
   // イベント登録
+  // ============================
   document.querySelectorAll('.class-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       if (isRolling) return;
@@ -456,6 +795,12 @@
   });
 
   document.getElementById('btn-pick').addEventListener('click', startPick);
+  document.getElementById('btn-redo').addEventListener('click', redoPick);
+
+  document.getElementById('btn-sound').addEventListener('click', (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.textContent = soundEnabled ? '効果音: ON' : '効果音: OFF';
+  });
 
   document.getElementById('btn-clear-absent').addEventListener('click', () => {
     if (isRolling) return;
@@ -467,7 +812,7 @@
 
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (isRolling) return;
-    if (!confirm(`クラス ${currentClass} の選出済み記録と欠席設定をすべてリセットしますか？`)) {
+    if (!confirm(`クラス ${currentClass} の選出済み記録と欠席設定をリセットしますか？\n（※下部の「抽選記録」は消えずに残ります）`)) {
       return;
     }
     saveState(currentClass, { picked: [], absent: [] });
