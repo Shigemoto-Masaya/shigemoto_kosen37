@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソートアルゴリズム可視化教材</title>
+  <style>
+    /* =========================================
+       基本設定・デザイン変数（高コントラスト・白ベース）
+       ========================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      /* バーの状態色 */
+      --color-default: #64748b;   /* 未ソート */
+      --color-compare: #f59e0b;   /* 比較中 */
+      --color-swap: #ef4444;      /* 交換・上書き中 */
+      --color-focus: #8b5cf6;     /* 注目要素（最小値候補・キー・ピボット） */
+      --color-sorted: #10b981;    /* ソート済み */
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================
+       ヘッダー & アルゴリズム切り替えタブ
+       ========================================= */
+    .header {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+
+    /* =========================================
+       メイングリッド（可視化エリア + 解説パネル）
+       ========================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    /* =========================================
+       データ設定バー
+       ========================================= */
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .setting-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .setting-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .value-pill {
+      display: inline-block;
+      min-width: 38px;
+      text-align: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 2px 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    select {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* =========================================
+       凡例 & 統計カウンター
+       ========================================= */
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .counters {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .counter-box {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 5px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .counter-box span {
+      color: var(--text-main);
+      font-size: 1rem;
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================
+       棒グラフ可視化エリア
+       ========================================= */
+    .chart-wrapper {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 20px 14px 12px 14px;
+      height: 320px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .bar-val {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .bar-rect {
+      width: 100%;
+      max-width: 52px;
+      border-radius: 5px 5px 2px 2px;
+      background-color: var(--color-default);
+      transition: height 0.16s ease, background-color 0.12s ease;
+    }
+
+    .bar-idx {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    /* データ数が多い場合の自動文字サイズ調整 */
+    .chart-wrapper.dense .bar-val {
+      font-size: 0.68rem;
+    }
+    .chart-wrapper.dense .bar-idx {
+      font-size: 0.62rem;
+    }
+    .chart-wrapper.very-dense {
+      gap: 2px;
+    }
+    .chart-wrapper.very-dense .bar-val {
+      font-size: 0.58rem;
+    }
+    .chart-wrapper.very-dense .bar-idx {
+      font-size: 0.55rem;
+    }
+
+    /* バーの状態クラス */
+    .bar-rect.is-compare { background-color: var(--color-compare); }
+    .bar-rect.is-swap    { background-color: var(--color-swap); }
+    .bar-rect.is-focus   { background-color: var(--color-focus); }
+    .bar-rect.is-sorted  { background-color: var(--color-sorted); }
+
+    /* =========================================
+       解説メッセージ欄
+       ========================================= */
+    .message-box {
+      margin-top: 14px;
+      background: var(--primary-soft);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    /* =========================================
+       再生・ステップ操作パネル
+       ========================================= */
+    .playback-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seek-row input[type="range"] {
+      flex: 1;
+    }
+
+    .step-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 115px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* =========================================
+       アルゴリズム解説パネル（右カラム）
+       ========================================= */
+    .info-panel h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+
+    .info-en {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .info-section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 14px 0 6px 0;
+    }
+
+    .info-list {
+      padding-left: 18px;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .complexity-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.85rem;
+    }
+
+    .complexity-table th,
+    .complexity-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    .complexity-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      width: 44%;
+    }
+
+    .complexity-table td {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .focus-note {
+      margin-top: 14px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: #4c1d95;
+    }
+
+    .focus-note strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* =========================================
+       レスポンシブ対応
+       ========================================= */
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrapper {
+        height: 270px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      .header {
+        padding: 14px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .tab-btn {
+        flex: 1 1 calc(50% - 8px);
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 0.85rem;
+      }
+      .message-box {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー & アルゴリズム切り替え -->
+    <header class="header">
+      <div class="header-title">
+        <h1>ソートアルゴリズム可視化教材</h1>
+        <span class="badge">授業用ビジュアライザ</span>
+      </div>
+      <nav class="algo-tabs" aria-label="アルゴリズム選択">
+        <button class="tab-btn active" data-algo="selection">選択ソート</button>
+        <button class="tab-btn" data-algo="insertion">挿入ソート</button>
+        <button class="tab-btn" data-algo="bubble">バブルソート</button>
+        <button class="tab-btn" data-algo="quick">クイックソート</button>
+      </nav>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="main-grid">
+      <!-- 左：可視化 & コントロール -->
+      <section class="card">
+        <!-- データ設定 -->
+        <div class="settings-bar">
+          <div class="setting-group">
+            <label class="setting-label" for="sizeSlider">データ数:</label>
+            <input type="range" id="sizeSlider" min="5" max="40" value="12">
+            <span class="value-pill" id="sizeValue">12</span>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="patternSelect">初期データ:</label>
+            <select id="patternSelect">
+              <option value="random">ランダム</option>
+              <option value="reversed">逆順（降順）</option>
+              <option value="nearly">ほぼソート済み</option>
+            </select>
+            <button class="btn" id="generateBtn">データ生成</button>
+          </div>
+        </div>
+
+        <!-- 凡例とカウンター -->
+        <div class="status-row">
+          <div class="legend" aria-label="色の凡例">
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-default);"></span>未ソート</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-compare);"></span>比較中</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-swap);"></span>交換・上書き</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-focus);"></span><span id="focusLegendText">最小値候補</span></div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-sorted);"></span>ソート済み</div>
+          </div>
+          <div class="counters">
+            <div class="counter-box">比較回数:<span id="compareCount">0</span></div>
+            <div class="counter-box">交換/移動:<span id="swapCount">0</span></div>
+          </div>
+        </div>
+
+        <!-- 棒グラフ描画エリア -->
+        <div class="chart-wrapper" id="chartContainer" role="img" aria-label="ソート配列の棒グラフ"></div>
+
+        <!-- 現在のステップ解説メッセージ -->
+        <div class="message-box" id="stepMessage">
+          「再生」または「1ステップ進む」を押して、ソートの動きを確認しましょう。
+        </div>
+
+        <!-- 再生・ステップ実行パネル -->
+        <div class="playback-panel">
+          <div class="seek-row">
+            <input type="range" id="stepSlider" min="0" max="0" value="0" aria-label="ステップ移動スライダー">
+            <div class="step-label" id="stepCounter">ステップ 0 / 0</div>
+          </div>
+
+          <div class="controls-row">
+            <div class="btn-group">
+              <button class="btn" id="resetBtn" title="最初に戻る">⏮ 最初</button>
+              <button class="btn" id="prevBtn" title="1ステップ戻る">◀ 戻る</button>
+              <button class="btn btn-primary" id="playPauseBtn" title="再生 / 一時停止">▶ 再生</button>
+              <button class="btn" id="nextBtn" title="1ステップ進む">進む ▶</button>
+            </div>
+
+            <div class="speed-group">
+              <label for="speedSlider">速度:</label>
+              <span>遅</span>
+              <input type="range" id="speedSlider" min="1" max="100" value="65">
+              <span>速</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右：アルゴリズム解説パネル -->
+      <aside class="card info-panel" id="infoPanel">
+        <h2 id="infoTitle">選択ソート</h2>
+        <div class="info-en" id="infoEn">Selection Sort</div>
+
+        <div class="info-section-title">アルゴリズムの仕組み</div>
+        <ul class="info-list" id="infoSteps"></ul>
+
+        <div class="info-section-title">計算量と性質</div>
+        <table class="complexity-table">
+          <tbody>
+            <tr>
+              <th>平均計算量</th>
+              <td id="infoAvg">O(n²)</td>
+            </tr>
+            <tr>
+              <th>最悪計算量</th>
+              <td id="infoWorst">O(n²)</td>
+            </tr>
+            <tr>
+              <th>空間計算量</th>
+              <td id="infoSpace">O(1)</td>
+            </tr>
+            <tr>
+              <th>安定性</th>
+              <td id="infoStable">不安定</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="focus-note">
+          <strong>紫色の注目要素について</strong>
+          <span id="infoFocusDesc"></span>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       アルゴリズム解説データ定義
+       ========================================================================= */
+    const ALGO_INFO = {
+      selection: {
+        title: "選択ソート",
+        en: "Selection Sort",
+        focusLabel: "最小値候補",
+        focusDesc: "未ソート区間の中で、現在見つかっている「最小値の候補」を紫色で表示します。",
+        steps: [
+          "未ソート区間の中から最も小さい要素（最小値）を探します。",
+          "見つかった最小値を、未ソート区間の先頭要素と交換します。",
+          "先頭要素をソート済みとし、未ソート区間を1つ縮めて繰り返します。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "不安定（同じ値の順序が変わることがある）"
+      },
+      insertion: {
+        title: "挿入ソート",
+        en: "Insertion Sort",
+        focusLabel: "挿入対象(キー)",
+        focusDesc: "これからソート済み区間の適切な位置へ挿入する「注目要素（キー）」を紫色で表示します。",
+        steps: [
+          "先頭要素をソート済みとみなし、未ソート区間の先頭を「挿入対象」として取り出します。",
+          "ソート済み区間の要素を後ろから比較し、挿入対象より大きい要素を1つ右へずらします。",
+          "空いた適切な位置に挿入対象を配置し、ソート済み区間を1つ広げて繰り返します。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "安定（ほぼソート済みのデータに非常に高速）"
+      },
+      bubble: {
+        title: "バブルソート",
+        en: "Bubble Sort",
+        focusLabel: "走査範囲の端",
+        focusDesc: "隣り合う要素を比較しながら、大きい値を右端へ運んでいく様子を観察できます。",
+        steps: [
+          "先頭から隣り合う2つの要素を比較し、左の方が大きければ交換します。",
+          "1周終わると、未ソート区間の中で最大の要素が一番右に確定します。",
+          "確定した右端を除いて同じ操作を繰り返します（1度も交換が起きなければ早期終了）。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "安定（仕組みが最もシンプル）"
+      },
+      quick: {
+        title: "クイックソート",
+        en: "Quick Sort",
+        focusLabel: "ピボット(基準値)",
+        focusDesc: "区間を左右に分割するための基準となる要素「ピボット」を紫色で表示します。",
+        steps: [
+          "区間から基準値（ピボット）を1つ選びます（ここでは区間の右端を選択）。",
+          "ピボットより小さい要素を左側、大きい要素を右側に集める「分割（パーティション）」を行います。",
+          "ピボットを境界位置に確定させ、左右の部分配列に対して再帰的に同じ処理を繰り返します。"
+        ],
+        avg: "O(n log n)",
+        worst: "O(n²)",
+        space: "O(log n)",
+        stable: "不安定（実用上非常に高速な分割統治法）"
+      }
+    };
+
+    /* =========================================================================
+       アプリケーション状態管理
+       ========================================================================= */
+    const state = {
+      algo: "selection",
+      size: 12,
+      pattern: "random",
+      initialArray: [],
+      steps: [],
+      currentStep: 0,
+      isPlaying: false,
+      timerId: null
+    };
+
+    /* =========================================================================
+       DOM要素の取得
+       ========================================================================= */
+    const el = {
+      tabs: document.querySelectorAll(".tab-btn"),
+      sizeSlider: document.getElementById("sizeSlider"),
+      sizeValue: document.getElementById("sizeValue"),
+      patternSelect: document.getElementById("patternSelect"),
+      generateBtn: document.getElementById("generateBtn"),
+      chartContainer: document.getElementById("chartContainer"),
+      stepMessage: document.getElementById("stepMessage"),
+      compareCount: document.getElementById("compareCount"),
+      swapCount: document.getElementById("swapCount"),
+      stepSlider: document.getElementById("stepSlider"),
+      stepCounter: document.getElementById("stepCounter"),
+      resetBtn: document.getElementById("resetBtn"),
+      prevBtn: document.getElementById("prevBtn"),
+      playPauseBtn: document.getElementById("playPauseBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      speedSlider: document.getElementById("speedSlider"),
+      focusLegendText: document.getElementById("focusLegendText"),
+      infoTitle: document.getElementById("infoTitle"),
+      infoEn: document.getElementById("infoEn"),
+      infoSteps: document.getElementById("infoSteps"),
+      infoAvg: document.getElementById("infoAvg"),
+      infoWorst: document.getElementById("infoWorst"),
+      infoSpace: document.getElementById("infoSpace"),
+      infoStable: document.getElementById("infoStable"),
+      infoFocusDesc: document.getElementById("infoFocusDesc")
+    };
+
+    /* =========================================================================
+       初期配列の生成
+       ========================================================================= */
+    function generateArray(size, pattern) {
+      const arr = [];
+      // 値の範囲を 10〜99 に収めて棒グラフの高さを視覚的にわかりやすくする
+      const step = Math.floor(85 / Math.max(size - 1, 1));
+
+      if (pattern === "random") {
+        for (let i = 0; i < size; i++) {
+          arr.push(Math.floor(Math.random() * 88) + 12);
+        }
+      } else if (pattern === "reversed") {
+        for (let i = 0; i < size; i++) {
+          arr.push(95 - i * step);
+        }
+      } else if (pattern === "nearly") {
+        for (let i = 0; i < size; i++) {
+          arr.push(12 + i * step);
+        }
+        // 数箇所だけ隣同士を入れ替えて「ほぼソート済み」を作る
+        const swaps = Math.max(1, Math.floor(size / 4));
+        for (let s = 0; s < swaps; s++) {
+          const idx = Math.floor(Math.random() * (size - 1));
+          [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+        }
+      }
+      return arr;
+    }
+
+    /* =========================================================================
+       スナップショット生成ヘルパー
+       ========================================================================= */
+    function createSnapshot(arr, options = {}) {
+      return {
+        array: [...arr],
+        compare: options.compare ? [...options.compare] : [],
+        swap: options.swap ? [...options.swap] : [],
+        focus: options.focus ? [...options.focus] : [],
+        sorted: options.sorted ? [...options.sorted] : [],
+        comparisons: options.comparisons ?? 0,
+        swaps: options.swaps ?? 0,
+        message: options.message ?? ""
+      };
+    }
+
+    /* =========================================================================
+       各ソートアルゴリズムのステップ記録関数
+       ========================================================================= */
+
+    // 1. 選択ソート
+    function buildSelectionSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "選択ソートを開始します。未ソート区間から最小値を探して先頭と交換します。"
+      }));
+
+      for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+        steps.push(createSnapshot(arr, {
+          focus: [minIdx],
+          sorted,
+          comparisons,
+          swaps,
+          message: `未ソート区間の先頭 [${i}] (値: ${arr[i]}) を仮の最小値候補にします。`
+        }));
+
+        for (let j = i + 1; j < n; j++) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [minIdx],
+            compare: [j],
+            sorted,
+            comparisons,
+            swaps,
+            message: `最小値候補 [${minIdx}] (${arr[minIdx]}) と [${j}] (${arr[j]}) を比較します。`
+          }));
+
+          if (arr[j] < arr[minIdx]) {
+            minIdx = j;
+            steps.push(createSnapshot(arr, {
+              focus: [minIdx],
+              sorted,
+              comparisons,
+              swaps,
+              message: `[${j}] (${arr[j]}) の方が小さいため、最小値候補を更新しました。`
+            }));
+          }
+        }
+
+        if (minIdx !== i) {
+          [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+          swaps++;
+          steps.push(createSnapshot(arr, {
+            swap: [i, minIdx],
+            sorted,
+            comparisons,
+            swaps,
+            message: `最小値 (${arr[i]}) を未ソート先頭 [${i}] と交換しました。`
+          }));
+        } else {
+          steps.push(createSnapshot(arr, {
+            focus: [i],
+            sorted,
+            comparisons,
+            swaps,
+            message: `[${i}] (${arr[i]}) がそのまま最小値だったため交換不要です。`
+          }));
+        }
+
+        sorted.push(i);
+        steps.push(createSnapshot(arr, {
+          sorted,
+          comparisons,
+          swaps,
+          message: `位置 [${i}] (値: ${arr[i]}) がソート済みとして確定しました。`
+        }));
+      }
+
+      sorted.push(n - 1);
+      steps.push(createSnapshot(arr, {
+        sorted,
+        comparisons,
+        swaps,
+        message: `選択ソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    // 2. 挿入ソート
+    function buildInsertionSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        sorted: [0],
+        message: "挿入ソートを開始します。先頭 [0] をソート済みとして進めます。"
+      }));
+
+      for (let i = 1; i < n; i++) {
+        const key = arr[i];
+        const sortedRange = Array.from({ length: i }, (_, k) => k);
+
+        steps.push(createSnapshot(arr, {
+          focus: [i],
+          sorted: sortedRange,
+          comparisons,
+          swaps,
+          message: `[${i}] (値: ${key}) を挿入対象として選び、左側のソート済み区間へ挿入します。`
+        }));
+
+        let j = i - 1;
+        while (j >= 0) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [j + 1],
+            compare: [j],
+            sorted: sortedRange.filter(idx => idx !== j),
+            comparisons,
+            swaps,
+            message: `挿入対象 (${key}) と左隣の [${j}] (${arr[j]}) を比較します。`
+          }));
+
+          if (arr[j] > key) {
+            arr[j + 1] = arr[j];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              swap: [j, j + 1],
+              sorted: sortedRange.filter(idx => idx !== j && idx !== j + 1),
+              comparisons,
+              swaps,
+              message: `${arr[j]} > ${key} のため、[${j}] の値を右の [${j + 1}] へずらします。`
+            }));
+            j--;
+          } else {
+            steps.push(createSnapshot(arr, {
+              focus: [j + 1],
+              compare: [j],
+              sorted: sortedRange,
+              comparisons,
+              swaps,
+              message: `${arr[j]} <= ${key} なので、ここで挿入位置が決まりました。`
+            }));
+            break;
+          }
+        }
+
+        arr[j + 1] = key;
+        const nextSorted = Array.from({ length: i + 1 }, (_, k) => k);
+        steps.push(createSnapshot(arr, {
+          swap: [j + 1],
+          sorted: nextSorted.filter(idx => idx !== j + 1),
+          comparisons,
+          swaps,
+          message: `位置 [${j + 1}] に挿入対象 (${key}) を配置しました。`
+        }));
+      }
+
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `挿入ソートが完了しました！（比較: ${comparisons}回、移動: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    // 3. バブルソート
+    function buildBubbleSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "バブルソートを開始します。隣り合う要素を比較して大きい値を右へ送ります。"
+      }));
+
+      for (let i = 0; i < n - 1; i++) {
+        let swappedInPass = false;
+
+        for (let j = 0; j < n - 1 - i; j++) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            compare: [j, j + 1],
+            sorted,
+            comparisons,
+            swaps,
+            message: `隣り合う [${j}] (${arr[j]}) と [${j + 1}] (${arr[j + 1]}) を比較します。`
+          }));
+
+          if (arr[j] > arr[j + 1]) {
+            [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+            swaps++;
+            swappedInPass = true;
+            steps.push(createSnapshot(arr, {
+              swap: [j, j + 1],
+              sorted,
+              comparisons,
+              swaps,
+              message: `${arr[j + 1]} > ${arr[j]} のため、[${j}] と [${j + 1}] を交換しました。`
+            }));
+          }
+        }
+
+        sorted.push(n - 1 - i);
+        if (!swappedInPass) {
+          steps.push(createSnapshot(arr, {
+            sorted: Array.from({ length: n }, (_, k) => k),
+            comparisons,
+            swaps,
+            message: `このパスで一度も交換が起きなかったため、ソート完了です！（比較: ${comparisons}回、交換: ${swaps}回）`
+          }));
+          return steps;
+        } else {
+          steps.push(createSnapshot(arr, {
+            sorted,
+            comparisons,
+            swaps,
+            message: `右端 [${n - 1 - i}] (値: ${arr[n - 1 - i]}) が確定しました。`
+          }));
+        }
+      }
+
+      sorted.push(0);
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `バブルソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    // 4. クイックソート（Lomutoパーティション方式で視覚的にわかりやすく実装）
+    function buildQuickSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sortedSet = new Set();
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "クイックソートを開始します。ピボットを基準に配列を左右へ分割します。"
+      }));
+
+      function quickSort(low, high) {
+        if (low > high) return;
+        if (low === high) {
+          sortedSet.add(low);
+          steps.push(createSnapshot(arr, {
+            sorted: [...sortedSet],
+            comparisons,
+            swaps,
+            message: `要素が1つだけの区間 [${low}] (値: ${arr[low]}) が確定しました。`
+          }));
+          return;
+        }
+
+        const pivotIdx = high;
+        const pivotVal = arr[pivotIdx];
+        steps.push(createSnapshot(arr, {
+          focus: [pivotIdx],
+          sorted: [...sortedSet],
+          comparisons,
+          swaps,
+          message: `区間 [${low}..${high}] で右端の [${pivotIdx}] (値: ${pivotVal}) をピボットに選びます。`
+        }));
+
+        let i = low - 1;
+        for (let j = low; j < high; j++) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [pivotIdx],
+            compare: [j],
+            sorted: [...sortedSet],
+            comparisons,
+            swaps,
+            message: `[${j}] (${arr[j]}) とピボット (${pivotVal}) を比較します。`
+          }));
+
+          if (arr[j] <= pivotVal) {
+            i++;
+            if (i !== j) {
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+              swaps++;
+              steps.push(createSnapshot(arr, {
+                focus: [pivotIdx],
+                swap: [i, j],
+                sorted: [...sortedSet],
+                comparisons,
+                swaps,
+                message: `${arr[i]} <= ${pivotVal} のため、[${i}] と [${j}] を交換して左側へ集めます。`
+              }));
+            }
+          }
+        }
+
+        const finalPivotPos = i + 1;
+        if (finalPivotPos !== high) {
+          [arr[finalPivotPos], arr[high]] = [arr[high], arr[finalPivotPos]];
+          swaps++;
+          steps.push(createSnapshot(arr, {
+            swap: [finalPivotPos, high],
+            sorted: [...sortedSet],
+            comparisons,
+            swaps,
+            message: `ピボット (${pivotVal}) を境界位置 [${finalPivotPos}] へ移動します。`
+          }));
+        }
+
+        sortedSet.add(finalPivotPos);
+        steps.push(createSnapshot(arr, {
+          sorted: [...sortedSet],
+          comparisons,
+          swaps,
+          message: `ピボット [${finalPivotPos}] (値: ${arr[finalPivotPos]}) の位置が確定しました。`
+        }));
+
+        quickSort(low, finalPivotPos - 1);
+        quickSort(finalPivotPos + 1, high);
+      }
+
+      quickSort(0, n - 1);
+
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `クイックソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       ステップ構築・UI描画
+       ========================================================================= */
+    function rebuildSteps() {
+      stopPlayback();
+      switch (state.algo) {
+        case "selection":
+          state.steps = buildSelectionSortSteps(state.initialArray);
+          break;
+        case "insertion":
+          state.steps = buildInsertionSortSteps(state.initialArray);
+          break;
+        case "bubble":
+          state.steps = buildBubbleSortSteps(state.initialArray);
+          break;
+        case "quick":
+          state.steps = buildQuickSortSteps(state.initialArray);
+          break;
+      }
+      state.currentStep = 0;
+      el.stepSlider.max = Math.max(0, state.steps.length - 1);
+      renderCurrentStep();
+    }
+
+    function renderInfoPanel() {
+      const info = ALGO_INFO[state.algo];
+      el.infoTitle.textContent = info.title;
+      el.infoEn.textContent = info.en;
+      el.focusLegendText.textContent = info.focusLabel;
+      el.infoFocusDesc.textContent = info.focusDesc;
+      el.infoAvg.textContent = info.avg;
+      el.infoWorst.textContent = info.worst;
+      el.infoSpace.textContent = info.space;
+      el.infoStable.textContent = info.stable;
+
+      el.infoSteps.innerHTML = "";
+      info.steps.forEach(text => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        el.infoSteps.appendChild(li);
+      });
+    }
+
+    function renderCurrentStep() {
+      const snap = state.steps[state.currentStep];
+      if (!snap) return;
+
+      const n = snap.array.length;
+      const maxVal = Math.max(...snap.array, 100);
+
+      // 棒グラフの密度クラス調整
+      el.chartContainer.classList.remove("dense", "very-dense");
+      if (n >= 28) {
+        el.chartContainer.classList.add("very-dense");
+      } else if (n >= 18) {
+        el.chartContainer.classList.add("dense");
+      }
+
+      // 棒グラフのDOM生成（要素数が変わっていなければ再利用してスムーズにアニメーション）
+      if (el.chartContainer.children.length !== n) {
+        el.chartContainer.innerHTML = "";
+        for (let i = 0; i < n; i++) {
+          const col = document.createElement("div");
+          col.className = "bar-col";
+
+          const valEl = document.createElement("div");
+          valEl.className = "bar-val";
+
+          const rectEl = document.createElement("div");
+          rectEl.className = "bar-rect";
+
+          const idxEl = document.createElement("div");
+          idxEl.className = "bar-idx";
+          idxEl.textContent = i;
+
+          col.appendChild(valEl);
+          col.appendChild(rectEl);
+          col.appendChild(idxEl);
+          el.chartContainer.appendChild(col);
+        }
+      }
+
+      const compareSet = new Set(snap.compare);
+      const swapSet = new Set(snap.swap);
+      const focusSet = new Set(snap.focus);
+      const sortedSet = new Set(snap.sorted);
+
+      for (let i = 0; i < n; i++) {
+        const col = el.chartContainer.children[i];
+        const valEl = col.children[0];
+        const rectEl = col.children[1];
+
+        const val = snap.array[i];
+        valEl.textContent = val;
+        // 高さは最大82%以内に収めて上下のラベル領域を確保
+        const heightPct = Math.max(6, (val / maxVal) * 82);
+        rectEl.style.height = `${heightPct}%`;
+
+        rectEl.className = "bar-rect";
+        if (swapSet.has(i)) {
+          rectEl.classList.add("is-swap");
+        } else if (compareSet.has(i)) {
+          rectEl.classList.add("is-compare");
+        } else if (focusSet.has(i)) {
+          rectEl.classList.add("is-focus");
+        } else if (sortedSet.has(i)) {
+          rectEl.classList.add("is-sorted");
+        }
+      }
+
+      // メッセージ・カウンター・ボタン状態の更新
+      el.stepMessage.textContent = snap.message;
+      el.compareCount.textContent = snap.comparisons;
+      el.swapCount.textContent = snap.swaps;
+      el.stepSlider.value = state.currentStep;
+      el.stepCounter.textContent = `ステップ ${state.currentStep} / ${state.steps.length - 1}`;
+
+      const atStart = state.currentStep === 0;
+      const atEnd = state.currentStep >= state.steps.length - 1;
+      el.resetBtn.disabled = atStart;
+      el.prevBtn.disabled = atStart;
+      el.nextBtn.disabled = atEnd;
+    }
+
+    /* =========================================================================
+       再生制御ロジック
+       ========================================================================= */
+    function getDelayMs() {
+      // スライダー 1(遅: 1000ms) 〜 100(速: 30ms)
+      const val = Number(el.speedSlider.value);
+      return Math.round(1030 - val * 10);
+    }
+
+    function startPlayback() {
+      if (state.currentStep >= state.steps.length - 1) {
+        state.currentStep = 0;
+        renderCurrentStep();
+      }
+      state.isPlaying = true;
+      el.playPauseBtn.textContent = "⏸ 一時停止";
+      scheduleNextTick();
+    }
+
+    function scheduleNextTick() {
+      if (!state.isPlaying) return;
+      state.timerId = setTimeout(() => {
+        if (state.currentStep < state.steps.length - 1) {
+          state.currentStep++;
+          renderCurrentStep();
+          scheduleNextTick();
+        } else {
+          stopPlayback();
+        }
+      }, getDelayMs());
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      if (state.timerId !== null) {
+        clearTimeout(state.timerId);
+        state.timerId = null;
+      }
+      el.playPauseBtn.textContent = "▶ 再生";
+    }
+
+    /* =========================================================================
+       イベントリスナー登録
+       ========================================================================= */
+    el.tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.tabs.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.algo = btn.dataset.algo;
+        renderInfoPanel();
+        rebuildSteps();
+      });
+    });
+
+    el.sizeSlider.addEventListener("input", () => {
+      state.size = Number(el.sizeSlider.value);
+      el.sizeValue.textContent = state.size;
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.patternSelect.addEventListener("change", () => {
+      state.pattern = el.patternSelect.value;
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.generateBtn.addEventListener("click", () => {
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    el.nextBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (state.currentStep < state.steps.length - 1) {
+        state.currentStep++;
+        renderCurrentStep();
+      }
+    });
+
+    el.prevBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        renderCurrentStep();
+      }
+    });
+
+    el.resetBtn.addEventListener("click", () => {
+      stopPlayback();
+      state.currentStep = 0;
+      renderCurrentStep();
+    });
+
+    el.stepSlider.addEventListener("input", () => {
+      stopPlayback();
+      state.currentStep = Number(el.stepSlider.value);
+      renderCurrentStep();
+    });
+
+    /* =========================================================================
+       初期化
+       ========================================================================= */
+    function init() {
+      state.initialArray = generateArray(state.size, state.pattern);
+      renderInfoPanel();
+      rebuildSteps();
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ナップサック積載チャレンジ</title>
+  <style>
+    /* =========================================
+       デザイン変数（白ベース・クリーン＆ポップ）
+       ========================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --gold: #d97706;
+      --gold-bg: #fef3c7;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================
+       ヘッダー & 難易度選択
+       ========================================= */
+    .header {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .title-text h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .title-text p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .diff-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .diff-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .diff-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .diff-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+    }
+
+    /* =========================================
+       メインレイアウト（左：ゲーム / 右：ランキング）
+       ========================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    /* =========================================
+       リアルタイム積載ゲージ
+       ========================================= */
+    .gauge-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .weight-display {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .weight-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .weight-current {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: color 0.2s ease;
+    }
+
+    .weight-max {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .remain-badge {
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+
+    .remain-badge.is-exact {
+      background: var(--gold-bg);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .remain-badge.is-over {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: #b91c1c;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      border-radius: 999px;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .progress-fill.is-exact {
+      background: linear-gradient(90deg, #10b981, #f59e0b);
+    }
+
+    .progress-fill.is-over {
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .over-warning {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .over-warning.show {
+      display: flex;
+    }
+
+    /* =========================================
+       荷物カードグリッド
+       ========================================= */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 20px 0 12px 0;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .selected-count {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 12px;
+    }
+
+    .item-card {
+      appearance: none;
+      background: var(--bg-subtle);
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      text-align: center;
+      user-select: none;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      border-color: #94a3b8;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .item-card:active {
+      transform: scale(0.97);
+    }
+
+    .item-card.selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+    }
+
+    .item-card.optimal-highlight {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22);
+    }
+
+    .item-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.15s ease;
+    }
+
+    .item-card.selected .item-badge {
+      opacity: 1;
+      transform: scale(1);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .item-card.optimal-highlight .item-badge {
+      opacity: 1;
+      transform: scale(1);
+      background: var(--purple);
+      color: #ffffff;
+    }
+
+    .item-emoji {
+      font-size: 2.1rem;
+      line-height: 1.1;
+    }
+
+    .item-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .item-weight {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-card.selected .item-weight {
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    /* =========================================
+       操作ボタン行
+       ========================================= */
+    .actions-row {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      padding: 11px 24px;
+      font-size: 0.98rem;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-purple {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border-color: #c4b5fd;
+    }
+
+    .btn-purple:hover:not(:disabled) {
+      background: #ede9fe;
+    }
+
+    /* =========================================
+       結果表示エリア
+       ========================================= */
+    .result-box {
+      margin-top: 18px;
+      border-radius: var(--radius-md);
+      padding: 18px;
+      background: var(--bg-subtle);
+      border: 2px solid #cbd5e1;
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    .result-box.is-perfect {
+      background: linear-gradient(135deg, #ecfdf5 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-banner {
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-box.is-perfect .result-banner {
+      color: #b45309;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-tile {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-tile-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-tile-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .optimal-note {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--purple);
+    }
+
+    /* =========================================
+       ランキングパネル（右カラム）
+       ========================================= */
+    .ranking-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ranking-header h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .ranking-table-wrap {
+      overflow-x: auto;
+    }
+
+    .ranking-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    .ranking-table th {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 2px solid #e2e8f0;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+
+    .ranking-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+
+    .ranking-table tr.is-latest {
+      background: #fef9c3;
+    }
+
+    .rank-num {
+      font-weight: 900;
+      width: 34px;
+      text-align: center;
+    }
+
+    .rank-1 { color: #d97706; }
+    .rank-2 { color: #64748b; }
+    .rank-3 { color: #b45309; }
+
+    .score-kg {
+      font-weight: 900;
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+
+    .rate-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.75rem;
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    .rate-pill.perfect {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .diff-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .date-cell {
+      font-size: 0.73rem;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .empty-ranking {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      border: 1px dashed #cbd5e1;
+    }
+
+    /* =========================================
+       レスポンシブ対応
+       ========================================= */
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      .header, .card {
+        padding: 14px;
+      }
+      .diff-tabs {
+        width: 100%;
+      }
+      .diff-btn {
+        flex: 1;
+        text-align: center;
+        padding: 8px 6px;
+        font-size: 0.84rem;
+      }
+      .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .result-stats {
+        grid-template-columns: 1fr;
+      }
+      .actions-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-group {
+        justify-content: space-between;
+      }
+      .btn-group .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー & 難易度選択 -->
+    <header class="header">
+      <div class="title-area">
+        <div class="title-icon" aria-hidden="true">🎒</div>
+        <div class="title-text">
+          <h1>ナップサック積載チャレンジ</h1>
+          <p>耐荷重を超えないように荷物を選んで、できるだけ重く積み込もう！</p>
+        </div>
+      </div>
+
+      <nav class="diff-tabs" aria-label="難易度選択">
+        <button class="diff-btn active" data-diff="easy">かんたん (6個)</button>
+        <button class="diff-btn" data-diff="normal">ふつう (8個)</button>
+        <button class="diff-btn" data-diff="hard">むずかしい (10個)</button>
+      </nav>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="main-grid">
+      <!-- 左カラム：ゲーム本体 -->
+      <section class="card">
+        <!-- リアルタイム積載ゲージ -->
+        <div class="gauge-header">
+          <div class="weight-display">
+            <span class="weight-label">積載量</span>
+            <span class="weight-current" id="currentWeight">0</span>
+            <span class="weight-max">/ <span id="maxCapacity">30</span> kg</span>
+          </div>
+          <div class="remain-badge" id="remainBadge">残り 30 kg</div>
+        </div>
+
+        <div class="progress-track" aria-label="積載ゲージ">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="over-warning" id="overWarning" role="alert">
+          ⚠️ 容量オーバーです！荷物をいくつか降ろしてください。
+        </div>
+
+        <!-- 荷物リスト -->
+        <div class="section-header">
+          <div class="section-title">荷物をクリック（タップ）して積む・降ろす</div>
+          <div class="selected-count" id="selectedCount">選択中: 0個</div>
+        </div>
+
+        <div class="items-grid" id="itemsGrid"></div>
+
+        <!-- 操作ボタン -->
+        <div class="actions-row">
+          <div class="btn-group">
+            <button class="btn" id="clearBtn">🧹 すべて降ろす</button>
+            <button class="btn" id="newGameBtn">🔄 新しい問題</button>
+          </div>
+          <button class="btn btn-primary" id="submitBtn">✅ これで決定！</button>
+        </div>
+
+        <!-- スコア確定・答え合わせ結果エリア -->
+        <div class="result-box" id="resultBox">
+          <div class="result-banner" id="resultBanner">結果発表</div>
+          <div class="result-stats">
+            <div class="stat-tile">
+              <div class="stat-tile-label">あなたのスコア</div>
+              <div class="stat-tile-val" id="resScore">0 kg</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">最適解（理論最大）</div>
+              <div class="stat-tile-val" id="resOptimal">0 kg</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">達成率</div>
+              <div class="stat-tile-val" id="resRate">0%</div>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-purple" id="showOptimalBtn">🔍 最適解の組み合わせを見る</button>
+            <span class="optimal-note" id="optimalNote"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右カラム：ランキング -->
+      <aside class="card">
+        <div class="ranking-header">
+          <h2>🏆 スコアランキング</h2>
+        </div>
+
+        <div class="filter-tabs" aria-label="ランキング絞り込み">
+          <button class="filter-btn active" data-filter="all">すべて</button>
+          <button class="filter-btn" data-filter="easy">かんたん</button>
+          <button class="filter-btn" data-filter="normal">ふつう</button>
+          <button class="filter-btn" data-filter="hard">むずかしい</button>
+        </div>
+
+        <div class="ranking-table-wrap" id="rankingContainer"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       定数・マスタデータ
+       ========================================================================= */
+    const STORAGE_KEY = "knapsack_challenge_rankings_v1";
+
+    const DIFFICULTY_CONFIG = {
+      easy:   { label: "かんたん",   count: 6,  minCap: 25, maxCap: 35 },
+      normal: { label: "ふつう",     count: 8,  minCap: 50, maxCap: 70 },
+      hard:   { label: "むずかしい", count: 10, minCap: 80, maxCap: 110 }
+    };
+
+    const ITEM_CATALOG = [
+      { emoji: "📚", name: "参考書セット" },
+      { emoji: "💻", name: "ノートPC" },
+      { emoji: "🏋️", name: "ダンベル" },
+      { emoji: "🥤", name: "大型水筒" },
+      { emoji: "🧰", name: "工具箱" },
+      { emoji: "⛺", name: "テント" },
+      { emoji: "🎸", name: "アコギ" },
+      { emoji: "📷", name: "一眼カメラ" },
+      { emoji: "🔋", name: "ポータブル電源" },
+      { emoji: "🍚", name: "お米袋" },
+      { emoji: "🥾", name: "登山靴" },
+      { emoji: "🎮", name: "ゲーム機一式" },
+      { emoji: "🔭", name: "天体望遠鏡" },
+      { emoji: "🧺", name: "ピクニック籠" },
+      { emoji: "🪴", name: "観葉植物" },
+      { emoji: "📦", name: "謎のダンボール" }
+    ];
+
+    /* =========================================================================
+       アプリケーション状態
+       ========================================================================= */
+    const state = {
+      difficulty: "easy",
+      capacity: 30,
+      items: [],          // { id, emoji, name, weight }
+      selectedIds: new Set(),
+      optimalWeight: 0,
+      optimalIds: new Set(),
+      isSubmitted: false,
+      showingOptimal: false,
+      rankingFilter: "all",
+      latestRecordId: null
+    };
+
+    /* =========================================================================
+       DOM要素参照
+       ========================================================================= */
+    const el = {
+      diffBtns: document.querySelectorAll(".diff-btn"),
+      currentWeight: document.getElementById("currentWeight"),
+      maxCapacity: document.getElementById("maxCapacity"),
+      remainBadge: document.getElementById("remainBadge"),
+      progressFill: document.getElementById("progressFill"),
+      overWarning: document.getElementById("overWarning"),
+      selectedCount: document.getElementById("selectedCount"),
+      itemsGrid: document.getElementById("itemsGrid"),
+      clearBtn: document.getElementById("clearBtn"),
+      newGameBtn: document.getElementById("newGameBtn"),
+      submitBtn: document.getElementById("submitBtn"),
+      resultBox: document.getElementById("resultBox"),
+      resultBanner: document.getElementById("resultBanner"),
+      resScore: document.getElementById("resScore"),
+      resOptimal: document.getElementById("resOptimal"),
+      resRate: document.getElementById("resRate"),
+      showOptimalBtn: document.getElementById("showOptimalBtn"),
+      optimalNote: document.getElementById("optimalNote"),
+      filterBtns: document.querySelectorAll(".filter-btn"),
+      rankingContainer: document.getElementById("rankingContainer")
+    };
+
+    /* =========================================================================
+       ユーティリティ関数
+       ========================================================================= */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* =========================================================================
+       動的計画法（DP）による最適解と組み合わせの算出
+       ========================================================================= */
+    function solveKnapsackDP(items, capacity) {
+      const n = items.length;
+      // dp[i][w] = 最初のi個から選んで重さw以下で達成できる最大重量
+      const dp = Array.from({ length: n + 1 }, () => new Int32Array(capacity + 1));
+
+      for (let i = 1; i <= n; i++) {
+        const wt = items[i - 1].weight;
+        for (let w = 0; w <= capacity; w++) {
+          dp[i][w] = dp[i - 1][w];
+          if (wt <= w) {
+            const candidate = dp[i - 1][w - wt] + wt;
+            if (candidate > dp[i][w]) {
+              dp[i][w] = candidate;
+            }
+          }
+        }
+      }
+
+      // 復元して選ばれた荷物IDを取得
+      const chosenIds = new Set();
+      let w = capacity;
+      for (let i = n; i >= 1; i--) {
+        if (dp[i][w] !== dp[i - 1][w]) {
+          chosenIds.add(items[i - 1].id);
+          w -= items[i - 1].weight;
+        }
+      }
+
+      return {
+        maxWeight: dp[n][capacity],
+        chosenIds
+      };
+    }
+
+    /* =========================================================================
+       問題生成（自明にならず、人力で解いて面白いバランスに調整）
+       ========================================================================= */
+    function generateProblem(diffKey) {
+      const cfg = DIFFICULTY_CONFIG[diffKey];
+      const capacity = randInt(cfg.minCap, cfg.maxCap);
+      const pickedCatalog = shuffle(ITEM_CATALOG).slice(0, cfg.count);
+
+      // 1個あたりの重さ範囲を耐荷重と個数から計算
+      const minW = Math.max(3, Math.floor(capacity / (cfg.count * 1.15)));
+      const maxW = Math.max(minW + 4, Math.floor(capacity * 0.48));
+
+      let weights = [];
+      for (let attempt = 0; attempt < 30; attempt++) {
+        weights = [];
+        for (let i = 0; i < cfg.count; i++) {
+          weights.push(randInt(minW, maxW));
+        }
+        const total = weights.reduce((sum, v) => sum + v, 0);
+        // 合計重量が耐荷重の 1.45倍〜2.3倍 の範囲に収まるとパズルとして程よい
+        if (total >= Math.ceil(capacity * 1.45) && total <= Math.floor(capacity * 2.3)) {
+          break;
+        }
+      }
+
+      // 万一合計が耐荷重以下だった場合の安全策
+      if (weights.reduce((a, b) => a + b, 0) <= capacity) {
+        weights[0] += Math.ceil(capacity * 0.6);
+      }
+
+      const items = pickedCatalog.map((meta, idx) => ({
+        id: idx,
+        emoji: meta.emoji,
+        name: meta.name,
+        weight: weights[idx]
+      }));
+
+      const dpResult = solveKnapsackDP(items, capacity);
+
+      state.capacity = capacity;
+      state.items = items;
+      state.selectedIds = new Set();
+      state.optimalWeight = dpResult.maxWeight;
+      state.optimalIds = dpResult.chosenIds;
+      state.isSubmitted = false;
+      state.showingOptimal = false;
+
+      el.resultBox.classList.remove("show", "is-perfect");
+      el.optimalNote.textContent = "";
+      el.showOptimalBtn.textContent = "🔍 最適解の組み合わせを見る";
+
+      renderAll();
+    }
+
+    /* =========================================================================
+       描画関数
+       ========================================================================= */
+    function getCurrentWeight() {
+      let sum = 0;
+      state.items.forEach(item => {
+        if (state.selectedIds.has(item.id)) sum += item.weight;
+      });
+      return sum;
+    }
+
+    function renderGauge() {
+      const current = getCurrentWeight();
+      const cap = state.capacity;
+      const remain = cap - current;
+      const pct = Math.min(100, (current / cap) * 100);
+
+      el.currentWeight.textContent = current;
+      el.maxCapacity.textContent = cap;
+      el.progressFill.style.width = `${pct}%`;
+
+      el.progressFill.classList.remove("is-exact", "is-over");
+      el.remainBadge.classList.remove("is-exact", "is-over");
+      el.overWarning.classList.remove("show");
+
+      if (current > cap) {
+        el.currentWeight.style.color = "var(--danger)";
+        el.progressFill.classList.add("is-over");
+        el.remainBadge.classList.add("is-over");
+        el.remainBadge.textContent = `${Math.abs(remain)} kg オーバー`;
+        el.overWarning.classList.add("show");
+      } else if (current === cap) {
+        el.currentWeight.style.color = "var(--success)";
+        el.progressFill.classList.add("is-exact");
+        el.remainBadge.classList.add("is-exact");
+        el.remainBadge.textContent = "✨ ピッタリ 0 kg！";
+      } else {
+        el.currentWeight.style.color = "var(--primary)";
+        el.remainBadge.textContent = `残り ${remain} kg`;
+      }
+
+      el.selectedCount.textContent = `選択中: ${state.selectedIds.size}個`;
+
+      // 決定ボタンの有効・無効制御（0kg超過かつ耐荷重以内、かつ未確定時）
+      el.submitBtn.disabled = state.isSubmitted || current > cap || current === 0;
+      el.clearBtn.disabled = state.isSubmitted || state.selectedIds.size === 0;
+    }
+
+    function renderItems() {
+      el.itemsGrid.innerHTML = "";
+      state.items.forEach(item => {
+        const isSelected = state.selectedIds.has(item.id);
+        const isOptimal = state.showingOptimal && state.optimalIds.has(item.id);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-card";
+        if (isSelected && !state.showingOptimal) btn.classList.add("selected");
+        if (isOptimal) btn.classList.add("optimal-highlight");
+
+        const badgeText = isOptimal ? "最適解" : "積載中";
+
+        btn.innerHTML = `
+          <span class="item-badge">${badgeText}</span>
+          <div class="item-emoji" aria-hidden="true">${item.emoji}</div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-weight">${item.weight} kg</div>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (state.isSubmitted) return;
+          if (state.selectedIds.has(item.id)) {
+            state.selectedIds.delete(item.id);
+          } else {
+            state.selectedIds.add(item.id);
+          }
+          renderAll();
+        });
+
+        el.itemsGrid.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderGauge();
+      renderItems();
+    }
+
+    /* =========================================================================
+       スコア確定 & ランキング保存・描画
+       ========================================================================= */
+    function loadRankings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRankings(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        // ストレージ制限時は無視
+      }
+    }
+
+    function formatDate(isoStr) {
+      const d = new Date(isoStr);
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const h = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${m}/${day} ${h}:${min}`;
+    }
+
+    function handleSubmit() {
+      const score = getCurrentWeight();
+      if (state.isSubmitted || score <= 0 || score > state.capacity) return;
+
+      state.isSubmitted = true;
+      const optimal = state.optimalWeight;
+      const rate = optimal > 0 ? Math.round((score / optimal) * 1000) / 10 : 100;
+      const isPerfect = score === optimal;
+
+      // 結果エリアの表示更新
+      el.resScore.textContent = `${score} kg`;
+      el.resOptimal.textContent = `${optimal} kg`;
+      el.resRate.textContent = `${rate.toFixed(1)}%`;
+
+      el.resultBox.classList.add("show");
+      if (isPerfect) {
+        el.resultBox.classList.add("is-perfect");
+        el.resultBanner.textContent = "🎉 PERFECT!（最適解達成！）";
+      } else {
+        el.resultBox.classList.remove("is-perfect");
+        el.resultBanner.textContent = `📦 積載完了！（あと ${optimal - score} kg 積めました）`;
+      }
+
+      // ランキングへ自動保存
+      const record = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        weight: score,
+        optimal,
+        rate,
+        difficulty: state.difficulty,
+        createdAt: new Date().toISOString()
+      };
+
+      const rankings = loadRankings();
+      rankings.push(record);
+      // 積んだ重さ（降順）→ 達成率（降順）でソート
+      rankings.sort((a, b) => {
+        if (b.weight !== a.weight) return b.weight - a.weight;
+        return b.rate - a.rate;
+      });
+      // 最大100件まで保持してフィルタ時にも上位10件を出せるようにする
+      saveRankings(rankings.slice(0, 100));
+      state.latestRecordId = record.id;
+
+      renderAll();
+      renderRanking();
+    }
+
+    function renderRanking() {
+      const allRecords = loadRankings();
+      const filtered = state.rankingFilter === "all"
+        ? allRecords
+        : allRecords.filter(r => r.difficulty === state.rankingFilter);
+
+      const top10 = filtered.slice(0, 10);
+
+      if (top10.length === 0) {
+        el.rankingContainer.innerHTML = `
+          <div class="empty-ranking">
+            まだ記録がありません。<br>荷物を積んで「これで決定！」を押すと記録されます。
+          </div>
+        `;
+        return;
+      }
+
+      let rowsHtml = "";
+      top10.forEach((rec, idx) => {
+        const rank = idx + 1;
+        const rankClass = rank <= 3 ? `rank-${rank}` : "";
+        const rankMedal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
+        const isLatest = rec.id === state.latestRecordId;
+        const isPerf = rec.weight === rec.optimal;
+        const diffLabel = DIFFICULTY_CONFIG[rec.difficulty]?.label || rec.difficulty;
+
+        rowsHtml += `
+          <tr class="${isLatest ? "is-latest" : ""}">
+            <td class="rank-num ${rankClass}">${rankMedal}</td>
+            <td class="score-kg">${rec.weight} kg</td>
+            <td><span class="rate-pill ${isPerf ? "perfect" : ""}">${rec.rate.toFixed(1)}%</span></td>
+            <td><span class="diff-tag">${diffLabel}</span></td>
+            <td class="date-cell">${formatDate(rec.createdAt)}</td>
+          </tr>
+        `;
+      });
+
+      el.rankingContainer.innerHTML = `
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th style="text-align:center;">順位</th>
+              <th>積載量</th>
+              <th>達成率</th>
+              <th>難易度</th>
+              <th>日時</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    /* =========================================================================
+       イベントリスナー登録
+       ========================================================================= */
+    el.diffBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.diffBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.difficulty = btn.dataset.diff;
+        generateProblem(state.difficulty);
+      });
+    });
+
+    el.clearBtn.addEventListener("click", () => {
+      if (state.isSubmitted) return;
+      state.selectedIds.clear();
+      renderAll();
+    });
+
+    el.newGameBtn.addEventListener("click", () => {
+      generateProblem(state.difficulty);
+    });
+
+    el.submitBtn.addEventListener("click", handleSubmit);
+
+    el.showOptimalBtn.addEventListener("click", () => {
+      state.showingOptimal = !state.showingOptimal;
+      if (state.showingOptimal) {
+        el.showOptimalBtn.textContent = "👀 自分の選択に戻す";
+        el.optimalNote.textContent = `紫色でハイライトされた ${state.optimalIds.size} 個の組み合わせが最適解（${state.optimalWeight} kg）です。`;
+      } else {
+        el.showOptimalBtn.textContent = "🔍 最適解の組み合わせを見る";
+        el.optimalNote.textContent = "";
+      }
+      renderItems();
+    });
+
+    el.filterBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.filterBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.rankingFilter = btn.dataset.filter;
+        renderRanking();
+      });
+    });
+
+    /* =========================================================================
+       初期化
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      generateProblem(state.difficulty);
+      renderRanking();
+    });
+  </script>
+</body>
+</html>
