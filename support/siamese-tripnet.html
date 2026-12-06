@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Siamese &amp; Triplet Network インタラクティブ解説</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ヒラギノ角ゴシック優先のフォント設定 */
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', sans-serif;
+      background-color: #ffffff;
+      color: #1c1917;
+    }
+
+    /* レンジスライダーのカスタムスタイル */
+    input[type="range"] {
+      accent-color: #ea580c;
+    }
+
+    /* 信号パルスアニメーション用 */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .encoder-active {
+      filter: drop-shadow(0 0 8px rgba(234, 88, 12, 0.55));
+    }
+
+    /* Canvasのタッチ操作時のスクロール防止 */
+    #embeddingCanvas {
+      touch-action: none;
+      cursor: grab;
+    }
+    #embeddingCanvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-stone-900 flex flex-col">
+
+  <!-- ヘッダー & モード切替タブ -->
+  <header class="border-b-2 border-stone-200 bg-white sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-block w-2.5 h-8 bg-[#ea580c] rounded-full"></span>
+        <div>
+          <p class="text-xs font-bold tracking-wider text-[#ea580c]">深層距離学習（Deep Metric Learning）</p>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 leading-tight">
+            Siamese &amp; Triplet Network 学習シミュレーター
+          </h1>
+        </div>
+      </div>
+
+      <!-- モード切替タブ -->
+      <div class="flex bg-stone-100 p-1 rounded-xl border border-stone-200 self-start md:self-auto" role="tablist">
+        <button id="tabSiamese" role="tab" aria-selected="true"
+          class="px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all bg-[#ea580c] text-white shadow-sm">
+          1. Siamese Network
+        </button>
+        <button id="tabTriplet" role="tab" aria-selected="false"
+          class="px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all text-stone-600 hover:text-stone-900">
+          2. Triplet Network
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ（左右2ペイン、狭い画面では上下） -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左ペイン：ネットワーク構造図 ＋ 数式＆リアルタイム計算パネル -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- ネットワーク構造カード -->
+      <div class="bg-white border-2 border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+            <span class="text-[#ea580c]">■</span> ネットワーク構造図
+          </h2>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-[#ea580c] border border-orange-200">
+            重み共有 (Shared Weights)
+          </span>
+        </div>
+
+        <!-- Siamese用 ペア切替ボタン（Siameseモード時のみ表示） -->
+        <div id="siamesePairControls" class="mb-3 flex gap-2">
+          <button id="btnPairPos"
+            class="flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-emerald-50 border-emerald-500 text-emerald-800">
+            <span>🐱＋🐱</span> 同クラス (Y=1)
+          </button>
+          <button id="btnPairNeg"
+            class="flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-white border-stone-200 text-stone-600 hover:bg-stone-50">
+            <span>🐱＋🐶</span> 異クラス (Y=0)
+          </button>
+        </div>
+
+        <!-- ネットワーク構造SVG -->
+        <div class="w-full bg-stone-50 rounded-xl border border-stone-200 p-2 overflow-hidden">
+          <svg id="networkSvg" viewBox="0 0 460 250" class="w-full h-auto block" aria-label="ネットワーク構造図">
+            <!-- JSで動的に描画 -->
+          </svg>
+        </div>
+      </div>
+
+      <!-- 数式 & リアルタイム計算値パネル -->
+      <div class="bg-white border-2 border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 id="lossTitle" class="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+            <span class="text-[#ea580c]">■</span> Contrastive Loss（対照損失）
+          </h2>
+          <!-- 状態バッジ -->
+          <span id="statusBadge"
+            class="text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-orange-100 text-[#ea580c] border border-orange-300">
+            学習中
+          </span>
+        </div>
+
+        <!-- 数式表示エリア -->
+        <div id="formulaBox" class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-center">
+          <!-- JSで更新 -->
+        </div>
+
+        <!-- リアルタイム数値グリッド -->
+        <div id="metricsGrid" class="grid grid-cols-3 gap-2.5 text-center">
+          <!-- JSで更新 -->
+        </div>
+
+        <!-- 解説ひとこと -->
+        <p id="explanationText" class="text-sm text-stone-700 leading-relaxed bg-orange-50/60 border-l-4 border-[#ea580c] px-3 py-2 rounded-r-lg">
+          <!-- JSで更新 -->
+        </p>
+      </div>
+    </section>
+
+    <!-- 右ペイン：2次元特徴空間（Embedding Space）Canvas ＋ 操作パネル -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <div class="bg-white border-2 border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+              <span class="text-[#ea580c]">■</span> 2次元 特徴空間（Embedding Space）
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 font-medium">
+              ※ 各データ点はマウス・タッチで自由にドラッグ移動できます
+            </p>
+          </div>
+          <!-- 学習完了バッジ（Loss=0のとき強調表示） -->
+          <div id="completeBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border-2 border-emerald-500 text-sm font-extrabold animate-bounce">
+            <span>✓</span> 学習完了（Loss = 0）
+          </div>
+        </div>
+
+        <!-- Canvasコンテナ -->
+        <div id="canvasWrapper" class="relative w-full aspect-[4/3] sm:aspect-[16/11] bg-white rounded-xl border-2 border-stone-300 overflow-hidden shadow-inner">
+          <canvas id="embeddingCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- コントロールパネル -->
+        <div class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 flex flex-col gap-3">
+          <!-- ボタン群 -->
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btnPlayPause"
+              class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-extrabold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2">
+              <span id="playIcon">▶</span>
+              <span id="playLabel">学習アニメーション再生</span>
+            </button>
+
+            <button id="btnStep"
+              class="py-2.5 px-4 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border-2 border-stone-300 font-bold text-sm sm:text-base transition-all">
+              1ステップ更新
+            </button>
+
+            <button id="btnReset"
+              class="py-2.5 px-4 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border-2 border-stone-300 font-bold text-sm sm:text-base transition-all">
+              ランダム配置
+            </button>
+          </div>
+
+          <!-- マージンスライダー -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-1 border-t border-stone-200">
+            <label for="marginSlider" class="text-sm font-extrabold text-stone-800 whitespace-nowrap flex items-center gap-1.5">
+              <span id="marginLabel">マージン m</span>：
+              <span id="marginValueDisplay" class="inline-block w-10 text-right text-[#ea580c] text-base">4.0</span>
+            </label>
+            <input id="marginSlider" type="range" min="1.0" max="6.0" step="0.1" value="4.0"
+              class="flex-1 h-2 bg-stone-200 rounded-lg cursor-pointer">
+            <span class="text-xs text-stone-500 font-medium hidden sm:inline">（引き離す距離の基準）</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Siamese & Triplet Network インタラクティブ解説アプリ
+     * 論理座標系: X軸 [0, 10], Y軸 [0, 7.5] を使用してレスポンシブに描画
+     */
+    (() => {
+      // ==========================================
+      // 1. アプリケーション状態（State）
+      // ==========================================
+      const WORLD_W = 10.0;
+      const WORLD_H = 7.5;
+
+      const state = {
+        mode: 'siamese', // 'siamese' | 'triplet'
+        siamesePair: 'positive', // 'positive' (Y=1) | 'negative' (Y=0)
+        isPlaying: false,
+        marginM: 4.0,     // Siamese用マージン m
+        marginAlpha: 2.0, // Triplet用マージン α
+        signalProgress: 0, // SVGの信号アニメーション進捗 (0〜1)
+        signalActive: false,
+        stepPulseTimer: 0,
+
+        // Siamese用の2点
+        s1: { x: 2.5, y: 3.8, label: 'x₁', emoji: '🐱', color: '#2563eb', name: '猫A' },
+        s2: { x: 7.5, y: 3.7, label: 'x₂', emoji: '🐱', color: '#16a34a', name: '猫B' },
+
+        // Triplet用の3点
+        tA: { x: 4.2, y: 3.8, label: 'A', emoji: '🐱', color: '#2563eb', name: 'Anchor (猫A)' },
+        tP: { x: 7.4, y: 2.2, label: 'P', emoji: '🐱', color: '#16a34a', name: 'Positive (猫B)' },
+        tN: { x: 5.5, y: 5.2, label: 'N', emoji: '🐶', color: '#dc2626', name: 'Negative (犬)' },
+
+        // ドラッグ中の点
+        draggingPoint: null,
+      };
+
+      // ==========================================
+      // 2. DOM要素の取得
+      // ==========================================
+      const tabSiamese = document.getElementById('tabSiamese');
+      const tabTriplet = document.getElementById('tabTriplet');
+      const siamesePairControls = document.getElementById('siamesePairControls');
+      const btnPairPos = document.getElementById('btnPairPos');
+      const btnPairNeg = document.getElementById('btnPairNeg');
+
+      const networkSvg = document.getElementById('networkSvg');
+      const lossTitle = document.getElementById('lossTitle');
+      const statusBadge = document.getElementById('statusBadge');
+      const formulaBox = document.getElementById('formulaBox');
+      const metricsGrid = document.getElementById('metricsGrid');
+      const explanationText = document.getElementById('explanationText');
+      const completeBadge = document.getElementById('completeBadge');
+
+      const canvasWrapper = document.getElementById('canvasWrapper');
+      const canvas = document.getElementById('embeddingCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const playIcon = document.getElementById('playIcon');
+      const playLabel = document.getElementById('playLabel');
+      const btnStep = document.getElementById('btnStep');
+      const btnReset = document.getElementById('btnReset');
+      const marginSlider = document.getElementById('marginSlider');
+      const marginLabel = document.getElementById('marginLabel');
+      const marginValueDisplay = document.getElementById('marginValueDisplay');
+
+      // ==========================================
+      // 3. ユーティリティ関数（座標変換・距離計算）
+      // ==========================================
+      function dist(p1, p2) {
+        return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      }
+
+      function clampPoint(p) {
+        const pad = 0.6;
+        p.x = Math.max(pad, Math.min(WORLD_W - pad, p.x));
+        p.y = Math.max(pad, Math.min(WORLD_H - pad, p.y));
+      }
+
+      function worldToCanvas(wx, wy) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (wx / WORLD_W) * rect.width,
+          y: (wy / WORLD_H) * rect.height
+        };
+      }
+
+      function worldDistToCanvas(wd) {
+        const rect = canvas.getBoundingClientRect();
+        return (wd / WORLD_W) * rect.width;
+      }
+
+      function canvasToWorld(cx, cy) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (cx / rect.width) * WORLD_W,
+          y: (cy / rect.height) * WORLD_H
+        };
+      }
+
+      // ==========================================
+      // 4. 損失・勾配（移動ステップ）の計算
+      // ==========================================
+      function computeSiameseMetrics() {
+        const D = dist(state.s1, state.s2);
+        const m = state.marginM;
+        let loss = 0;
+        let isSatisfied = false;
+
+        if (state.siamesePair === 'positive') {
+          loss = D * D;
+          isSatisfied = D < 0.08;
+        } else {
+          const diff = Math.max(m - D, 0);
+          loss = diff * diff;
+          isSatisfied = D >= m;
+        }
+        return { D, m, loss, isSatisfied };
+      }
+
+      function computeTripletMetrics() {
+        const dAP = dist(state.tA, state.tP);
+        const dAN = dist(state.tA, state.tN);
+        const alpha = state.marginAlpha;
+        const raw = dAP - dAN + alpha;
+        const loss = Math.max(raw, 0);
+        const isSatisfied = loss <= 0.001;
+        return { dAP, dAN, alpha, loss, isSatisfied };
+      }
+
+      /**
+       * 1ステップ分の勾配降下更新を実行
+       * @param {number} lr 学習率（移動スピード）
+       */
+      function performOptimizationStep(lr) {
+        if (state.mode === 'siamese') {
+          const dx = state.s2.x - state.s1.x;
+          const dy = state.s2.y - state.s1.y;
+          const D = Math.hypot(dx, dy) || 0.0001;
+          const ux = dx / D;
+          const uy = dy / D;
+
+          if (state.siamesePair === 'positive') {
+            // 同クラス：引き寄せる
+            if (D > 0.05) {
+              const step = Math.min(lr * D * 0.45, D * 0.45);
+              state.s1.x += ux * step;
+              state.s1.y += uy * step;
+              state.s2.x -= ux * step;
+              state.s2.y -= uy * step;
+            }
+          } else {
+            // 異クラス：マージンm未満なら引き離す
+            if (D < state.marginM) {
+              const force = (state.marginM - D);
+              const step = lr * Math.max(force, 0.25) * 0.45;
+              state.s1.x -= ux * step;
+              state.s1.y -= uy * step;
+              state.s2.x += ux * step;
+              state.s2.y += uy * step;
+            }
+          }
+          clampPoint(state.s1);
+          clampPoint(state.s2);
+        } else {
+          // Tripletモード
+          const { dAP, dAN, alpha, loss } = computeTripletMetrics();
+          if (loss > 0.001) {
+            // Positive を Anchor に引き寄せる
+            const dxP = state.tA.x - state.tP.x;
+            const dyP = state.tA.y - state.tP.y;
+            const distP = Math.hypot(dxP, dyP) || 0.0001;
+            if (distP > 0.35) {
+              const stepP = lr * 0.85;
+              state.tP.x += (dxP / distP) * stepP;
+              state.tP.y += (dyP / distP) * stepP;
+            }
+
+            // Negative を Anchor から押し出す
+            const dxN = state.tN.x - state.tA.x;
+            const dyN = state.tN.y - state.tA.y;
+            const distN = Math.hypot(dxN, dyN) || 0.0001;
+            const stepN = lr * 0.95;
+            state.tN.x += (dxN / distN) * stepN;
+            state.tN.y += (dyN / distN) * stepN;
+
+            clampPoint(state.tP);
+            clampPoint(state.tN);
+          }
+        }
+      }
+
+      // ==========================================
+      // 5. ランダム配置（リセット）
+      // ==========================================
+      function resetPositions() {
+        if (state.mode === 'siamese') {
+          if (state.siamesePair === 'positive') {
+            // 同クラス：少し離れた位置に配置して引き寄せを見やすく
+            state.s1.x = 1.6 + Math.random() * 1.6;
+            state.s1.y = 2.0 + Math.random() * 3.5;
+            state.s2.x = 6.8 + Math.random() * 1.8;
+            state.s2.y = 2.0 + Math.random() * 3.5;
+          } else {
+            // 異クラス：マージン内（近い位置）に配置して押し出しを見やすく
+            const cx = 4.2 + Math.random() * 1.6;
+            const cy = 3.0 + Math.random() * 1.5;
+            const angle = Math.random() * Math.PI * 2;
+            const r = 0.7 + Math.random() * 0.7;
+            state.s1.x = cx - Math.cos(angle) * r;
+            state.s1.y = cy - Math.sin(angle) * r;
+            state.s2.x = cx + Math.cos(angle) * r;
+            state.s2.y = cy + Math.sin(angle) * r;
+          }
+          clampPoint(state.s1);
+          clampPoint(state.s2);
+        } else {
+          // Triplet：難しい配置（Negativeの方がPositiveより近い、またはマージン内）を再現
+          state.tA.x = 4.2 + (Math.random() - 0.5) * 1.2;
+          state.tA.y = 3.7 + (Math.random() - 0.5) * 1.0;
+
+          const angleP = (Math.random() - 0.5) * Math.PI * 1.6;
+          const distP = 2.4 + Math.random() * 1.2;
+          state.tP.x = state.tA.x + Math.cos(angleP) * distP;
+          state.tP.y = state.tA.y + Math.sin(angleP) * distP;
+
+          const angleN = angleP + (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.2);
+          const distN = 1.1 + Math.random() * 1.1; // Aに近い位置
+          state.tN.x = state.tA.x + Math.cos(angleN) * distN;
+          state.tN.y = state.tA.y + Math.sin(angleN) * distN;
+
+          clampPoint(state.tA);
+          clampPoint(state.tP);
+          clampPoint(state.tN);
+        }
+        updateUI();
+      }
+
+      // ==========================================
+      // 6. SVG ネットワーク構造図の描画
+      // ==========================================
+      function renderNetworkSvg() {
+        const active = state.isPlaying || state.stepPulseTimer > 0;
+        const p = state.signalProgress; // 0 -> 1
+
+        // 信号ドットの位置計算（区間1: 入力->エンコーダ, 区間2: エンコーダ->出力）
+        const dot1X = 78 + p * 82;   // 78 -> 160
+        const dot2X = 285 + p * 78;  // 285 -> 363
+        const encGlow = active ? 'encoder-active' : '';
+        const encStroke = active ? '#ea580c' : '#9a3412';
+
+        if (state.mode === 'siamese') {
+          const isPos = state.siamesePair === 'positive';
+          const emoji2 = isPos ? '🐱' : '🐶';
+          const label2 = isPos ? '猫B (x₂)' : '犬 (x₂)';
+          const color2 = isPos ? '#16a34a' : '#dc2626';
+
+          networkSvg.innerHTML = `
+            <!-- 重み共有の点線リンク -->
+            <line x1="222" y1="92" x2="222" y2="158" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="5,4" />
+            <rect x="167" y="113" width="110" height="24" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5" />
+            <text x="222" y="129" text-anchor="middle" font-size="11" font-weight="800" fill="#ea580c">重み共有 (W)</text>
+
+            <!-- 上段パス -->
+            <line x1="78" y1="62" x2="160" y2="62" stroke="#78716c" stroke-width="2.5" />
+            <line x1="285" y1="62" x2="365" y2="62" stroke="#78716c" stroke-width="2.5" />
+            <!-- 下段パス -->
+            <line x1="78" y1="188" x2="160" y2="188" stroke="#78716c" stroke-width="2.5" />
+            <line x1="285" y1="188" x2="365" y2="188" stroke="#78716c" stroke-width="2.5" />
+
+            <!-- 出力からLossへの合流線 -->
+            <path d="M 412 62 L 434 62 L 434 188 L 412 188" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4,3" />
+            <rect x="406" y="109" width="48" height="32" rx="8" fill="#ea580c" />
+            <text x="430" y="129" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">距離D</text>
+
+            <!-- 入力1 -->
+            <rect x="14" y="34" width="64" height="56" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5" />
+            <text x="46" y="64" text-anchor="middle" font-size="24">🐱</text>
+            <text x="46" y="83" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">猫A (x₁)</text>
+
+            <!-- 入力2 -->
+            <rect x="14" y="160" width="64" height="56" rx="12" fill="${isPos ? '#f0fdf4' : '#fef2f2'}" stroke="${color2}" stroke-width="2.5" />
+            <text x="46" y="190" text-anchor="middle" font-size="24">${emoji2}</text>
+            <text x="46" y="209" text-anchor="middle" font-size="10" font-weight="700" fill="${color2}">${label2}</text>
+
+            <!-- エンコーダ1 -->
+            <g class="${encGlow}">
+              <rect x="160" y="36" width="125" height="52" rx="10" fill="#ffffff" stroke="${encStroke}" stroke-width="2.5" />
+              <text x="222" y="59" text-anchor="middle" font-size="13" font-weight="800" fill="#1c1917">CNN エンコーダ</text>
+              <text x="222" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#ea580c">特徴抽出 f(x₁)</text>
+            </g>
+
+            <!-- エンコーダ2 -->
+            <g class="${encGlow}">
+              <rect x="160" y="162" width="125" height="52" rx="10" fill="#ffffff" stroke="${encStroke}" stroke-width="2.5" />
+              <text x="222" y="185" text-anchor="middle" font-size="13" font-weight="800" fill="#1c1917">CNN エンコーダ</text>
+              <text x="222" y="202" text-anchor="middle" font-size="10" font-weight="700" fill="#ea580c">特徴抽出 f(x₂)</text>
+            </g>
+
+            <!-- 特徴ベクトル1 -->
+            <rect x="365" y="42" width="46" height="40" rx="8" fill="#2563eb" />
+            <text x="388" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">v₁</text>
+
+            <!-- 特徴ベクトル2 -->
+            <rect x="365" y="168" width="46" height="40" rx="8" fill="${color2}" />
+            <text x="388" y="193" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">v₂</text>
+
+            <!-- 信号パルスエフェクト -->
+            ${active ? `
+              <circle cx="${dot1X}" cy="62" r="5.5" fill="#ea580c" />
+              <circle cx="${dot1X}" cy="188" r="5.5" fill="#ea580c" />
+              <circle cx="${dot2X}" cy="62" r="5.5" fill="#ea580c" />
+              <circle cx="${dot2X}" cy="188" r="5.5" fill="#ea580c" />
+            ` : ''}
+          `;
+        } else {
+          // Triplet Network SVG
+          const rows = [
+            { y: 44, emoji: '🐱', label: 'Anchor', sub: 'A', bg: '#eff6ff', color: '#2563eb' },
+            { y: 125, emoji: '🐱', label: 'Positive', sub: 'P', bg: '#f0fdf4', color: '#16a34a' },
+            { y: 206, emoji: '🐶', label: 'Negative', sub: 'N', bg: '#fef2f2', color: '#dc2626' }
+          ];
+
+          const rowsSvg = rows.map(r => `
+            <line x1="78" y1="${r.y}" x2="160" y2="${r.y}" stroke="#78716c" stroke-width="2.2" />
+            <line x1="285" y1="${r.y}" x2="365" y2="${r.y}" stroke="#78716c" stroke-width="2.2" />
+
+            <rect x="12" y="${r.y - 26}" width="66" height="52" rx="10" fill="${r.bg}" stroke="${r.color}" stroke-width="2.2" />
+            <text x="45" y="${r.y + 1}" text-anchor="middle" font-size="21">${r.emoji}</text>
+            <text x="45" y="${r.y + 19}" text-anchor="middle" font-size="10" font-weight="800" fill="${r.color}">${r.label}</text>
+
+            <g class="${encGlow}">
+              <rect x="160" y="${r.y - 22}" width="125" height="44" rx="9" fill="#ffffff" stroke="${encStroke}" stroke-width="2.2" />
+              <text x="222" y="${r.y - 2}" text-anchor="middle" font-size="12" font-weight="800" fill="#1c1917">CNN エンコーダ</text>
+              <text x="222" y="${r.y + 13}" text-anchor="middle" font-size="10" font-weight="700" fill="#ea580c">重み共有 (W)</text>
+            </g>
+
+            <rect x="365" y="${r.y - 18}" width="42" height="36" rx="8" fill="${r.color}" />
+            <text x="386" y="${r.y + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${r.sub}</text>
+
+            ${active ? `
+              <circle cx="${dot1X}" cy="${r.y}" r="5" fill="#ea580c" />
+              <circle cx="${dot2X}" cy="${r.y}" r="5" fill="#ea580c" />
+            ` : ''}
+          `).join('');
+
+          networkSvg.innerHTML = `
+            <!-- 重み共有リンク -->
+            <line x1="222" y1="66" x2="222" y2="184" stroke="#ea580c" stroke-width="2.2" stroke-dasharray="4,4" />
+            <!-- 出力合流 -->
+            <path d="M 407 44 L 434 44 L 434 206 L 407 206" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4,3" />
+            <line x1="407" y1="125" x2="434" y2="125" stroke="#ea580c" stroke-width="2" stroke-dasharray="4,3" />
+            <rect x="410" y="109" width="44" height="32" rx="8" fill="#ea580c" />
+            <text x="432" y="129" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">Loss</text>
+            ${rowsSvg}
+          `;
+        }
+      }
+
+      // ==========================================
+      // 7. 数式・数値パネルのUI更新
+      // ==========================================
+      function updateUI() {
+        if (state.mode === 'siamese') {
+          const { D, m, loss, isSatisfied } = computeSiameseMetrics();
+          const isPos = state.siamesePair === 'positive';
+
+          lossTitle.innerHTML = '<span class="text-[#ea580c]">■</span> Contrastive Loss（対照損失）';
+
+          if (isPos) {
+            formulaBox.innerHTML = `
+              <p class="text-xs font-bold text-emerald-700 mb-1">同クラスペア（Y = 1）の損失式</p>
+              <p class="text-lg sm:text-xl font-extrabold text-stone-900 tracking-wide">
+                L = D<sup>2</sup> = <span class="text-emerald-600">${D.toFixed(2)}</span><sup>2</sup> = <span class="text-[#ea580c]">${loss.toFixed(2)}</span>
+              </p>
+            `;
+            explanationText.innerHTML = `同じクラス（🐱と🐱）なので、2点間の距離 <strong>D</strong> が <strong>0</strong> に近づくように<strong class="text-emerald-700">引き寄せる力</strong>が働きます。`;
+          } else {
+            formulaBox.innerHTML = `
+              <p class="text-xs font-bold text-red-700 mb-1">異クラスペア（Y = 0）の損失式</p>
+              <p class="text-lg sm:text-xl font-extrabold text-stone-900 tracking-wide">
+                L = max(m − D, 0)<sup>2</sup> = max(${m.toFixed(1)} − ${D.toFixed(2)}, 0)<sup>2</sup> = <span class="text-[#ea580c]">${loss.toFixed(2)}</span>
+              </p>
+            `;
+            explanationText.innerHTML = `異なるクラス（🐱と🐶）なので、距離 <strong>D</strong> がマージン <strong>m</strong> 以上になるまで<strong class="text-red-600">引き離す力</strong>が働きます。マージンの外に出ると Loss = 0 になります。`;
+          }
+
+          metricsGrid.innerHTML = `
+            <div class="bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-stone-500">距離 D</p>
+              <p class="text-xl font-extrabold text-stone-900">${D.toFixed(2)}</p>
+            </div>
+            <div class="bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-stone-500">マージン m</p>
+              <p class="text-xl font-extrabold text-[#ea580c]">${m.toFixed(1)}</p>
+            </div>
+            <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-[#ea580c]">Loss (損失)</p>
+              <p class="text-xl font-extrabold text-[#ea580c]">${loss.toFixed(2)}</p>
+            </div>
+          `;
+
+          if (isSatisfied) {
+            statusBadge.className = 'text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-400';
+            statusBadge.textContent = isPos ? 'Loss ≒ 0：十分に接近！' : 'Loss = 0：マージン確保完了！';
+            completeBadge.classList.remove('hidden');
+            completeBadge.classList.add('flex');
+          } else {
+            statusBadge.className = 'text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-orange-100 text-[#ea580c] border border-orange-300';
+            statusBadge.textContent = isPos ? 'Loss > 0：引き寄せ中' : 'Loss > 0：引き離し中';
+            completeBadge.classList.add('hidden');
+            completeBadge.classList.remove('flex');
+          }
+        } else {
+          // Triplet Mode
+          const { dAP, dAN, alpha, loss, isSatisfied } = computeTripletMetrics();
+
+          lossTitle.innerHTML = '<span class="text-[#ea580c]">■</span> Triplet Loss（トリプレット損失）';
+          formulaBox.innerHTML = `
+            <p class="text-xs font-bold text-stone-600 mb-1">相対距離の損失式</p>
+            <p class="text-base sm:text-lg font-extrabold text-stone-900 tracking-wide">
+              L = max(d(A,P) − d(A,N) + α, 0) = <span class="text-[#ea580c]">${loss.toFixed(2)}</span>
+            </p>
+          `;
+
+          metricsGrid.innerHTML = `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-emerald-700">d(A, P)</p>
+              <p class="text-xl font-extrabold text-emerald-800">${dAP.toFixed(2)}</p>
+            </div>
+            <div class="bg-red-50 border border-red-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-red-700">d(A, N)</p>
+              <p class="text-xl font-extrabold text-red-700">${dAN.toFixed(2)}</p>
+            </div>
+            <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5">
+              <p class="text-xs font-bold text-[#ea580c]">Loss (α=${alpha.toFixed(1)})</p>
+              <p class="text-xl font-extrabold text-[#ea580c]">${loss.toFixed(2)}</p>
+            </div>
+          `;
+
+          explanationText.innerHTML = `Anchor（基準）から見て、Positive（同クラス）より Negative（異クラス）が <strong>マージン α 以上遠く</strong>なるように同時に学習します。`;
+
+          if (isSatisfied) {
+            statusBadge.className = 'text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-400';
+            statusBadge.textContent = 'Loss = 0：マージン確保完了！';
+            completeBadge.classList.remove('hidden');
+            completeBadge.classList.add('flex');
+          } else {
+            statusBadge.className = 'text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-orange-100 text-[#ea580c] border border-orange-300';
+            statusBadge.textContent = 'Loss > 0：引き寄せ＆押し出し中';
+            completeBadge.classList.add('hidden');
+            completeBadge.classList.remove('flex');
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. Canvas 特徴空間の描画
+      // ==========================================
+      function resizeCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, width = 3.5) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = 12;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPoint(p, overrideColor = null, overrideEmoji = null, overrideLabel = null) {
+        const pos = worldToCanvas(p.x, p.y);
+        const color = overrideColor || p.color;
+        const emoji = overrideEmoji || p.emoji;
+        const label = overrideLabel || p.label;
+        const r = 24;
+
+        ctx.save();
+        // 外側の影
+        ctx.shadowColor = 'rgba(0,0,0,0.16)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+
+        // 円本体
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.restore();
+
+        // 絵文字
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, pos.x, pos.y + 1);
+
+        // 下部ラベルバッジ
+        ctx.save();
+        ctx.font = 'bold 13px "Hiragino Kaku Gothic ProN", sans-serif';
+        const textW = ctx.measureText(label).width + 14;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(pos.x - textW / 2, pos.y + r + 5, textW, 22, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pos.x, pos.y + r + 16);
+        ctx.restore();
+      }
+
+      function drawGrid(w, h) {
+        ctx.save();
+        ctx.strokeStyle = '#f5f5f4';
+        ctx.lineWidth = 1;
+        const stepX = w / 10;
+        const stepY = h / 7.5;
+        for (let i = 1; i < 10; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * stepX, 0);
+          ctx.lineTo(i * stepX, h);
+          ctx.stroke();
+        }
+        for (let j = 1; j < 8; j++) {
+          ctx.beginPath();
+          ctx.moveTo(0, j * stepY);
+          ctx.lineTo(w, j * stepY);
+          ctx.stroke();
+        }
+
+        // 軸ラベル
+        ctx.fillStyle = '#a8a29e';
+        ctx.font = 'bold 12px "Hiragino Kaku Gothic ProN", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('特徴次元 1 →', w - 12, h - 10);
+        ctx.textAlign = 'left';
+        ctx.fillText('↑ 特徴次元 2', 12, 20);
+        ctx.restore();
+      }
+
+      function drawCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        ctx.clearRect(0, 0, w, h);
+
+        drawGrid(w, h);
+
+        if (state.mode === 'siamese') {
+          const { D, m } = computeSiameseMetrics();
+          const isPos = state.siamesePair === 'positive';
+          const p1 = worldToCanvas(state.s1.x, state.s1.y);
+          const p2 = worldToCanvas(state.s2.x, state.s2.y);
+
+          // 異クラス時：マージン円を描画
+          if (!isPos) {
+            const radM = worldDistToCanvas(m);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p1.x, p1.y, radM, 0, Math.PI * 2);
+            ctx.fillStyle = D < m ? 'rgba(234, 88, 12, 0.08)' : 'rgba(22, 163, 74, 0.05)';
+            ctx.fill();
+            ctx.setLineDash([8, 6]);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = D < m ? '#ea580c' : '#16a34a';
+            ctx.stroke();
+
+            // マージン円のラベル
+            ctx.setLineDash([]);
+            ctx.font = 'bold 13px "Hiragino Kaku Gothic ProN", sans-serif';
+            ctx.fillStyle = D < m ? '#ea580c' : '#16a34a';
+            ctx.textAlign = 'center';
+            ctx.fillText(`マージン m = ${m.toFixed(1)}`, p1.x, p1.y - radM - 10);
+            ctx.restore();
+          }
+
+          // 2点間の距離ライン
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = isPos ? '#16a34a' : (D < m ? '#dc2626' : '#16a34a');
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 5]);
+          ctx.stroke();
+          ctx.restore();
+
+          // 距離数値ラベル
+          const midX = (p1.x + p2.x) / 2;
+          const midY = (p1.y + p2.y) / 2;
+          ctx.save();
+          ctx.font = 'bold 14px "Hiragino Kaku Gothic ProN", sans-serif';
+          const dLabel = `D = ${D.toFixed(2)}`;
+          const lw = ctx.measureText(dLabel).width + 16;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#d6d3d1';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(midX - lw / 2, midY - 14, lw, 26, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#1c1917';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(dLabel, midX, midY - 1);
+          ctx.restore();
+
+          // 力の矢印
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const pxDist = Math.hypot(dx, dy) || 1;
+          const ux = dx / pxDist;
+          const uy = dy / pxDist;
+
+          if (isPos && D > 0.12) {
+            // 引き寄せる力（緑）
+            const arrowLen = Math.min(44, pxDist * 0.25);
+            drawArrow(p1.x + ux * 30, p1.y + uy * 30, p1.x + ux * (30 + arrowLen), p1.y + uy * (30 + arrowLen), '#16a34a');
+            drawArrow(p2.x - ux * 30, p2.y - uy * 30, p2.x - ux * (30 + arrowLen), p2.y - uy * (30 + arrowLen), '#16a34a');
+          } else if (!isPos && D < m) {
+            // 引き離す力（赤）
+            const arrowLen = 40;
+            drawArrow(p1.x - ux * 30, p1.y - uy * 30, p1.x - ux * (30 + arrowLen), p1.y - uy * (30 + arrowLen), '#dc2626');
+            drawArrow(p2.x + ux * 30, p2.y + uy * 30, p2.x + ux * (30 + arrowLen), p2.y + uy * (30 + arrowLen), '#dc2626');
+          }
+
+          // 点を描画
+          drawPoint(state.s1, '#2563eb', '🐱', '猫A (x₁)');
+          drawPoint(state.s2, isPos ? '#16a34a' : '#dc2626', isPos ? '🐱' : '🐶', isPos ? '猫B (x₂)' : '犬 (x₂)');
+
+        } else {
+          // Triplet Mode
+          const { dAP, dAN, alpha, loss } = computeTripletMetrics();
+          const pA = worldToCanvas(state.tA.x, state.tA.y);
+          const pP = worldToCanvas(state.tP.x, state.tP.y);
+          const pN = worldToCanvas(state.tN.x, state.tN.y);
+
+          const radAP = worldDistToCanvas(dAP);
+          const radMargin = worldDistToCanvas(dAP + alpha);
+
+          // 1. マージン領域の円 (半径 d(A,P) + α)
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pA.x, pA.y, radMargin, 0, Math.PI * 2);
+          ctx.fillStyle = loss > 0.001 ? 'rgba(234, 88, 12, 0.10)' : 'rgba(22, 163, 74, 0.06)';
+          ctx.fill();
+          ctx.setLineDash([8, 5]);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#ea580c';
+          ctx.stroke();
+          ctx.restore();
+
+          // 2. d(A,P) の円（緑点線）
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pA.x, pA.y, radAP, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.55;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = '#16a34a';
+          ctx.stroke();
+          ctx.restore();
+
+          // 円ラベル
+          ctx.save();
+          ctx.font = 'bold 12px "Hiragino Kaku Gothic ProN", sans-serif';
+          ctx.fillStyle = '#ea580c';
+          ctx.textAlign = 'center';
+          ctx.fillText(`マージン境界 d(A,P)+α`, pA.x, pA.y - radMargin - 8);
+          ctx.restore();
+
+          // A-P 線
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pP.x, pP.y);
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+
+          // A-N 線
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pN.x, pN.y);
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+
+          // 距離数値ラベル（A-P, A-N）
+          const drawDistTag = (x1, y1, x2, y2, text, color) => {
+            const mx = (x1 + x2) / 2;
+            const my = (y1 + y2) / 2;
+            ctx.save();
+            ctx.font = 'bold 12px "Hiragino Kaku Gothic ProN", sans-serif';
+            const tw = ctx.measureText(text).width + 12;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(mx - tw / 2, my - 11, tw, 22, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, mx, my);
+            ctx.restore();
+          };
+
+          drawDistTag(pA.x, pA.y, pP.x, pP.y, `d(A,P)=${dAP.toFixed(2)}`, '#16a34a');
+          drawDistTag(pA.x, pA.y, pN.x, pN.y, `d(A,N)=${dAN.toFixed(2)}`, '#dc2626');
+
+          // Loss > 0 のとき：引き寄せ＆押し出し矢印を描画
+          if (loss > 0.001) {
+            // Positive -> Anchor 引き寄せ（緑）
+            const dxP = pA.x - pP.x;
+            const dyP = pA.y - pP.y;
+            const lenP = Math.hypot(dxP, dyP) || 1;
+            if (lenP > 65) {
+              drawArrow(pP.x + (dxP / lenP) * 28, pP.y + (dyP / lenP) * 28,
+                        pP.x + (dxP / lenP) * 66, pP.y + (dyP / lenP) * 66, '#16a34a');
+            }
+
+            // Negative -> 外側 押し出し（赤）
+            const dxN = pN.x - pA.x;
+            const dyN = pN.y - pA.y;
+            const lenN = Math.hypot(dxN, dyN) || 1;
+            drawArrow(pN.x + (dxN / lenN) * 28, pN.y + (dyN / lenN) * 28,
+                      pN.x + (dxN / lenN) * 68, pN.y + (dyN / lenN) * 68, '#dc2626');
+          }
+
+          // 3点を描画
+          drawPoint(state.tA, '#2563eb', '🐱', 'Anchor (基準)');
+          drawPoint(state.tP, '#16a34a', '🐱', 'Positive (同)');
+          drawPoint(state.tN, '#dc2626', '🐶', 'Negative (異)');
+        }
+      }
+
+      // ==========================================
+      // 9. マウス・タッチでのドラッグ操作
+      // ==========================================
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function onPointerDown(e) {
+        const pos = getPointerPos(e);
+        const points = state.mode === 'siamese'
+          ? [state.s1, state.s2]
+          : [state.tA, state.tP, state.tN];
+
+        // 一番近い点を探す（ヒット半径 36px）
+        for (let i = points.length - 1; i >= 0; i--) {
+          const cp = worldToCanvas(points[i].x, points[i].y);
+          if (Math.hypot(pos.x - cp.x, pos.y - cp.y) <= 36) {
+            state.draggingPoint = points[i];
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+
+      function onPointerMove(e) {
+        if (!state.draggingPoint) return;
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        const wPos = canvasToWorld(pos.x, pos.y);
+        state.draggingPoint.x = wPos.x;
+        state.draggingPoint.y = wPos.y;
+        clampPoint(state.draggingPoint);
+        updateUI();
+        drawCanvas();
+      }
+
+      function onPointerUp() {
+        state.draggingPoint = null;
+      }
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+
+      // ==========================================
+      // 10. UIイベント（タブ・ボタン・スライダー）
+      // ==========================================
+      function setPlaying(flag) {
+        state.isPlaying = flag;
+        playIcon.textContent = flag ? '⏸' : '▶';
+        playLabel.textContent = flag ? '一時停止' : '学習アニメーション再生';
+        if (flag) {
+          btnPlayPause.classList.replace('bg-[#ea580c]', 'bg-stone-800');
+          btnPlayPause.classList.replace('hover:bg-[#c2410c]', 'hover:bg-stone-900');
+        } else {
+          btnPlayPause.classList.replace('bg-stone-800', 'bg-[#ea580c]');
+          btnPlayPause.classList.replace('hover:bg-stone-900', 'hover:bg-[#c2410c]');
+        }
+      }
+
+      function switchMode(newMode) {
+        state.mode = newMode;
+        setPlaying(false);
+
+        if (newMode === 'siamese') {
+          tabSiamese.className = 'px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all bg-[#ea580c] text-white shadow-sm';
+          tabTriplet.className = 'px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all text-stone-600 hover:text-stone-900';
+          siamesePairControls.classList.remove('hidden');
+          marginLabel.textContent = 'マージン m';
+          marginSlider.min = '1.5';
+          marginSlider.max = '6.5';
+          marginSlider.value = state.marginM.toFixed(1);
+          marginValueDisplay.textContent = state.marginM.toFixed(1);
+        } else {
+          tabTriplet.className = 'px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all bg-[#ea580c] text-white shadow-sm';
+          tabSiamese.className = 'px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all text-stone-600 hover:text-stone-900';
+          siamesePairControls.classList.add('hidden');
+          marginLabel.textContent = 'マージン α';
+          marginSlider.min = '0.5';
+          marginSlider.max = '4.0';
+          marginSlider.value = state.marginAlpha.toFixed(1);
+          marginValueDisplay.textContent = state.marginAlpha.toFixed(1);
+        }
+
+        renderNetworkSvg();
+        updateUI();
+        drawCanvas();
+      }
+
+      function switchSiamesePair(pair) {
+        state.siamesePair = pair;
+        setPlaying(false);
+        if (pair === 'positive') {
+          btnPairPos.className = 'flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-emerald-50 border-emerald-500 text-emerald-800';
+          btnPairNeg.className = 'flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-white border-stone-200 text-stone-600 hover:bg-stone-50';
+        } else {
+          btnPairNeg.className = 'flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-red-50 border-red-500 text-red-800';
+          btnPairPos.className = 'flex-1 py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-white border-stone-200 text-stone-600 hover:bg-stone-50';
+        }
+        resetPositions();
+        renderNetworkSvg();
+        drawCanvas();
+      }
+
+      tabSiamese.addEventListener('click', () => switchMode('siamese'));
+      tabTriplet.addEventListener('click', () => switchMode('triplet'));
+      btnPairPos.addEventListener('click', () => switchSiamesePair('positive'));
+      btnPairNeg.addEventListener('click', () => switchSiamesePair('negative'));
+
+      btnPlayPause.addEventListener('click', () => {
+        setPlaying(!state.isPlaying);
+      });
+
+      btnStep.addEventListener('click', () => {
+        performOptimizationStep(0.35);
+        state.stepPulseTimer = 18;
+        updateUI();
+        drawCanvas();
+      });
+
+      btnReset.addEventListener('click', () => {
+        setPlaying(false);
+        resetPositions();
+        drawCanvas();
+      });
+
+      marginSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (state.mode === 'siamese') {
+          state.marginM = val;
+        } else {
+          state.marginAlpha = val;
+        }
+        marginValueDisplay.textContent = val.toFixed(1);
+        updateUI();
+        drawCanvas();
+      });
+
+      // ==========================================
+      // 11. メインアニメーションループ
+      // ==========================================
+      function animate() {
+        if (state.isPlaying) {
+          performOptimizationStep(0.055);
+          state.signalProgress = (state.signalProgress + 0.035) % 1;
+          renderNetworkSvg();
+          updateUI();
+          drawCanvas();
+
+          // 学習完了したら自動停止
+          const satisfied = state.mode === 'siamese'
+            ? computeSiameseMetrics().isSatisfied
+            : computeTripletMetrics().isSatisfied;
+          if (satisfied) {
+            setPlaying(false);
+            renderNetworkSvg();
+          }
+        } else if (state.stepPulseTimer > 0) {
+          state.stepPulseTimer--;
+          state.signalProgress = (state.signalProgress + 0.08) % 1;
+          renderNetworkSvg();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // 初期化
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        renderNetworkSvg();
+        updateUI();
+        resizeCanvas();
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
