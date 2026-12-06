@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L1正則化・L2正則化・Elastic Net インタラクティブ可視化</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --l1-color: #ea580c;     /* L1: オレンジ */
+    --l1-fill: rgba(234, 88, 12, 0.16);
+    --l2-color: #2563eb;     /* L2: 青 */
+    --l2-fill: rgba(37, 99, 235, 0.15);
+    --en-color: #059669;     /* Elastic Net: 緑 */
+    --en-fill: rgba(5, 150, 105, 0.16);
+    --ols-color: #64748b;    /* 正則化なし: スレート */
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 18px 24px 32px;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px solid var(--accent);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  header h1 span.hl {
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 0.94rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 手法タブ */
+  .mode-tabs {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .mode-tabs button {
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    padding: 7px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mode-tabs button:hover {
+    color: var(--text);
+  }
+
+  .mode-tabs button.active-l1 {
+    background: var(--l1-color);
+    color: #fff;
+  }
+
+  .mode-tabs button.active-l2 {
+    background: var(--l2-color);
+    color: #fff;
+  }
+
+  .mode-tabs button.active-en {
+    background: var(--en-color);
+    color: #fff;
+  }
+
+  /* プリセットバー */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .toolbar-label {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.active-preset {
+    background: #fff7ed;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fff;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  /* メインレイアウト */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: 800;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  .canvas-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+
+  .check-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+    user-select: none;
+  }
+
+  .check-label input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* スライダーパネル */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ctrl-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 5px solid var(--accent);
+  }
+
+  .ctrl-box.secondary {
+    border-left-color: #64748b;
+  }
+
+  .ctrl-box h3 {
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 112px 1fr 52px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .slider-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+
+  .slider-row.disabled {
+    opacity: 0.42;
+    pointer-events: none;
+  }
+
+  .val-badge {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 0.83rem;
+  }
+
+  /* アニメーション操作バー */
+  .anim-panel {
+    margin-top: 12px;
+    background: #fff7ed;
+    border: 1.5px solid #fed7aa;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-pill {
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    margin-left: auto;
+  }
+
+  .status-pill.running {
+    background: #fed7aa;
+    color: #9a3412;
+  }
+
+  /* 右側パネル */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sparse-banner {
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .sparse-banner.is-sparse {
+    background: #fff7ed;
+    border-color: #fb923c;
+    color: #9a3412;
+  }
+
+  .sparse-banner.is-zero-all {
+    background: #fef2f2;
+    border-color: #f87171;
+    color: #991b1b;
+  }
+
+  /* 重み比較カード */
+  .weight-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+
+  .weight-row {
+    margin-top: 10px;
+  }
+
+  .weight-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .weight-header .zero-tag {
+    background: #ea580c;
+    color: #fff;
+    font-size: 0.74rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+  }
+
+  .dual-bar {
+    position: relative;
+    height: 26px;
+    background: #f1f5f9;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .dual-bar .center-line {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #94a3b8;
+    z-index: 2;
+  }
+
+  .bar-ols {
+    position: absolute;
+    top: 2px;
+    height: 9px;
+    background: #94a3b8;
+    border-radius: 3px;
+    transition: all 0.08s linear;
+  }
+
+  .bar-reg {
+    position: absolute;
+    bottom: 2px;
+    height: 11px;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: all 0.08s linear;
+  }
+
+  .bar-legend-mini {
+    display: flex;
+    gap: 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* 3手法同時比較ミニテーブル */
+  .mini-compare {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-compare th,
+  .mini-compare td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .mini-compare th {
+    background: var(--surface);
+    font-weight: 800;
+  }
+
+  .mini-compare tr.active-row {
+    background: #fff7ed;
+    font-weight: 800;
+  }
+
+  .pill-l1 { color: var(--l1-color); font-weight: 800; }
+  .pill-l2 { color: var(--l2-color); font-weight: 800; }
+  .pill-en { color: var(--en-color); font-weight: 800; }
+
+  /* 数式＆解説カード */
+  .formula-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+
+  .formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.96rem;
+    font-family: "Times New Roman", "Cambria Math", serif;
+    text-align: center;
+    margin: 8px 0 10px;
+    font-weight: 700;
+  }
+
+  .loss-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .loss-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+    text-align: center;
+  }
+
+  .loss-item .lbl {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .loss-item .num {
+    font-size: 1.05rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .desc-text {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .desc-text strong {
+    color: var(--accent);
+  }
+
+  /* まとめテーブル */
+  .summary-section {
+    margin-top: 20px;
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.91rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .compare-table th {
+    background: var(--surface);
+    font-weight: 800;
+  }
+
+  .compare-table td strong {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span class="hl">L1正則化</span>・<span class="hl">L2正則化</span>・<span class="hl">Elastic Net</span> インタラクティブ可視化</h1>
+    <div class="header-sub">「誤差の等高線」と「制約領域（ひし形・円・角丸）」の接点から、重みの縮小とスパース化を体感しよう</div>
+  </div>
+  <div class="mode-tabs">
+    <button id="tab-l1" class="active-l1" onclick="setMode('l1')">L1正則化（ラッソ）</button>
+    <button id="tab-l2" onclick="setMode('l2')">L2正則化（リッジ）</button>
+    <button id="tab-en" onclick="setMode('en')">Elastic Net</button>
+  </div>
+</header>
+
+<!-- プリセットバー -->
+<div class="toolbar">
+  <span class="toolbar-label">プリセット:</span>
+  <button class="btn active-preset" id="pre-sparse" onclick="applyPreset('sparse')">① スパース化を体感（w₂ → 0）</button>
+  <button class="btn" id="pre-corr" onclick="applyPreset('corr')">② 特徴量に強い相関（細長い楕円）</button>
+  <button class="btn" id="pre-strong" onclick="applyPreset('strong')">③ 正則化が強すぎ（過小学習）</button>
+  <button class="btn" id="pre-diag" onclick="applyPreset('diag')">④ 45°対称配置</button>
+  <div class="spacer"></div>
+  <label class="check-label" style="font-size:0.86rem;">
+    <input type="checkbox" id="chkCompareAll" checked onchange="render()"> 3手法の最適解を同時表示
+  </label>
+</div>
+
+<div class="main-grid">
+  <!-- 左カラム：2次元パラメータ空間グラフ＋スライダー -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">パラメータ空間 (w₁, w₂) の等高線と制約領域</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#64748b;"></span>正則化なし最適解 ŵ</span>
+        <span class="legend-item"><span class="dot" style="background:var(--l1-color);"></span>L1解</span>
+        <span class="legend-item"><span class="dot" style="background:var(--l2-color);"></span>L2解</span>
+        <span class="legend-item"><span class="dot" style="background:var(--en-color);"></span>Elastic Net解</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="spaceCanvas" width="760" height="500"></canvas>
+    </div>
+
+    <div class="canvas-hint">
+      <span>💡 グラフ上の <b>●ŵ（正則化なし最適解）</b> をドラッグして動かすと、各手法の解がどう動くか確認できます</span>
+      <div class="check-group">
+        <label class="check-label">
+          <input type="checkbox" id="chkShowConstraint" checked onchange="render()"> 制約領域を表示
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="chkShowPath" checked onchange="render()"> 最適化の軌跡を表示
+        </label>
+      </div>
+    </div>
+
+    <!-- スライダー -->
+    <div class="controls-grid">
+      <div class="ctrl-box">
+        <h3>
+          <span>正則化ハイパーパラメータ</span>
+          <span id="modeBadge" style="font-size:0.78rem; color:var(--l1-color);">L1（ラッソ回帰）</span>
+        </h3>
+        <div class="slider-row">
+          <span>強さ λ（ペナルティ）</span>
+          <input type="range" id="slLambda" min="0" max="6" step="0.05" value="2.20" oninput="onSliderInput()">
+          <span class="val-badge" id="valLambda">2.20</span>
+        </div>
+        <div class="slider-row" id="alphaRow">
+          <span>L1比率 α (0:L2〜1:L1)</span>
+          <input type="range" id="slAlpha" min="0" max="1" step="0.05" value="0.50" oninput="onSliderInput()">
+          <span class="val-badge" id="valAlpha">0.50</span>
+        </div>
+      </div>
+
+      <div class="ctrl-box secondary">
+        <h3>
+          <span>誤差関数の形（データ特性）</span>
+          <span style="font-size:0.78rem; color:var(--muted);">楕円の形</span>
+        </h3>
+        <div class="slider-row">
+          <span>楕円の傾き θ</span>
+          <input type="range" id="slAngle" min="-90" max="90" step="5" value="30" oninput="onSliderInput()">
+          <span class="val-badge" id="valAngle">30°</span>
+        </div>
+        <div class="slider-row">
+          <span>細長さ（相関の強さ）</span>
+          <input type="range" id="slRatio" min="1" max="8" step="0.2" value="3.2" oninput="onSliderInput()">
+          <span class="val-badge" id="valRatio">3.2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- アニメーションバー -->
+    <div class="anim-panel">
+      <button class="btn btn-primary" id="btnPlay" onclick="toggleAnimation()">▶ 学習アニメーション再生</button>
+      <button class="btn" onclick="resetAnimStart()">↺ 開始点（ŵ）に戻す</button>
+      <span style="font-size:0.83rem; color:#9a3412; font-weight:700;">正則化なし解 ŵ から近接勾配降下法で収束</span>
+      <span class="status-pill" id="animStatus">収束解を表示中</span>
+    </div>
+  </div>
+
+  <!-- 右カラム：重み・スパース化判定・数式 -->
+  <div class="right-col">
+    <!-- スパース化バナー -->
+    <div class="sparse-banner" id="sparseBanner">
+      <span id="sparseText">重みの状態を確認中...</span>
+    </div>
+
+    <!-- 重みの変化（棒グラフ） -->
+    <div class="weight-card">
+      <div class="card-title" id="weightCardTitle">学習された重みの比較（L1正則化）</div>
+
+      <div class="weight-row">
+        <div class="weight-header">
+          <span>重み w₁ <span id="zeroTag1" class="zero-tag" style="display:none;">0（削除！）</span></span>
+          <span id="valW1">0.00</span>
+        </div>
+        <div class="dual-bar">
+          <div class="center-line"></div>
+          <div class="bar-ols" id="barOls1"></div>
+          <div class="bar-reg" id="barReg1"></div>
+        </div>
+      </div>
+
+      <div class="weight-row">
+        <div class="weight-header">
+          <span>重み w₂ <span id="zeroTag2" class="zero-tag" style="display:none;">0（削除！）</span></span>
+          <span id="valW2">0.00</span>
+        </div>
+        <div class="dual-bar">
+          <div class="center-line"></div>
+          <div class="bar-ols" id="barOls2"></div>
+          <div class="bar-reg" id="barReg2"></div>
+        </div>
+      </div>
+
+      <div class="bar-legend-mini">
+        <span>■ 上段（灰）：正則化なし ŵ</span>
+        <span>■ 下段（色）：正則化あり w*</span>
+      </div>
+
+      <!-- 3手法の現在値ミニ比較表 -->
+      <table class="mini-compare">
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>w₁</th>
+            <th>w₂</th>
+            <th>スパース化</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="row-ols">
+            <td>正則化なし</td>
+            <td id="cmpOls1">-</td>
+            <td id="cmpOls2">-</td>
+            <td>なし</td>
+          </tr>
+          <tr id="row-l1">
+            <td class="pill-l1">L1（ラッソ）</td>
+            <td id="cmpL1_1">-</td>
+            <td id="cmpL1_2">-</td>
+            <td id="cmpL1_s">-</td>
+          </tr>
+          <tr id="row-l2">
+            <td class="pill-l2">L2（リッジ）</td>
+            <td id="cmpL2_1">-</td>
+            <td id="cmpL2_2">-</td>
+            <td id="cmpL2_s">-</td>
+          </tr>
+          <tr id="row-en">
+            <td class="pill-en">Elastic Net</td>
+            <td id="cmpEN_1">-</td>
+            <td id="cmpEN_2">-</td>
+            <td id="cmpEN_s">-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 数式＆損失内訳カード -->
+    <div class="formula-card">
+      <div class="card-title" id="formulaTitle">目的関数（誤差関数 + 正則化項）</div>
+      <div class="formula-box" id="formulaBox">
+        J(w) = E(w) + λ ( |w₁| + |w₂| )
+      </div>
+
+      <div class="loss-breakdown">
+        <div class="loss-item">
+          <div class="lbl">元の誤差 E(w)</div>
+          <div class="num" id="numErr">0.00</div>
+        </div>
+        <div class="loss-item">
+          <div class="lbl">ペナルティ項</div>
+          <div class="num" id="numPen" style="color:var(--accent);">0.00</div>
+        </div>
+        <div class="loss-item">
+          <div class="lbl">合計 J(w)</div>
+          <div class="num" id="numTot">0.00</div>
+        </div>
+      </div>
+
+      <div class="desc-text" id="modeDesc">
+        <strong>L1正則化（ラッソ回帰）</strong>は重みの絶対値の和をペナルティに加えます。制約領域が<strong>ひし形</strong>で座標軸上に角があるため、誤差の等高線と角で接しやすく、不要な特徴量の重みを<strong>ぴったり 0（スパース化）</strong>にする効果があります。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- G検定まとめ表 -->
+<div class="card summary-section">
+  <div class="card-title">G検定のポイント整理：L1正則化・L2正則化・Elastic Net の比較</div>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:16%;">手法</th>
+        <th style="width:22%;">ペナルティ項（正則化項）</th>
+        <th style="width:16%;">制約領域の形</th>
+        <th style="width:46%;">特徴と使い分け</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="pill-l1">L1正則化</span><br>（<strong>ラッソ回帰</strong>）</td>
+        <td>λ Σ |w<sub>i</sub>|（絶対値の和）</td>
+        <td><strong>ひし形</strong>（角あり）</td>
+        <td>不要な重みを<strong>ぴったり 0 にする（スパース化）</strong>。重要な変数だけを残す<strong>特徴量選択</strong>に有効。</td>
+      </tr>
+      <tr>
+        <td><span class="pill-l2">L2正則化</span><br>（<strong>リッジ回帰</strong>）</td>
+        <td>(λ/2) Σ w<sub>i</sub>²（2乗和）</td>
+        <td><strong>円</strong>（滑らか）</td>
+        <td>重み全体をバランスよく<strong>小さく抑えて過学習を防止</strong>。ぴったり 0 にはなりにくく、微分可能で扱いやすい（重み減衰）。</td>
+      </tr>
+      <tr>
+        <td><span class="pill-en">Elastic Net</span></td>
+        <td>λ { α Σ|w<sub>i</sub>| + (1-α)/2 Σw<sub>i</sub>² }</td>
+        <td><strong>角丸のひし形</strong></td>
+        <td><strong>L1とL2のハイブリッド</strong>。特徴量同士に強い相関があるときでも安定しつつ、スパース化（特徴量選択）も行える。</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ===== 状態管理 =====
+const state = {
+  mode: 'l1',        // 'l1' | 'l2' | 'en'
+  w0: [2.6, 1.3],    // 正則化なし最適解 (OLS解)
+  lambda: 2.2,
+  alpha: 0.5,        // Elastic Net の L1比率
+  angleDeg: 30,      // 楕円の傾き（度）
+  ratio: 3.2,        // 楕円の細長さ（長軸/短軸の曲率比）
+  dragging: false,
+  animating: false,
+  animFrameId: null,
+  animW: null,       // アニメーション中の現在点
+  animTrail: []      // 軌跡
+};
+
+const RANGE = 4.2; // 座標範囲 [-4.2, 4.2]
+const canvas = document.getElementById('spaceCanvas');
+const ctx = canvas.getContext('2d');
+
+// ===== 2次誤差関数 E(w) = 0.5 * (w - w0)^T A (w - w0) =====
+function getMatrixA() {
+  const rad = state.angleDeg * Math.PI / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  // 固有値：短軸方向（曲率大）= ratio, 長軸方向（曲率小）= 1.0
+  const l1 = 1.0;
+  const l2 = state.ratio;
+  const a11 = c * c * l1 + s * s * l2;
+  const a12 = c * s * (l1 - l2);
+  const a22 = s * s * l1 + c * c * l2;
+  return { a11, a12, a22, maxEig: Math.max(l1, l2) };
+}
+
+function evalError(w, A) {
+  const dx = w[0] - state.w0[0];
+  const dy = w[1] - state.w0[1];
+  return 0.5 * (A.a11 * dx * dx + 2 * A.a12 * dx * dy + A.a22 * dy * dy);
+}
+
+function evalPenalty(w, lambda, alpha) {
+  const l1 = Math.abs(w[0]) + Math.abs(w[1]);
+  const l2 = 0.5 * (w[0] * w[0] + w[1] * w[1]);
+  return lambda * (alpha * l1 + (1 - alpha) * l2);
+}
+
+function softThreshold(z, thresh) {
+  if (z > thresh) return z - thresh;
+  if (z < -thresh) return z + thresh;
+  return 0.0;
+}
+
+// 近接勾配降下法（ISTA）の1ステップ
+function istaStep(w, A, lambda, alpha, stepScale = 1.0) {
+  const L = A.maxEig + lambda * (1 - alpha) + 1e-6;
+  const eta = (0.95 / L) * stepScale;
+  const dx = w[0] - state.w0[0];
+  const dy = w[1] - state.w0[1];
+
+  const grad0 = A.a11 * dx + A.a12 * dy + lambda * (1 - alpha) * w[0];
+  const grad1 = A.a12 * dx + A.a22 * dy + lambda * (1 - alpha) * w[1];
+
+  const z0 = w[0] - eta * grad0;
+  const z1 = w[1] - eta * grad1;
+  const tau = eta * lambda * alpha;
+
+  return [softThreshold(z0, tau), softThreshold(z1, tau)];
+}
+
+// 収束解と軌跡を計算
+function solveRegularized(lambda, alpha) {
+  const A = getMatrixA();
+  let w = [state.w0[0], state.w0[1]];
+  if (lambda <= 1e-6) {
+    return { w: [...w], trail: [w] };
+  }
+  const trail = [[w[0], w[1]]];
+  for (let iter = 0; iter < 350; iter++) {
+    const next = istaStep(w, A, lambda, alpha, 1.0);
+    const diff = Math.hypot(next[0] - w[0], next[1] - w[1]);
+    w = next;
+    if (iter % 2 === 0 || diff < 1e-5) trail.push([w[0], w[1]]);
+    if (diff < 1e-6) break;
+  }
+  // 微小値を厳密0に丸める
+  if (Math.abs(w[0]) < 1e-4) w[0] = 0;
+  if (Math.abs(w[1]) < 1e-4) w[1] = 0;
+  return { w, trail };
+}
+
+function getCurrentAlpha() {
+  if (state.mode === 'l1') return 1.0;
+  if (state.mode === 'l2') return 0.0;
+  return state.alpha;
+}
+
+function getModeColor(mode = state.mode) {
+  if (mode === 'l1') return { stroke: '#ea580c', fill: 'rgba(234, 88, 12, 0.16)' };
+  if (mode === 'l2') return { stroke: '#2563eb', fill: 'rgba(37, 99, 235, 0.15)' };
+  return { stroke: '#059669', fill: 'rgba(5, 150, 105, 0.16)' };
+}
+
+// ===== 座標変換（正方形スケール維持） =====
+function getTransform() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const scale = Math.min(canvas.width, canvas.height) / (2 * RANGE) * 0.90;
+  return { cx, cy, scale };
+}
+
+function worldToCanvas(wx, wy) {
+  const { cx, cy, scale } = getTransform();
+  return { x: cx + wx * scale, y: cy - wy * scale };
+}
+
+function canvasToWorld(px, py) {
+  const { cx, cy, scale } = getTransform();
+  return { wx: (px - cx) / scale, wy: (cy - py) / scale };
+}
+
+// ===== 制約領域の境界（極座標で厳密に解く） =====
+// alpha * r*(|cos|+|sin|) + 0.5*(1-alpha)*r^2 = C
+function solveRadiusForConstraint(theta, alpha, C) {
+  if (C <= 1e-9) return 0;
+  const m = Math.abs(Math.cos(theta)) + Math.abs(Math.sin(theta));
+  const a = 0.5 * (1 - alpha);
+  const b = alpha * m;
+  if (a < 1e-9) {
+    // 純粋L1: b * r = C
+    return C / b;
+  }
+  // 2次方程式 a r^2 + b r - C = 0 の正の解
+  return (-b + Math.sqrt(b * b + 4 * a * C)) / (2 * a);
+}
+
+// ===== Canvas描画 =====
+function render() {
+  const A = getMatrixA();
+  const alpha = getCurrentAlpha();
+  const col = getModeColor();
+
+  // 3手法すべての最適解を計算
+  const solL1 = solveRegularized(state.lambda, 1.0);
+  const solL2 = solveRegularized(state.lambda, 0.0);
+  const solEN = solveRegularized(state.lambda, state.alpha);
+
+  const activeSol = (state.mode === 'l1') ? solL1 : (state.mode === 'l2' ? solL2 : solEN);
+  const dispW = state.animW ? state.animW : activeSol.w;
+  const dispTrail = state.animW ? state.animTrail : activeSol.trail;
+
+  const showConstraint = document.getElementById('chkShowConstraint').checked;
+  const showPath = document.getElementById('chkShowPath').checked;
+  const compareAll = document.getElementById('chkCompareAll').checked;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 1. 背景グリッド
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+  for (let g = -4; g <= 4; g++) {
+    const p1 = worldToCanvas(g, -RANGE);
+    const p2 = worldToCanvas(g, RANGE);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+
+    const q1 = worldToCanvas(-RANGE * 1.6, g);
+    const q2 = worldToCanvas(RANGE * 1.6, g);
+    ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
+  }
+
+  // 2. 座標軸（w1, w2）
+  const origin = worldToCanvas(0, 0);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, origin.y); ctx.lineTo(canvas.width, origin.y);
+  ctx.moveTo(origin.x, 0); ctx.lineTo(origin.x, canvas.height);
+  ctx.stroke();
+
+  // 軸目盛り＆ラベル
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 13px "Hiragino Sans", sans-serif';
+  ctx.textAlign = 'center';
+  for (let g = -4; g <= 4; g++) {
+    if (g === 0) continue;
+    const ptX = worldToCanvas(g, 0);
+    ctx.fillText(String(g), ptX.x, origin.y + 18);
+    const ptY = worldToCanvas(0, g);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(g), origin.x - 8, ptY.y + 4);
+    ctx.textAlign = 'center';
+  }
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 15px "Hiragino Sans", sans-serif';
+  ctx.fillText('w₁', canvas.width - 18, origin.y - 10);
+  ctx.fillText('w₂', origin.x + 18, 20);
+
+  // 3. 誤差の等高線（楕円群）
+  const errAtW = evalError(dispW, A);
+  const rad = state.angleDeg * Math.PI / 180;
+  const { scale } = getTransform();
+  const centerPx = worldToCanvas(state.w0[0], state.w0[1]);
+
+  function drawEllipseLevel(E_val, strokeStyle, lineWidth, dashed = false) {
+    if (E_val <= 1e-6) return;
+    // 主軸方向の半径：0.5 * l * r^2 = E => r = sqrt(2E / l)
+    const rx = Math.sqrt(2 * E_val / 1.0) * scale;
+    const ry = Math.sqrt(2 * E_val / state.ratio) * scale;
+    ctx.save();
+    ctx.translate(centerPx.x, centerPx.y);
+    ctx.rotate(-rad); // CanvasはY下向きなので符号反転
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    if (dashed) ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 背景の薄い等高線
+  const baseLevels = [0.25, 0.8, 1.8, 3.2, 5.2, 8.0, 12.0];
+  for (const lv of baseLevels) {
+    drawEllipseLevel(lv, 'rgba(100, 116, 139, 0.28)', 1.2, false);
+  }
+  // 最適解を通る等高線（接する楕円を強調！）
+  if (errAtW > 1e-5) {
+    drawEllipseLevel(errAtW, '#334155', 2.4, true);
+  }
+
+  // 4. 制約領域（現在選択中の手法）
+  if (showConstraint && state.lambda > 1e-5) {
+    const C_val = alpha * (Math.abs(dispW[0]) + Math.abs(dispW[1])) +
+                  0.5 * (1 - alpha) * (dispW[0] * dispW[0] + dispW[1] * dispW[1]);
+    if (C_val > 1e-6) {
+      ctx.save();
+      ctx.beginPath();
+      const N_ANG = 240;
+      for (let i = 0; i <= N_ANG; i++) {
+        const th = (i / N_ANG) * Math.PI * 2;
+        const r = solveRadiusForConstraint(th, alpha, C_val);
+        const pt = worldToCanvas(r * Math.cos(th), r * Math.sin(th));
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = col.fill;
+      ctx.fill();
+      ctx.strokeStyle = col.stroke;
+      ctx.lineWidth = 3.0;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 5. 最適化の軌跡
+  if (showPath && dispTrail.length > 1) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < dispTrail.length; i++) {
+      const pt = worldToCanvas(dispTrail[i][0], dispTrail[i][1]);
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.strokeStyle = col.stroke;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. 他の手法の最適解（同時表示ONのとき）
+  function drawPoint(w, color, label, radius = 8, isActive = false) {
+    const pt = worldToCanvas(w[0], w[1]);
+    ctx.save();
+    if (isActive) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = color + '33';
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    if (label) {
+      ctx.font = isActive ? 'bold 13px "Hiragino Sans", sans-serif' : 'bold 11px "Hiragino Sans", sans-serif';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.fillText(label, pt.x + radius + 5, pt.y - 4);
+    }
+    ctx.restore();
+  }
+
+  if (compareAll) {
+    if (state.mode !== 'l1') drawPoint(solL1.w, '#ea580c', 'L1', 6.5, false);
+    if (state.mode !== 'l2') drawPoint(solL2.w, '#2563eb', 'L2', 6.5, false);
+    if (state.mode !== 'en') drawPoint(solEN.w, '#059669', 'EN', 6.5, false);
+  }
+
+  // 7. 正則化なしの最適解 ŵ（ドラッグハンドル）
+  drawPoint(state.w0, '#64748b', '', 11, false);
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ŵ', centerPx.x, centerPx.y + 0.5);
+  ctx.restore();
+
+  // 8. 選択中手法の解（最前面に大きく描画）
+  const activeLabel = state.mode === 'l1' ? 'L1解 w*' : (state.mode === 'l2' ? 'L2解 w*' : 'EN解 w*');
+  drawPoint(dispW, col.stroke, activeLabel, 9.5, true);
+
+  // UI更新
+  updateUI(dispW, solL1.w, solL2.w, solEN.w, A, alpha);
+}
+
+// ===== 右側UIの更新 =====
+function updateBar(elId, val, color) {
+  const el = document.getElementById(elId);
+  const pct = Math.min(50, (Math.abs(val) / RANGE) * 50);
+  if (val >= 0) {
+    el.style.left = '50%';
+    el.style.width = pct + '%';
+  } else {
+    el.style.left = (50 - pct) + '%';
+    el.style.width = pct + '%';
+  }
+  if (color) el.style.background = color;
+}
+
+function isZero(v) {
+  return Math.abs(v) < 0.005;
+}
+
+function updateUI(dispW, wL1, wL2, wEN, A, alpha) {
+  const col = getModeColor();
+  const modeName = state.mode === 'l1' ? 'L1正則化（ラッソ回帰）'
+                 : state.mode === 'l2' ? 'L2正則化（リッジ回帰）'
+                 : `Elastic Net（α = ${state.alpha.toFixed(2)}）`;
+
+  document.getElementById('weightCardTitle').textContent = `学習された重みの比較（${modeName}）`;
+  document.getElementById('valW1').textContent = `${state.w0[0].toFixed(2)} → ${dispW[0].toFixed(2)}`;
+  document.getElementById('valW2').textContent = `${state.w0[1].toFixed(2)} → ${dispW[1].toFixed(2)}`;
+
+  document.getElementById('zeroTag1').style.display = isZero(dispW[0]) ? 'inline-block' : 'none';
+  document.getElementById('zeroTag2').style.display = isZero(dispW[1]) ? 'inline-block' : 'none';
+
+  updateBar('barOls1', state.w0[0], '#94a3b8');
+  updateBar('barReg1', dispW[0], col.stroke);
+  updateBar('barOls2', state.w0[1], '#94a3b8');
+  updateBar('barReg2', dispW[1], col.stroke);
+
+  // スパース化バナー
+  const banner = document.getElementById('sparseBanner');
+  const sText = document.getElementById('sparseText');
+  const z1 = isZero(dispW[0]);
+  const z2 = isZero(dispW[1]);
+  if (z1 && z2) {
+    banner.className = 'sparse-banner is-zero-all';
+    sText.textContent = '⚠️ 両方の重みが 0 に！正則化 λ が強すぎて過小学習の状態です';
+  } else if (z1 || z2) {
+    const which = z1 ? 'w₁' : 'w₂';
+    banner.className = 'sparse-banner is-sparse';
+    sText.textContent = `✨ スパース化発生！不要な重み ${which} がぴったり 0 になりました（特徴量選択）`;
+  } else {
+    banner.className = 'sparse-banner';
+    sText.textContent = 'ℹ️ 両方の重みが非ゼロ（全体的に縮小して過学習を抑制中）';
+  }
+
+  // ミニ比較表
+  const fmt = (v) => (isZero(v) ? '0.00' : v.toFixed(2));
+  const spLabel = (w) => {
+    const cnt = (isZero(w[0]) ? 1 : 0) + (isZero(w[1]) ? 1 : 0);
+    if (cnt === 2) return '両方 0';
+    if (cnt === 1) return '✨ あり (1個0)';
+    return 'なし';
+  };
+  document.getElementById('cmpOls1').textContent = state.w0[0].toFixed(2);
+  document.getElementById('cmpOls2').textContent = state.w0[1].toFixed(2);
+  document.getElementById('cmpL1_1').textContent = fmt(wL1[0]);
+  document.getElementById('cmpL1_2').textContent = fmt(wL1[1]);
+  document.getElementById('cmpL1_s').textContent = spLabel(wL1);
+  document.getElementById('cmpL2_1').textContent = fmt(wL2[0]);
+  document.getElementById('cmpL2_2').textContent = fmt(wL2[1]);
+  document.getElementById('cmpL2_s').textContent = spLabel(wL2);
+  document.getElementById('cmpEN_1').textContent = fmt(wEN[0]);
+  document.getElementById('cmpEN_2').textContent = fmt(wEN[1]);
+  document.getElementById('cmpEN_s').textContent = spLabel(wEN);
+
+  ['row-l1', 'row-l2', 'row-en'].forEach(id => document.getElementById(id).classList.remove('active-row'));
+  document.getElementById('row-' + state.mode).classList.add('active-row');
+
+  // 損失内訳
+  const errVal = evalError(dispW, A);
+  const penVal = evalPenalty(dispW, state.lambda, alpha);
+  document.getElementById('numErr').textContent = errVal.toFixed(2);
+  document.getElementById('numPen').textContent = penVal.toFixed(2);
+  document.getElementById('numTot').textContent = (errVal + penVal).toFixed(2);
+}
+
+// ===== モード切替 =====
+function setMode(mode) {
+  stopAnimation();
+  state.mode = mode;
+
+  document.getElementById('tab-l1').className = mode === 'l1' ? 'active-l1' : '';
+  document.getElementById('tab-l2').className = mode === 'l2' ? 'active-l2' : '';
+  document.getElementById('tab-en').className = mode === 'en' ? 'active-en' : '';
+
+  const alphaRow = document.getElementById('alphaRow');
+  const badge = document.getElementById('modeBadge');
+  const fBox = document.getElementById('formulaBox');
+  const desc = document.getElementById('modeDesc');
+
+  if (mode === 'l1') {
+    alphaRow.classList.add('disabled');
+    badge.textContent = 'L1（ラッソ回帰）';
+    badge.style.color = 'var(--l1-color)';
+    fBox.innerHTML = 'J(w) = E(w) + λ ( |w₁| + |w₂| )';
+    desc.innerHTML = '<strong>L1正則化（ラッソ回帰）</strong>は重みの絶対値の和をペナルティに加えます。制約領域が<strong>ひし形</strong>で座標軸上に角があるため、誤差の等高線と角で接しやすく、不要な特徴量の重みを<strong>ぴったり 0（スパース化）</strong>にする効果があります。';
+  } else if (mode === 'l2') {
+    alphaRow.classList.add('disabled');
+    badge.textContent = 'L2（リッジ回帰）';
+    badge.style.color = 'var(--l2-color)';
+    fBox.innerHTML = 'J(w) = E(w) + (λ / 2) ( w₁² + w₂² )';
+    desc.innerHTML = '<strong>L2正則化（リッジ回帰）</strong>は重みの2乗和をペナルティに加えます。制約領域が滑らかな<strong>円</strong>になるため、重み全体がバランスよく小さく抑えられますが、<strong>ぴったり 0 にはなりにくい</strong>のが特徴です。';
+  } else {
+    alphaRow.classList.remove('disabled');
+    badge.textContent = 'Elastic Net（L1 + L2）';
+    badge.style.color = 'var(--en-color)';
+    fBox.innerHTML = 'J(w) = E(w) + λ { α(|w₁|+|w₂|) + ((1−α)/2)(w₁²+w₂²) }';
+    desc.innerHTML = '<strong>Elastic Net</strong>はL1とL2を組み合わせた手法です。制約領域は<strong>角に丸みのあるひし形</strong>になり、L1比率 α を動かすと「円（L2）」から「ひし形（L1）」へ連続的に変化します。<strong>相関の強い特徴量</strong>がある場合に特に有効です。';
+  }
+  render();
+}
+
+// ===== スライダー＆プリセット =====
+function syncSliders() {
+  document.getElementById('slLambda').value = state.lambda;
+  document.getElementById('slAlpha').value = state.alpha;
+  document.getElementById('slAngle').value = state.angleDeg;
+  document.getElementById('slRatio').value = state.ratio;
+
+  document.getElementById('valLambda').textContent = state.lambda.toFixed(2);
+  document.getElementById('valAlpha').textContent = state.alpha.toFixed(2);
+  document.getElementById('valAngle').textContent = state.angleDeg + '°';
+  document.getElementById('valRatio').textContent = state.ratio.toFixed(1);
+}
+
+function onSliderInput() {
+  stopAnimation();
+  clearPresetHighlight();
+  state.lambda = parseFloat(document.getElementById('slLambda').value);
+  state.alpha = parseFloat(document.getElementById('slAlpha').value);
+  state.angleDeg = parseFloat(document.getElementById('slAngle').value);
+  state.ratio = parseFloat(document.getElementById('slRatio').value);
+  syncSliders();
+  render();
+}
+
+function clearPresetHighlight() {
+  document.querySelectorAll('.toolbar .btn').forEach(b => b.classList.remove('active-preset'));
+}
+
+function applyPreset(name) {
+  stopAnimation();
+  clearPresetHighlight();
+  const btn = document.getElementById('pre-' + name);
+  if (btn) btn.classList.add('active-preset');
+
+  if (name === 'sparse') {
+    state.w0 = [2.6, 1.3];
+    state.lambda = 2.2;
+    state.angleDeg = 30;
+    state.ratio = 3.2;
+    state.alpha = 0.5;
+  } else if (name === 'corr') {
+    state.w0 = [2.4, 2.0];
+    state.lambda = 2.4;
+    state.angleDeg = -45;
+    state.ratio = 7.6;
+    state.alpha = 0.5;
+    setMode('en');
+  } else if (name === 'strong') {
+    state.w0 = [2.1, 1.5];
+    state.lambda = 5.4;
+    state.angleDeg = 20;
+    state.ratio = 2.2;
+    state.alpha = 0.5;
+  } else if (name === 'diag') {
+    state.w0 = [2.5, 2.5];
+    state.lambda = 2.0;
+    state.angleDeg = 45;
+    state.ratio = 2.5;
+    state.alpha = 0.5;
+  }
+  syncSliders();
+  render();
+}
+
+// ===== 学習アニメーション =====
+function toggleAnimation() {
+  if (state.animating) {
+    stopAnimation();
+    return;
+  }
+  state.animating = true;
+  state.animW = [state.w0[0], state.w0[1]];
+  state.animTrail = [[state.w0[0], state.w0[1]]];
+  document.getElementById('btnPlay').textContent = '⏸ 一時停止';
+  const pill = document.getElementById('animStatus');
+  pill.textContent = '最適化中...';
+  pill.classList.add('running');
+  loopAnimation();
+}
+
+function stopAnimation(keepState = false) {
+  state.animating = false;
+  if (state.animFrameId) {
+    cancelAnimationFrame(state.animFrameId);
+    state.animFrameId = null;
+  }
+  if (!keepState) {
+    state.animW = null;
+    state.animTrail = [];
+  }
+  document.getElementById('btnPlay').textContent = '▶ 学習アニメーション再生';
+  const pill = document.getElementById('animStatus');
+  pill.textContent = keepState ? '収束完了' : '収束解を表示中';
+  pill.classList.remove('running');
+}
+
+function resetAnimStart() {
+  stopAnimation();
+  render();
+}
+
+function loopAnimation() {
+  if (!state.animating) return;
+  const A = getMatrixA();
+  const alpha = getCurrentAlpha();
+  // 視覚的に追いやすいよう小さめのステップで進める
+  const next = istaStep(state.animW, A, state.lambda, alpha, 0.25);
+  const diff = Math.hypot(next[0] - state.animW[0], next[1] - state.animW[1]);
+  state.animW = next;
+  state.animTrail.push([next[0], next[1]]);
+  render();
+
+  if (diff < 0.0015 || state.animTrail.length > 400) {
+    stopAnimation(true);
+    return;
+  }
+  state.animFrameId = requestAnimationFrame(loopAnimation);
+}
+
+// ===== Canvas ドラッグ操作 =====
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function onPointerDown(e) {
+  const pos = getCanvasCoords(e);
+  const cPx = worldToCanvas(state.w0[0], state.w0[1]);
+  if (Math.hypot(pos.x - cPx.x, pos.y - cPx.y) < 28) {
+    stopAnimation();
+    clearPresetHighlight();
+    state.dragging = true;
+    e.preventDefault();
+  }
+}
+
+function onPointerMove(e) {
+  if (!state.dragging) return;
+  e.preventDefault();
+  const pos = getCanvasCoords(e);
+  const w = canvasToWorld(pos.x, pos.y);
+  state.w0[0] = Math.max(-3.8, Math.min(3.8, w.wx));
+  state.w0[1] = Math.max(-3.8, Math.min(3.8, w.wy));
+  render();
+}
+
+function onPointerUp() {
+  state.dragging = null;
+}
+
+canvas.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+
+canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+window.addEventListener('touchmove', onPointerMove, { passive: false });
+window.addEventListener('touchend', onPointerUp);
+
+// 初期描画
+syncSliders();
+setMode('l1');
+</script>
+</body>
+</html>
