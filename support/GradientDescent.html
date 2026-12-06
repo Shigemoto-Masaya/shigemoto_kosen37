@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バッチ・確率的・ミニバッチ勾配降下法 インタラクティブ可視化</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --batch-color: #2563eb;   /* バッチ: 青 */
+    --sgd-color: #ea580c;     /* SGD: オレンジ */
+    --mini-color: #059669;    /* ミニバッチ: 緑 */
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 18px 24px 32px;
+    max-width: 1380px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px solid var(--accent);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  header h1 span.hl {
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 0.93rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .sync-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .sync-toggle button {
+    border: none;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 800;
+    font-family: inherit;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .sync-toggle button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* プリセットバー */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .toolbar-label {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 0.87rem;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.active-preset {
+    background: #fff7ed;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fff;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  /* メインレイアウト */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.42fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 1000px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 18px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 1.06rem;
+    font-weight: 800;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .legend-item input {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  #contourCanvas {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #contourCanvas:active {
+    cursor: grabbing;
+  }
+
+  .canvas-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  /* 再生コントロール */
+  .anim-panel {
+    margin-top: 12px;
+    background: #fff7ed;
+    border: 1.5px solid #fed7aa;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-pill {
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    margin-left: auto;
+  }
+
+  .status-pill.running {
+    background: #fed7aa;
+    color: #9a3412;
+  }
+
+  /* スライダー群 */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ctrl-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 11px 14px;
+    border-left: 5px solid var(--accent);
+  }
+
+  .ctrl-box.secondary {
+    border-left-color: #64748b;
+  }
+
+  .ctrl-box h3 {
+    font-size: 0.92rem;
+    font-weight: 800;
+    margin-bottom: 7px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 105px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .slider-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+
+  .val-badge {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 0.82rem;
+  }
+
+  /* 右カラム */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* データ選択可視化カード */
+  .batch-vis-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .method-row {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+
+  .method-row.batch-row { border-left: 5px solid var(--batch-color); }
+  .method-row.sgd-row   { border-left: 5px solid var(--sgd-color); }
+  .method-row.mini-row  { border-left: 5px solid var(--mini-color); }
+
+  .method-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .method-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+  }
+
+  .method-stats {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .method-stats strong {
+    color: var(--text);
+  }
+
+  .dot-matrix {
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+
+  .data-dot {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 3px;
+    background: #e2e8f0;
+    transition: background 0.08s, transform 0.08s;
+  }
+
+  .data-dot.used-batch { background: var(--batch-color); }
+  .data-dot.used-sgd   { background: var(--sgd-color); transform: scale(1.22); }
+  .data-dot.used-mini  { background: var(--mini-color); }
+  .data-dot.done-epoch { background: #cbd5e1; }
+
+  .method-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .loss-badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 800;
+  }
+
+  /* 損失推移ミニグラフ */
+  .formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    font-family: "Times New Roman", "Cambria Math", serif;
+    text-align: center;
+    margin-top: 8px;
+    font-weight: 700;
+  }
+
+  .epoch-rule {
+    margin-top: 8px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.83rem;
+    color: #9a3412;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* 比較まとめ表 */
+  .summary-section {
+    margin-top: 18px;
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    text-align: left;
+  }
+
+  .compare-table th {
+    background: var(--surface);
+    font-weight: 800;
+  }
+
+  .compare-table td strong {
+    color: var(--accent);
+  }
+
+  .c-batch { color: var(--batch-color); font-weight: 800; }
+  .c-sgd   { color: var(--sgd-color); font-weight: 800; }
+  .c-mini  { color: var(--mini-color); font-weight: 800; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span class="hl">バッチ</span>・<span class="hl">確率的 (SGD)</span>・<span class="hl">ミニバッチ</span>勾配降下法 比較シミュレーター</h1>
+    <div class="header-sub">1回の更新に使うデータ数（バッチサイズ）の違いが「軌跡」「揺らぎ」「収束速度」にどう影響するか体感しよう</div>
+  </div>
+  <div class="sync-toggle" title="アニメーションの進め方を切り替え">
+    <span>比較基準:</span>
+    <button id="btnSyncIter" class="active" onclick="setSyncMode('iter')">1更新ずつ同時</button>
+    <button id="btnSyncCost" onclick="setSyncMode('cost')">計算量（処理データ数）基準</button>
+  </div>
+</header>
+
+<!-- プリセットバー -->
+<div class="toolbar">
+  <span class="toolbar-label">プリセット:</span>
+  <button class="btn active-preset" id="pre-standard" onclick="applyPreset('standard')">① 標準比較（滑らかな谷）</button>
+  <button class="btn" id="pre-noisy" onclick="applyPreset('noisy')">② ノイズ大（SGDの激しい揺らぎ）</button>
+  <button class="btn" id="pre-local" onclick="applyPreset('local')">③ 局所最適解（Batchは停滞・SGDは脱出）</button>
+  <button class="btn" id="pre-highlr" onclick="applyPreset('highlr')">④ 学習率が高すぎ（振動・発散）</button>
+  <div class="spacer"></div>
+  <button class="btn" onclick="regenerateData()">🎲 データを再生成</button>
+</div>
+
+<div class="main-grid">
+  <!-- 左カラム：等高線グラフ＋操作 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">誤差関数の等高線とパラメータ (w₁, w₂) の更新軌跡</div>
+      <div class="legend">
+        <label class="legend-item"><input type="checkbox" id="showBatch" checked onchange="renderAll()"><span class="dot" style="background:var(--batch-color);"></span>バッチ</label>
+        <label class="legend-item"><input type="checkbox" id="showSGD" checked onchange="renderAll()"><span class="dot" style="background:var(--sgd-color);"></span>確率的 (SGD)</label>
+        <label class="legend-item"><input type="checkbox" id="showMini" checked onchange="renderAll()"><span class="dot" style="background:var(--mini-color);"></span>ミニバッチ</label>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="contourCanvas" width="760" height="450"></canvas>
+    </div>
+
+    <div class="canvas-hint">
+      <span>💡 グラフ上の <b>●Start（初期値 w⁽⁰⁾）</b> をドラッグして開始位置を変更できます（★が最小値）</span>
+      <span id="costHint" style="font-weight:700; color:var(--accent);">現在：1回の更新（イテレーション）ごとに3手法を同時実行</span>
+    </div>
+
+    <!-- アニメーション操作バー -->
+    <div class="anim-panel">
+      <button class="btn btn-primary" id="btnPlay" onclick="togglePlay()">▶ 学習アニメーション再生</button>
+      <button class="btn" onclick="stepOnce()">⏭ 1ステップ進める</button>
+      <button class="btn" onclick="stepEpoch()">⏩ 1エポック分進める</button>
+      <button class="btn" onclick="resetRun()">↺ リセット</button>
+      <span class="status-pill" id="animStatus">待機中</span>
+    </div>
+
+    <!-- パラメータスライダー -->
+    <div class="controls-grid">
+      <div class="ctrl-box">
+        <h3>学習ハイパーパラメータ</h3>
+        <div class="slider-row">
+          <span>学習率 η</span>
+          <input type="range" id="slLR" min="0.02" max="0.45" step="0.01" value="0.14" oninput="onParamChange()">
+          <span class="val-badge" id="valLR">0.14</span>
+        </div>
+        <div class="slider-row">
+          <span>バッチサイズ B</span>
+          <input type="range" id="slBatchSize" min="2" max="30" step="2" value="10" oninput="onParamChange()">
+          <span class="val-badge" id="valBatchSize">10</span>
+        </div>
+      </div>
+
+      <div class="ctrl-box secondary">
+        <h3>データ・再生設定</h3>
+        <div class="slider-row">
+          <span>データのノイズ</span>
+          <input type="range" id="slNoise" min="0.1" max="2.2" step="0.1" value="0.8" oninput="onDataParamChange()">
+          <span class="val-badge" id="valNoise">0.8</span>
+        </div>
+        <div class="slider-row">
+          <span>再生スピード</span>
+          <input type="range" id="slSpeed" min="1" max="10" step="1" value="5" oninput="onSpeedChange()">
+          <span class="val-badge" id="valSpeed">5</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右カラム：データ使用状況（エポック/イテレーション）＋損失グラフ -->
+  <div class="right-col">
+    <div class="card">
+      <div class="card-header" style="margin-bottom:4px;">
+        <div class="card-title">1回の更新で使うデータ（全 N = 60 個）</div>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:700;">色付き＝今回の勾配計算に使用</span>
+      </div>
+
+      <div class="batch-vis-grid">
+        <!-- バッチ -->
+        <div class="method-row batch-row">
+          <div class="method-top">
+            <span class="method-title c-batch">① バッチ勾配降下法（最急降下法）</span>
+            <span class="method-stats">Epoch: <strong id="epBatch">0.0</strong> ｜ Iter: <strong id="itBatch">0</strong></span>
+          </div>
+          <div class="dot-matrix" id="dotsBatch"></div>
+          <div class="method-footer">
+            <span>使用データ: <b>60 / 60</b>（全件）</span>
+            <span class="loss-badge">Loss: <span id="lossBatch">-</span></span>
+          </div>
+        </div>
+
+        <!-- SGD -->
+        <div class="method-row sgd-row">
+          <div class="method-top">
+            <span class="method-title c-sgd">② 確率的勾配降下法（SGD / オンライン学習）</span>
+            <span class="method-stats">Epoch: <strong id="epSGD">0.0</strong> ｜ Iter: <strong id="itSGD">0</strong></span>
+          </div>
+          <div class="dot-matrix" id="dotsSGD"></div>
+          <div class="method-footer">
+            <span>使用データ: <b>1 / 60</b>（ランダム1件）</span>
+            <span class="loss-badge">Loss: <span id="lossSGD">-</span></span>
+          </div>
+        </div>
+
+        <!-- ミニバッチ -->
+        <div class="method-row mini-row">
+          <div class="method-top">
+            <span class="method-title c-mini">③ ミニバッチ勾配降下法</span>
+            <span class="method-stats">Epoch: <strong id="epMini">0.0</strong> ｜ Iter: <strong id="itMini">0</strong></span>
+          </div>
+          <div class="dot-matrix" id="dotsMini"></div>
+          <div class="method-footer">
+            <span>使用データ: <b id="miniCountLabel">10 / 60</b>（小グループ）</span>
+            <span class="loss-badge">Loss: <span id="lossMini">-</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="epoch-rule" id="epochRuleBox">
+        1エポック（全60データ学習）の更新回数：バッチ = 1回 ｜ ミニバッチ = 6回 ｜ SGD = 60回
+      </div>
+    </div>
+
+    <!-- 損失の推移グラフ -->
+    <div class="card">
+      <div class="card-header" style="margin-bottom:6px;">
+        <div class="card-title">誤差（Loss）の推移グラフ</div>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:700;" id="lossAxisLabel">横軸：ステップ数</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="lossCanvas" width="460" height="175"></canvas>
+      </div>
+      <div class="formula-box">
+        更新式：w<sup>(t+1)</sup> = w<sup>(t)</sup> − η · (1 / |B|) Σ<sub>i∈B</sub> ∇E<sub>i</sub>(w<sup>(t)</sup>)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- G検定ポイント整理表 -->
+<div class="card summary-section">
+  <div class="card-title">G検定のポイント整理：3つの勾配降下法の比較</div>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:20%;">手法</th>
+        <th style="width:16%;">1回の更新データ数</th>
+        <th style="width:16%;">1エポックの更新回数</th>
+        <th style="width:24%;">メリット</th>
+        <th style="width:24%;">デメリット</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="c-batch">バッチ勾配降下法</span><br>（<strong>最急降下法</strong>）</td>
+        <td><strong>全データ N 個</strong></td>
+        <td><strong>1 回</strong></td>
+        <td>勾配が正確で、軌跡が滑らかかつ<strong>安定して収束</strong>する。</td>
+        <td>データ量が増えると計算・メモリ負荷が膨大。<strong>局所最適解から抜け出しにくい</strong>。</td>
+      </tr>
+      <tr>
+        <td><span class="c-sgd">確率的勾配降下法</span><br>（<strong>SGD・オンライン学習</strong>）</td>
+        <td><strong>1 個</strong>（ランダム抽出）</td>
+        <td><strong>N 回</strong></td>
+        <td>1回の計算が非常に軽い。揺らぎ（ノイズ）により<strong>局所最適解を脱出しやすい</strong>。</td>
+        <td>更新が激しくジグザグに振動し不安定。GPUの並列計算を活かしにくい。</td>
+      </tr>
+      <tr>
+        <td><span class="c-mini">ミニバッチ勾配降下法</span><br>（<strong>ディープラーニング標準</strong>）</td>
+        <td><strong>B 個</strong>（バッチサイズ）</td>
+        <td><strong>N / B 回</strong></td>
+        <td>バッチとSGDの<strong>いいとこ取り</strong>。GPU並列計算の効率が高く、適度な揺らぎで安定＆高速。</td>
+        <td><strong>バッチサイズ B</strong> というハイパーパラメータの調整が必要。</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ===== 基本設定 =====
+const N_DATA = 60;
+const RANGE = 4.2;
+const TRUE_W = [1.4, -1.0]; // 真の最適解（標準モード）
+
+const state = {
+  preset: 'standard',  // 'standard' | 'noisy' | 'local' | 'highlr'
+  syncMode: 'iter',    // 'iter' | 'cost'
+  lr: 0.14,
+  batchSize: 10,
+  noise: 0.8,
+  speed: 5,
+  startW: [-3.1, 2.7],
+  dataset: [],
+  playing: false,
+  timerId: null,
+  draggingStart: false,
+  // 3手法の実行状態
+  runners: null
+};
+
+const contourCanvas = document.getElementById('contourCanvas');
+const cCtx = contourCanvas.getContext('2d');
+const lossCanvas = document.getElementById('lossCanvas');
+const lCtx = lossCanvas.getContext('2d');
+
+// 疑似乱数（再現性のためシード付き）
+let rngSeed = 42;
+function seededRandom() {
+  rngSeed = (rngSeed * 1664525 + 1013904223) % 4294967296;
+  return rngSeed / 4294967296;
+}
+function randn() {
+  const u1 = Math.max(1e-7, seededRandom());
+  const u2 = seededRandom();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+// ===== データセット生成 =====
+function generateDataset(seedOffset = 0) {
+  rngSeed = 12345 + seedOffset * 997;
+  const data = [];
+  for (let i = 0; i < N_DATA; i++) {
+    // 楕円形の等高線になるように特徴量 x1, x2 に分散差と相関を持たせる
+    const z1 = randn();
+    const z2 = randn();
+    const x1 = 0.85 * z1 + 0.35 * z2;
+    const x2 = 0.35 * z1 + 1.35 * z2;
+    const eps = randn() * state.noise * 1.4;
+    const y = TRUE_W[0] * x1 + TRUE_W[1] * x2 + eps;
+    // 局所最適解モード用のデータ固有の位相ノイズ
+    const phase1 = randn() * state.noise * 0.9;
+    const phase2 = randn() * state.noise * 0.9;
+    data.push({ x1, x2, y, phase1, phase2 });
+  }
+  state.dataset = data;
+}
+
+// ===== 損失関数と勾配（データ1件あたり / 全体平均） =====
+function sampleLoss(w, d) {
+  if (state.preset === 'local') {
+    // 局所最適解と大域最適解を持つ地形
+    const dx = w[0] - 1.5;
+    const dy = w[1] + 1.1;
+    const globalBowl = 0.16 * (dx * dx + dy * dy);
+    // 左上(-1.5, 1.3)付近にくぼみ（局所最適解）を作る
+    const lx = w[0] + 1.5;
+    const ly = w[1] - 1.3;
+    const localTrap = -1.65 * Math.exp(-0.75 * (lx * lx + ly * ly));
+    // 右下(1.5, -1.1)に深い大域最適解
+    const globalWell = -2.8 * Math.exp(-0.55 * (dx * dx + dy * dy));
+    // データごとの確率的揺らぎ（平均すると0に近づく）
+    const noiseTerm = 0.45 * (d.phase1 * w[0] + d.phase2 * w[1]);
+    return globalBowl + localTrap + globalWell + 3.0 + noiseTerm;
+  } else {
+    const pred = w[0] * d.x1 + w[1] * d.x2;
+    const err = pred - d.y;
+    return 0.5 * err * err;
+  }
+}
+
+function sampleGrad(w, d) {
+  if (state.preset === 'local') {
+    const dx = w[0] - 1.5;
+    const dy = w[1] + 1.1;
+    const lx = w[0] + 1.5;
+    const ly = w[1] - 1.3;
+
+    const eL = Math.exp(-0.75 * (lx * lx + ly * ly));
+    const eG = Math.exp(-0.55 * (dx * dx + dy * dy));
+
+    const gx = 0.32 * dx + 1.65 * 1.5 * lx * eL + 2.8 * 1.1 * dx * eG + 0.85 * d.phase1;
+    const gy = 0.32 * dy + 1.65 * 1.5 * ly * eL + 2.8 * 1.1 * dy * eG + 0.85 * d.phase2;
+    return [gx, gy];
+  } else {
+    const pred = w[0] * d.x1 + w[1] * d.x2;
+    const err = pred - d.y;
+    return [err * d.x1, err * d.x2];
+  }
+}
+
+function fullLoss(w) {
+  let sum = 0;
+  for (let i = 0; i < N_DATA; i++) sum += sampleLoss(w, state.dataset[i]);
+  return sum / N_DATA;
+}
+
+function batchGrad(w, indices) {
+  let gx = 0, gy = 0;
+  for (const idx of indices) {
+    const g = sampleGrad(w, state.dataset[idx]);
+    gx += g[0];
+    gy += g[1];
+  }
+  const n = indices.length;
+  return [gx / n, gy / n];
+}
+
+// ===== ランナー初期化 =====
+function makeShuffledOrder() {
+  const arr = Array.from({ length: N_DATA }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function initRunners() {
+  const w0 = [state.startW[0], state.startW[1]];
+  const l0 = fullLoss(w0);
+  state.runners = {
+    batch: {
+      w: [...w0],
+      trail: [[...w0]],
+      lossHist: [l0],
+      iter: 0,
+      samplesSeen: 0,
+      lastUsed: [],
+      doneInEpoch: new Set(),
+      costCarry: 0
+    },
+    sgd: {
+      w: [...w0],
+      trail: [[...w0]],
+      lossHist: [l0],
+      iter: 0,
+      samplesSeen: 0,
+      order: makeShuffledOrder(),
+      ptr: 0,
+      lastUsed: [],
+      doneInEpoch: new Set()
+    },
+    mini: {
+      w: [...w0],
+      trail: [[...w0]],
+      lossHist: [l0],
+      iter: 0,
+      samplesSeen: 0,
+      order: makeShuffledOrder(),
+      ptr: 0,
+      lastUsed: [],
+      doneInEpoch: new Set()
+    }
+  };
+}
+
+function clampW(w) {
+  return [
+    Math.max(-RANGE * 1.4, Math.min(RANGE * 1.4, w[0])),
+    Math.max(-RANGE * 1.4, Math.min(RANGE * 1.4, w[1]))
+  ];
+}
+
+function updateBatchOnce() {
+  const r = state.runners.batch;
+  const allIdx = Array.from({ length: N_DATA }, (_, i) => i);
+  const g = batchGrad(r.w, allIdx);
+  // 発散防止の緩いクリップ
+  const gx = Math.max(-15, Math.min(15, g[0]));
+  const gy = Math.max(-15, Math.min(15, g[1]));
+  r.w = clampW([r.w[0] - state.lr * gx, r.w[1] - state.lr * gy]);
+  r.trail.push([...r.w]);
+  r.iter += 1;
+  r.samplesSeen += N_DATA;
+  r.lastUsed = allIdx;
+  r.doneInEpoch = new Set(allIdx);
+  r.lossHist.push(fullLoss(r.w));
+}
+
+function updateSGDOnce() {
+  const r = state.runners.sgd;
+  if (r.ptr >= N_DATA) {
+    r.order = makeShuffledOrder();
+    r.ptr = 0;
+    r.doneInEpoch.clear();
+  }
+  const idx = r.order[r.ptr++];
+  const g = batchGrad(r.w, [idx]);
+  const gx = Math.max(-15, Math.min(15, g[0]));
+  const gy = Math.max(-15, Math.min(15, g[1]));
+  r.w = clampW([r.w[0] - state.lr * gx, r.w[1] - state.lr * gy]);
+  r.trail.push([...r.w]);
+  r.iter += 1;
+  r.samplesSeen += 1;
+  r.lastUsed = [idx];
+  r.doneInEpoch.add(idx);
+  r.lossHist.push(fullLoss(r.w));
+}
+
+function updateMiniOnce() {
+  const r = state.runners.mini;
+  const B = state.batchSize;
+  if (r.ptr >= N_DATA) {
+    r.order = makeShuffledOrder();
+    r.ptr = 0;
+    r.doneInEpoch.clear();
+  }
+  const end = Math.min(N_DATA, r.ptr + B);
+  const idxs = r.order.slice(r.ptr, end);
+  r.ptr = end;
+  const g = batchGrad(r.w, idxs);
+  const gx = Math.max(-15, Math.min(15, g[0]));
+  const gy = Math.max(-15, Math.min(15, g[1]));
+  r.w = clampW([r.w[0] - state.lr * gx, r.w[1] - state.lr * gy]);
+  r.trail.push([...r.w]);
+  r.iter += 1;
+  r.samplesSeen += idxs.length;
+  r.lastUsed = idxs;
+  idxs.forEach(i => r.doneInEpoch.add(i));
+  r.lossHist.push(fullLoss(r.w));
+}
+
+// 1ステップ進行（比較基準に応じて進める）
+function advanceStep() {
+  if (state.syncMode === 'iter') {
+    updateBatchOnce();
+    updateSGDOnce();
+    updateMiniOnce();
+  } else {
+    // 計算量（処理データ数）基準：1ステップ = バッチサイズB分のデータ処理
+    const budget = state.batchSize;
+    // ミニバッチ：1回更新
+    updateMiniOnce();
+    // SGD：B回更新（同じデータ処理数）
+    for (let k = 0; k < budget; k++) {
+      updateSGDOnce();
+    }
+    // バッチ：N_DATA分たまったら1回更新（途中は履歴を現在値で維持）
+    const rb = state.runners.batch;
+    rb.costCarry += budget;
+    if (rb.costCarry >= N_DATA) {
+      rb.costCarry -= N_DATA;
+      updateBatchOnce();
+    } else {
+      rb.lossHist.push(fullLoss(rb.w));
+    }
+  }
+  // 軌跡・履歴の長さを上限管理
+  ['batch', 'sgd', 'mini'].forEach(k => {
+    const r = state.runners[k];
+    if (r.trail.length > 500) r.trail.shift();
+    if (r.lossHist.length > 260) r.lossHist.shift();
+  });
+}
+
+// ===== 背景の等高線ヒートマップキャッシュ =====
+let bgImageCanvas = null;
+
+function buildContourBackground() {
+  bgImageCanvas = document.createElement('canvas');
+  bgImageCanvas.width = contourCanvas.width;
+  bgImageCanvas.height = contourCanvas.height;
+  const bCtx = bgImageCanvas.getContext('2d');
+
+  const W = bgImageCanvas.width;
+  const H = bgImageCanvas.height;
+  const imgData = bCtx.createImageData(W, H);
+  const data = imgData.data;
+
+  // グリッド上で損失を評価
+  const vals = new Float32Array(W * H);
+  let minV = Infinity, maxV = -Infinity;
+  const step = 2; // 高速化のため2px間隔で補間
+
+  for (let py = 0; py < H; py += step) {
+    for (let px = 0; px < W; px += step) {
+      const { wx, wy } = canvasToWorld(px, py);
+      const v = fullLoss([wx, wy]);
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+      for (let dy = 0; dy < step && py + dy < H; dy++) {
+        for (let dx = 0; dx < step && px + dx < W; dx++) {
+          vals[(py + dy) * W + (px + dx)] = v;
+        }
+      }
+    }
+  }
+
+  // 見やすい対数スケールで白〜淡いブルーグレーの等高線を描く
+  const span = Math.max(1e-5, Math.log1p(maxV - minV));
+  for (let i = 0; i < W * H; i++) {
+    const t = Math.log1p(Math.max(0, vals[i] - minV)) / span;
+    // 等高線バンド
+    const band = (t * 14) % 1;
+    const isLine = band < 0.055;
+
+    // 淡い白〜水色グラデーション
+    let r = Math.round(255 - t * 38);
+    let g = Math.round(255 - t * 24);
+    let b = Math.round(255 - t * 8);
+
+    if (isLine) {
+      r = Math.max(0, r - 34);
+      g = Math.max(0, g - 28);
+      b = Math.max(0, b - 18);
+    }
+
+    const idx = i * 4;
+    data[idx] = r;
+    data[idx + 1] = g;
+    data[idx + 2] = b;
+    data[idx + 3] = 255;
+  }
+
+  bCtx.putImageData(imgData, 0, 0);
+
+  // 座標軸
+  const origin = worldToCanvas(0, 0);
+  bCtx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+  bCtx.lineWidth = 1.4;
+  bCtx.beginPath();
+  bCtx.moveTo(0, origin.y); bCtx.lineTo(W, origin.y);
+  bCtx.moveTo(origin.x, 0); bCtx.lineTo(origin.x, H);
+  bCtx.stroke();
+
+  // 軸ラベル
+  bCtx.fillStyle = '#334155';
+  bCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+  bCtx.fillText('w₁', W - 26, origin.y - 8);
+  bCtx.fillText('w₂', origin.x + 8, 18);
+
+  // 最小値（★）と局所解ラベル
+  const optW = (state.preset === 'local') ? [1.5, -1.1] : TRUE_W;
+  const optPt = worldToCanvas(optW[0], optW[1]);
+  bCtx.fillStyle = '#0f172a';
+  bCtx.font = 'bold 18px sans-serif';
+  bCtx.textAlign = 'center';
+  bCtx.textBaseline = 'middle';
+  bCtx.fillText('★', optPt.x, optPt.y);
+  bCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  bCtx.fillText('最適解', optPt.x, optPt.y + 16);
+
+  if (state.preset === 'local') {
+    const locPt = worldToCanvas(-1.5, 1.3);
+    bCtx.fillStyle = '#b91c1c';
+    bCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    bCtx.fillText('⚠ 局所最適解', locPt.x, locPt.y + 18);
+  }
+}
+
+// ===== 座標変換 =====
+function getTransform() {
+  const cx = contourCanvas.width / 2;
+  const cy = contourCanvas.height / 2;
+  const scale = Math.min(contourCanvas.width, contourCanvas.height) / (2 * RANGE) * 0.94;
+  return { cx, cy, scale };
+}
+
+function worldToCanvas(wx, wy) {
+  const { cx, cy, scale } = getTransform();
+  return { x: cx + wx * scale, y: cy - wy * scale };
+}
+
+function canvasToWorld(px, py) {
+  const { cx, cy, scale } = getTransform();
+  return { wx: (px - cx) / scale, wy: (cy - py) / scale };
+}
+
+// ===== メイン描画 =====
+function renderContour() {
+  cCtx.clearRect(0, 0, contourCanvas.width, contourCanvas.height);
+  if (bgImageCanvas) {
+    cCtx.drawImage(bgImageCanvas, 0, 0);
+  }
+
+  const showB = document.getElementById('showBatch').checked;
+  const showS = document.getElementById('showSGD').checked;
+  const showM = document.getElementById('showMini').checked;
+
+  function drawRunner(runner, color, label, lineWidth) {
+    const tr = runner.trail;
+    if (tr.length > 1) {
+      cCtx.save();
+      cCtx.beginPath();
+      for (let i = 0; i < tr.length; i++) {
+        const pt = worldToCanvas(tr[i][0], tr[i][1]);
+        if (i === 0) cCtx.moveTo(pt.x, pt.y);
+        else cCtx.lineTo(pt.x, pt.y);
+      }
+      cCtx.strokeStyle = color;
+      cCtx.lineWidth = lineWidth;
+      cCtx.lineJoin = 'round';
+      cCtx.stroke();
+      cCtx.restore();
+    }
+    // 現在位置
+    const cur = worldToCanvas(runner.w[0], runner.w[1]);
+    cCtx.save();
+    cCtx.beginPath();
+    cCtx.arc(cur.x, cur.y, 8, 0, Math.PI * 2);
+    cCtx.fillStyle = color;
+    cCtx.fill();
+    cCtx.lineWidth = 2.5;
+    cCtx.strokeStyle = '#ffffff';
+    cCtx.stroke();
+
+    cCtx.fillStyle = color;
+    cCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    cCtx.textAlign = 'left';
+    cCtx.fillText(label, cur.x + 11, cur.y - 4);
+    cCtx.restore();
+  }
+
+  if (showS) drawRunner(state.runners.sgd, '#ea580c', 'SGD', 2.0);
+  if (showM) drawRunner(state.runners.mini, '#059669', 'Mini', 2.8);
+  if (showB) drawRunner(state.runners.batch, '#2563eb', 'Batch', 3.4);
+
+  // Start地点（ドラッグハンドル）
+  const st = worldToCanvas(state.startW[0], state.startW[1]);
+  cCtx.save();
+  cCtx.beginPath();
+  cCtx.arc(st.x, st.y, 11, 0, Math.PI * 2);
+  cCtx.fillStyle = '#0f172a';
+  cCtx.fill();
+  cCtx.lineWidth = 3;
+  cCtx.strokeStyle = '#ffffff';
+  cCtx.stroke();
+
+  cCtx.fillStyle = '#ffffff';
+  cCtx.font = 'bold 10px sans-serif';
+  cCtx.textAlign = 'center';
+  cCtx.textBaseline = 'middle';
+  cCtx.fillText('S', st.x, st.y + 0.5);
+
+  cCtx.fillStyle = '#0f172a';
+  cCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  cCtx.fillText('Start (ドラッグ)', st.x, st.y - 18);
+  cCtx.restore();
+}
+
+// ===== 損失推移ミニグラフ描画 =====
+function renderLossChart() {
+  const W = lossCanvas.width;
+  const H = lossCanvas.height;
+  const pad = { l: 42, r: 14, t: 14, b: 24 };
+  lCtx.clearRect(0, 0, W, H);
+
+  const showB = document.getElementById('showBatch').checked;
+  const showS = document.getElementById('showSGD').checked;
+  const showM = document.getElementById('showMini').checked;
+
+  const hB = state.runners.batch.lossHist;
+  const hS = state.runners.sgd.lossHist;
+  const hM = state.runners.mini.lossHist;
+
+  let maxLen = Math.max(10, hB.length, hS.length, hM.length);
+  let maxY = 1.0;
+  [hB, hS, hM].forEach(arr => {
+    arr.forEach(v => { if (isFinite(v) && v > maxY) maxY = Math.min(35, v); });
+  });
+  maxY *= 1.08;
+
+  // グリッド＆軸
+  lCtx.strokeStyle = '#e2e8f0';
+  lCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (H - pad.t - pad.b) * (i / 4);
+    lCtx.beginPath();
+    lCtx.moveTo(pad.l, y);
+    lCtx.lineTo(W - pad.r, y);
+    lCtx.stroke();
+  }
+  lCtx.strokeStyle = '#94a3b8';
+  lCtx.beginPath();
+  lCtx.moveTo(pad.l, pad.t);
+  lCtx.lineTo(pad.l, H - pad.b);
+  lCtx.lineTo(W - pad.r, H - pad.b);
+  lCtx.stroke();
+
+  lCtx.fillStyle = '#475569';
+  lCtx.font = 'bold 11px sans-serif';
+  lCtx.textAlign = 'right';
+  lCtx.fillText(maxY.toFixed(1), pad.l - 5, pad.t + 8);
+  lCtx.fillText('0.0', pad.l - 5, H - pad.b + 3);
+
+  function plotHist(arr, color, lw) {
+    if (arr.length < 2) return;
+    lCtx.save();
+    lCtx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const x = pad.l + (i / (maxLen - 1)) * (W - pad.l - pad.r);
+      const v = Math.min(maxY, arr[i]);
+      const y = H - pad.b - (v / maxY) * (H - pad.t - pad.b);
+      if (i === 0) lCtx.moveTo(x, y);
+      else lCtx.lineTo(x, y);
+    }
+    lCtx.strokeStyle = color;
+    lCtx.lineWidth = lw;
+    lCtx.stroke();
+    lCtx.restore();
+  }
+
+  if (showS) plotHist(hS, '#ea580c', 1.8);
+  if (showM) plotHist(hM, '#059669', 2.4);
+  if (showB) plotHist(hB, '#2563eb', 2.6);
+}
+
+// ===== データドットマトリクス初期化＆更新 =====
+function initDotMatrices() {
+  ['dotsBatch', 'dotsSGD', 'dotsMini'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (let i = 0; i < N_DATA; i++) {
+      const d = document.createElement('div');
+      d.className = 'data-dot';
+      el.appendChild(d);
+    }
+  });
+}
+
+function updateDotMatrix(elId, runner, activeClass) {
+  const dots = document.getElementById(elId).children;
+  const usedSet = new Set(runner.lastUsed);
+  for (let i = 0; i < N_DATA; i++) {
+    let cls = 'data-dot';
+    if (usedSet.has(i)) cls += ' ' + activeClass;
+    else if (runner.doneInEpoch.has(i)) cls += ' done-epoch';
+    dots[i].className = cls;
+  }
+}
+
+function renderDashboard() {
+  const rb = state.runners.batch;
+  const rs = state.runners.sgd;
+  const rm = state.runners.mini;
+
+  document.getElementById('epBatch').textContent = (rb.samplesSeen / N_DATA).toFixed(1);
+  document.getElementById('itBatch').textContent = rb.iter;
+  document.getElementById('lossBatch').textContent = rb.lossHist[rb.lossHist.length - 1].toFixed(2);
+
+  document.getElementById('epSGD').textContent = (rs.samplesSeen / N_DATA).toFixed(2);
+  document.getElementById('itSGD').textContent = rs.iter;
+  document.getElementById('lossSGD').textContent = rs.lossHist[rs.lossHist.length - 1].toFixed(2);
+
+  document.getElementById('epMini').textContent = (rm.samplesSeen / N_DATA).toFixed(2);
+  document.getElementById('itMini').textContent = rm.iter;
+  document.getElementById('lossMini').textContent = rm.lossHist[rm.lossHist.length - 1].toFixed(2);
+
+  document.getElementById('miniCountLabel').textContent = `${state.batchSize} / ${N_DATA}`;
+  const miniIters = Math.ceil(N_DATA / state.batchSize);
+  document.getElementById('epochRuleBox').textContent =
+    `1エポック（全${N_DATA}データ学習）の更新回数：バッチ = 1回 ｜ ミニバッチ = ${miniIters}回 ｜ SGD = ${N_DATA}回`;
+
+  updateDotMatrix('dotsBatch', rb, 'used-batch');
+  updateDotMatrix('dotsSGD', rs, 'used-sgd');
+  updateDotMatrix('dotsMini', rm, 'used-mini');
+}
+
+function renderAll() {
+  renderContour();
+  renderLossChart();
+  renderDashboard();
+}
+
+// ===== コントロール＆再生 =====
+function togglePlay() {
+  if (state.playing) {
+    stopPlay();
+  } else {
+    state.playing = true;
+    document.getElementById('btnPlay').textContent = '⏸ 一時停止';
+    const pill = document.getElementById('animStatus');
+    pill.textContent = '学習中...';
+    pill.classList.add('running');
+    scheduleNextTick();
+  }
+}
+
+function stopPlay() {
+  state.playing = false;
+  if (state.timerId) {
+    clearTimeout(state.timerId);
+    state.timerId = null;
+  }
+  document.getElementById('btnPlay').textContent = '▶ 学習アニメーション再生';
+  const pill = document.getElementById('animStatus');
+  pill.textContent = '一時停止中';
+  pill.classList.remove('running');
+}
+
+function scheduleNextTick() {
+  if (!state.playing) return;
+  advanceStep();
+  renderAll();
+  const delay = Math.max(30, 520 - state.speed * 48);
+  state.timerId = setTimeout(scheduleNextTick, delay);
+}
+
+function stepOnce() {
+  stopPlay();
+  advanceStep();
+  renderAll();
+}
+
+function stepEpoch() {
+  stopPlay();
+  // 1エポック分（全N_DATAを処理）をそれぞれ進める
+  updateBatchOnce();
+  for (let i = 0; i < N_DATA; i++) updateSGDOnce();
+  const miniSteps = Math.ceil(N_DATA / state.batchSize);
+  for (let i = 0; i < miniSteps; i++) updateMiniOnce();
+  renderAll();
+}
+
+function resetRun() {
+  stopPlay();
+  initRunners();
+  document.getElementById('animStatus').textContent = '待機中';
+  renderAll();
+}
+
+function setSyncMode(mode) {
+  stopPlay();
+  state.syncMode = mode;
+  document.getElementById('btnSyncIter').classList.toggle('active', mode === 'iter');
+  document.getElementById('btnSyncCost').classList.toggle('active', mode === 'cost');
+  document.getElementById('costHint').textContent = (mode === 'iter')
+    ? '現在：1回の更新（イテレーション）ごとに3手法を同時実行'
+    : `現在：同じデータ処理数（${state.batchSize}件分）ごとに進行（計算コスト比較）`;
+  document.getElementById('lossAxisLabel').textContent = (mode === 'iter')
+    ? '横軸：イテレーション数'
+    : '横軸：累計計算コスト（処理データ数）';
+  resetRun();
+}
+
+function syncSliders() {
+  document.getElementById('slLR').value = state.lr;
+  document.getElementById('slBatchSize').value = state.batchSize;
+  document.getElementById('slNoise').value = state.noise;
+  document.getElementById('slSpeed').value = state.speed;
+
+  document.getElementById('valLR').textContent = state.lr.toFixed(2);
+  document.getElementById('valBatchSize').textContent = state.batchSize;
+  document.getElementById('valNoise').textContent = state.noise.toFixed(1);
+  document.getElementById('valSpeed').textContent = state.speed;
+}
+
+function onParamChange() {
+  state.lr = parseFloat(document.getElementById('slLR').value);
+  state.batchSize = parseInt(document.getElementById('slBatchSize').value, 10);
+  syncSliders();
+  renderDashboard();
+}
+
+function onDataParamChange() {
+  stopPlay();
+  state.noise = parseFloat(document.getElementById('slNoise').value);
+  syncSliders();
+  generateDataset(0);
+  buildContourBackground();
+  initRunners();
+  renderAll();
+}
+
+function onSpeedChange() {
+  state.speed = parseInt(document.getElementById('slSpeed').value, 10);
+  syncSliders();
+}
+
+let regenCount = 1;
+function regenerateData() {
+  stopPlay();
+  generateDataset(regenCount++);
+  buildContourBackground();
+  initRunners();
+  renderAll();
+}
+
+function applyPreset(name) {
+  stopPlay();
+  state.preset = name;
+  document.querySelectorAll('.toolbar .btn').forEach(b => b.classList.remove('active-preset'));
+  const btn = document.getElementById('pre-' + name);
+  if (btn) btn.classList.add('active-preset');
+
+  if (name === 'standard') {
+    state.lr = 0.14;
+    state.batchSize = 10;
+    state.noise = 0.8;
+    state.startW = [-3.1, 2.7];
+  } else if (name === 'noisy') {
+    state.lr = 0.14;
+    state.batchSize = 10;
+    state.noise = 2.0;
+    state.startW = [-3.1, 2.7];
+  } else if (name === 'local') {
+    state.lr = 0.22;
+    state.batchSize = 8;
+    state.noise = 1.6;
+    state.startW = [-2.5, 2.1];
+  } else if (name === 'highlr') {
+    state.lr = 0.44;
+    state.batchSize = 10;
+    state.noise = 0.8;
+    state.startW = [-2.8, 2.5];
+  }
+  syncSliders();
+  generateDataset(0);
+  buildContourBackground();
+  initRunners();
+  renderAll();
+}
+
+// ===== Start地点ドラッグ操作 =====
+function getCanvasCoords(e) {
+  const rect = contourCanvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (contourCanvas.width / rect.width),
+    y: (clientY - rect.top) * (contourCanvas.height / rect.height)
+  };
+}
+
+function onPointerDown(e) {
+  const pos = getCanvasCoords(e);
+  const st = worldToCanvas(state.startW[0], state.startW[1]);
+  if (Math.hypot(pos.x - st.x, pos.y - st.y) < 28) {
+    stopPlay();
+    state.draggingStart = true;
+    e.preventDefault();
+  }
+}
+
+function onPointerMove(e) {
+  if (!state.draggingStart) return;
+  e.preventDefault();
+  const pos = getCanvasCoords(e);
+  const w = canvasToWorld(pos.x, pos.y);
+  state.startW = [
+    Math.max(-3.8, Math.min(3.8, w.wx)),
+    Math.max(-3.6, Math.min(3.6, w.wy))
+  ];
+  initRunners();
+  renderAll();
+}
+
+function onPointerUp() {
+  state.draggingStart = false;
+}
+
+contourCanvas.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+contourCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+window.addEventListener('touchmove', onPointerMove, { passive: false });
+window.addEventListener('touchend', onPointerUp);
+
+// 初期化
+initDotMatrices();
+syncSliders();
+generateDataset(0);
+buildContourBackground();
+initRunners();
+renderAll();
+</script>
+</body>
+</html>
