@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KL情報量 & JS情報量 インタラクティブ可視化</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --p-color: #2563eb;       /* 真の分布 P: 青 */
+    --p-fill: rgba(37, 99, 235, 0.16);
+    --q-color: #ea580c;       /* 生成分布 Q: オレンジ */
+    --q-fill: rgba(234, 88, 12, 0.18);
+    --m-color: #059669;       /* 中間分布 M: 緑 */
+    --m-fill: rgba(5, 150, 105, 0.12);
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --purple: #7c3aed;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 18px 24px 32px;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px solid var(--accent);
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+
+  header h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  header h1 span.hl {
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 0.95rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .base-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .base-toggle button {
+    border: none;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .base-toggle button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* プリセット＆アクションバー */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .toolbar-label {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.active-preset {
+    background: #fff7ed;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fff;
+  }
+
+  .btn-swap {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  .btn-swap:hover {
+    background: #dbeafe;
+    border-color: #2563eb;
+    color: #1e40af;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  /* メインレイアウト */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot.p { background: var(--p-color); }
+  .dot.q { background: var(--q-color); }
+  .dot.m {
+    background: transparent;
+    border: 3px dashed var(--m-color);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  .canvas-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .check-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+    user-select: none;
+  }
+
+  .check-label input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* スライダー群 */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .dist-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 5px solid var(--p-color);
+  }
+
+  .dist-box.q-box {
+    border-left-color: var(--q-color);
+  }
+
+  .dist-box h3 {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .slider-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--p-color);
+  }
+
+  .q-box .slider-row input[type="range"] {
+    accent-color: var(--q-color);
+  }
+
+  .val-badge {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 0.85rem;
+  }
+
+  /* アニメーション操作バー */
+  .anim-panel {
+    margin-top: 14px;
+    background: #fff7ed;
+    border: 1.5px solid #fed7aa;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .anim-panel label {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #9a3412;
+  }
+
+  .anim-panel select {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1.5px solid #fdba74;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* 右側：数値・数式パネル */
+  .metrics-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .metric-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .metric-card.flash {
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.35);
+  }
+
+  .metric-card.js-card {
+    border-color: #6ee7b7;
+    background: #f0fdf4;
+  }
+
+  .metric-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .metric-name {
+    font-size: 1.02rem;
+    font-weight: 800;
+  }
+
+  .metric-value {
+    font-size: 1.85rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .metric-value.kl-pq { color: var(--p-color); }
+  .metric-value.kl-qp { color: var(--q-color); }
+  .metric-value.js-val { color: var(--m-color); }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .tag {
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .tag-warn { background: #ffedd5; color: #c2410c; }
+  .tag-ok   { background: #d1fae5; color: #065f46; }
+  .tag-info { background: #dbeafe; color: #1e40af; }
+
+  .bar-track {
+    width: 100%;
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.08s linear;
+  }
+
+  .bar-fill.kl-pq { background: var(--p-color); }
+  .bar-fill.kl-qp { background: var(--q-color); }
+  .bar-fill.js-val { background: var(--m-color); }
+
+  .formula-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    font-family: "Times New Roman", "Cambria Math", serif;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .js-card .formula-box {
+    background: #ffffff;
+    border-color: #a7f3d0;
+  }
+
+  .metric-desc {
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .metric-desc strong {
+    color: var(--accent);
+  }
+
+  /* 非対称性チェックボックス */
+  .symmetry-banner {
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: #fefce8;
+    border: 1.5px solid #fde047;
+    color: #854d0e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .symmetry-banner.sym-equal {
+    background: #f0fdf4;
+    border-color: #86efac;
+    color: #166534;
+  }
+
+  /* 比較まとめテーブル */
+  .summary-section {
+    margin-top: 20px;
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.92rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+  }
+
+  .compare-table th {
+    background: var(--surface);
+    font-weight: 800;
+  }
+
+  .compare-table td strong {
+    color: var(--accent);
+  }
+
+  .status-pill {
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+  }
+
+  .status-pill.running {
+    background: #fed7aa;
+    color: #9a3412;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span class="hl">KL情報量</span> と <span class="hl">JS情報量</span> インタラクティブ可視化</h1>
+    <div class="header-sub">2つの確率分布 P（真の分布）と Q（予測・生成分布）の「ズレ」を動かして体感しよう</div>
+  </div>
+  <div class="base-toggle" title="対数の底を切り替え">
+    <span>対数の底:</span>
+    <button id="btnBaseE" class="active" onclick="setLogBase('e')">自然対数 (ln)</button>
+    <button id="btnBase2" onclick="setLogBase('2')">底 2 (bit)</button>
+  </div>
+</header>
+
+<!-- プリセット＆操作バー -->
+<div class="toolbar">
+  <span class="toolbar-label">プリセット:</span>
+  <button class="btn" id="pre-same" onclick="applyPreset('same')">① 完全一致</button>
+  <button class="btn" id="pre-shift" onclick="applyPreset('shift')">② 位置ズレ（同幅）</button>
+  <button class="btn active-preset" id="pre-width" onclick="applyPreset('width')">③ 幅の違い（非対称）</button>
+  <button class="btn" id="pre-bimodal" onclick="applyPreset('bimodal')">④ 2峰性 P vs 単峰 Q</button>
+  <button class="btn" id="pre-far" onclick="applyPreset('far')">⑤ ほぼ重なりなし</button>
+  <div class="spacer"></div>
+  <button class="btn btn-swap" onclick="swapPQ()" title="PとQを入れ替えて、KLの変化とJSの不変を確認">⇄ P と Q を入れ替える</button>
+</div>
+
+<div class="main-grid">
+  <!-- 左カラム：グラフ＋操作 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">確率分布のグラフ（ドラッグで移動可能）</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot p"></span>真の分布 P(x)</span>
+        <span class="legend-item"><span class="dot q"></span>生成分布 Q(x)</span>
+        <span class="legend-item"><span class="dot m"></span>中間分布 M = (P+Q)/2</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="distCanvas" width="800" height="400"></canvas>
+    </div>
+
+    <div class="canvas-hint">
+      <span>💡 グラフ上の <b>●P</b> または <b>●Q</b> のハンドルを左右にドラッグして分布を動かせます</span>
+      <div class="check-group">
+        <label class="check-label">
+          <input type="checkbox" id="chkShowM" checked onchange="render()"> 中間分布 M を表示
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="chkShowIntegrand" onchange="render()"> KLの局所寄与を表示
+        </label>
+      </div>
+    </div>
+
+    <!-- パラメータスライダー -->
+    <div class="controls-grid">
+      <div class="dist-box p-box">
+        <h3>
+          <span>真の分布 P(x)</span>
+          <label class="check-label" style="font-size:0.82rem;">
+            <input type="checkbox" id="chkBimodalP" onchange="toggleBimodalP()"> 2峰性にする
+          </label>
+        </h3>
+        <div class="slider-row">
+          <span>平均 μ<sub>P</sub></span>
+          <input type="range" id="muP" min="-4" max="4" step="0.05" value="-0.8" oninput="onSliderInput()">
+          <span class="val-badge" id="valMuP">-0.80</span>
+        </div>
+        <div class="slider-row">
+          <span>標準偏差 σ<sub>P</sub></span>
+          <input type="range" id="sigP" min="0.35" max="2.5" step="0.05" value="1.40" oninput="onSliderInput()">
+          <span class="val-badge" id="valSigP">1.40</span>
+        </div>
+      </div>
+
+      <div class="dist-box q-box">
+        <h3>
+          <span>予測・生成分布 Q(x)</span>
+          <span style="font-size:0.78rem; color:var(--q-color);">学習で動く側</span>
+        </h3>
+        <div class="slider-row">
+          <span>平均 μ<sub>Q</sub></span>
+          <input type="range" id="muQ" min="-4" max="4" step="0.05" value="0.9" oninput="onSliderInput()">
+          <span class="val-badge" id="valMuQ">0.90</span>
+        </div>
+        <div class="slider-row">
+          <span>標準偏差 σ<sub>Q</sub></span>
+          <input type="range" id="sigQ" min="0.35" max="2.5" step="0.05" value="0.65" oninput="onSliderInput()">
+          <span class="val-badge" id="valSigQ">0.65</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 学習アニメーションパネル -->
+    <div class="anim-panel">
+      <button class="btn btn-primary" id="btnPlay" onclick="toggleAnimation()">▶ 学習アニメーション再生</button>
+      <button class="btn" onclick="stepOnce()">⏭ 1ステップ更新</button>
+      <label for="optTarget">最小化する指標:</label>
+      <select id="optTarget">
+        <option value="kl_pq">D_KL(P ‖ Q)（Forward KL：全体を覆う）</option>
+        <option value="kl_qp">D_KL(Q ‖ P)（Reverse KL：片方の山に集中）</option>
+        <option value="js">D_JS(P ‖ Q)（JS情報量：バランス型）</option>
+      </select>
+      <span class="status-pill" id="animStatus">待機中</span>
+    </div>
+  </div>
+
+  <!-- 右カラム：数値・数式カード -->
+  <div class="metrics-col">
+    <!-- 対称性チェックバナー -->
+    <div class="symmetry-banner" id="symBanner">
+      <span id="symText">⚠️ KL情報量は非対称：D_KL(P‖Q) ≠ D_KL(Q‖P)</span>
+      <span id="symDiff" style="font-variant-numeric: tabular-nums;">差: 0.000</span>
+    </div>
+
+    <!-- Forward KL -->
+    <div class="metric-card" id="cardKLPQ">
+      <div class="metric-top">
+        <div class="metric-name">KL情報量 D<sub>KL</sub>(P ‖ Q)</div>
+        <div class="metric-value kl-pq" id="valKLPQ">0.000</div>
+      </div>
+      <div class="tag-row">
+        <span class="tag tag-warn">非対称</span>
+        <span class="tag tag-warn">上限なし (0 〜 ∞)</span>
+        <span class="tag tag-info">P を基準に Q を評価</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill kl-pq" id="barKLPQ" style="width:0%"></div>
+      </div>
+      <div class="formula-box">
+        D<sub>KL</sub>(P ‖ Q) = ∫ P(x) log( P(x) / Q(x) ) dx
+      </div>
+      <div class="metric-desc">
+        <strong>P(x) が大きいのに Q(x) がほぼ 0</strong> の場所があると値が急増します。最小化すると Q は P 全体を覆うように広がります。
+      </div>
+    </div>
+
+    <!-- Reverse KL -->
+    <div class="metric-card" id="cardKLQP">
+      <div class="metric-top">
+        <div class="metric-name">逆向きKL D<sub>KL</sub>(Q ‖ P)</div>
+        <div class="metric-value kl-qp" id="valKLQP">0.000</div>
+      </div>
+      <div class="tag-row">
+        <span class="tag tag-warn">非対称</span>
+        <span class="tag tag-warn">上限なし (0 〜 ∞)</span>
+        <span class="tag tag-info">Q を基準に P を評価</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill kl-qp" id="barKLQP" style="width:0%"></div>
+      </div>
+      <div class="formula-box">
+        D<sub>KL</sub>(Q ‖ P) = ∫ Q(x) log( Q(x) / P(x) ) dx
+      </div>
+      <div class="metric-desc">
+        <strong>P と Q の順序を入れ替えた値</strong>です。幅や形が違うと上の値と一致しません（＝数学的な「距離」ではない）。
+      </div>
+    </div>
+
+    <!-- JS Divergence -->
+    <div class="metric-card js-card" id="cardJS">
+      <div class="metric-top">
+        <div class="metric-name">JS情報量 D<sub>JS</sub>(P ‖ Q)</div>
+        <div class="metric-value js-val" id="valJS">0.000</div>
+      </div>
+      <div class="tag-row">
+        <span class="tag tag-ok">対称：D(P‖Q) = D(Q‖P)</span>
+        <span class="tag tag-ok" id="jsBoundTag">上限あり (0 〜 0.693)</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill js-val" id="barJS" style="width:0%"></div>
+      </div>
+      <div class="formula-box">
+        D<sub>JS</sub>(P ‖ Q) = ½ D<sub>KL</sub>(P ‖ M) + ½ D<sub>KL</sub>(Q ‖ M)　<span style="font-size:0.8rem;">(M = (P+Q)/2)</span>
+      </div>
+      <div class="metric-desc">
+        <strong>中間分布 M</strong> を介して2つのKLを平均した指標です。PとQを入れ替えても値が変わらず、重なりがなくても<strong>発散しません</strong>。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 授業用まとめ比較表 -->
+<div class="card summary-section">
+  <div class="card-title">G検定のポイント整理：KL情報量とJS情報量の違い</div>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:18%;">比較項目</th>
+        <th style="width:41%;">カルバック・ライブラー情報量（KLダイバージェンス）</th>
+        <th style="width:41%;">イェンゼン・シャノン情報量（JSダイバージェンス）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>対称性</b></td>
+        <td><strong>非対称</strong>：D<sub>KL</sub>(P ‖ Q) ≠ D<sub>KL</sub>(Q ‖ P)</td>
+        <td><strong>対称</strong>：D<sub>JS</sub>(P ‖ Q) = D<sub>JS</sub>(Q ‖ P)</td>
+      </tr>
+      <tr>
+        <td><b>値の範囲</b></td>
+        <td>0 以上（<strong>上限なし・∞に発散し得る</strong>）</td>
+        <td><strong>0 〜 log 2</strong>（自然対数で約 0.693、底2で 1.0）</td>
+      </tr>
+      <tr>
+        <td><b>一致したとき</b></td>
+        <td>P = Q のとき <strong>0</strong>（最小値）</td>
+        <td>P = Q のとき <strong>0</strong>（最小値）</td>
+      </tr>
+      <tr>
+        <td><b>深層生成モデルでの活用</b></td>
+        <td><strong>VAE</strong>（変分オートエンコーダ）の正則化項など</td>
+        <td>初期の <strong>GAN</strong>（敵対的生成ネットワーク）の理論的解釈など</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ===== 状態管理 =====
+const state = {
+  muP: -0.8,
+  sigP: 1.4,
+  bimodalP: false,
+  muQ: 0.9,
+  sigQ: 0.65,
+  logBase: 'e', // 'e' or '2'
+  animating: false,
+  animFrameId: null,
+  dragging: null // 'P' or 'Q' or null
+};
+
+const X_MIN = -6.5;
+const X_MAX = 6.5;
+const N_GRID = 520;
+const DX = (X_MAX - X_MIN) / N_GRID;
+const EPS = 1e-12;
+
+const canvas = document.getElementById('distCanvas');
+const ctx = canvas.getContext('2d');
+
+// ===== 確率密度関数 =====
+function normalPDF(x, mu, sig) {
+  const z = (x - mu) / sig;
+  return Math.exp(-0.5 * z * z) / (sig * Math.sqrt(2 * Math.PI));
+}
+
+function pdfP(x) {
+  if (!state.bimodalP) {
+    return normalPDF(x, state.muP, state.sigP);
+  }
+  // 2峰性：muPを中心に ±1.8 離れた2つの山の混合
+  const s = Math.max(0.35, state.sigP * 0.55);
+  return 0.5 * normalPDF(x, state.muP - 1.8, s) + 0.5 * normalPDF(x, state.muP + 1.8, s);
+}
+
+function pdfQ(x, muQ = state.muQ, sigQ = state.sigQ) {
+  return normalPDF(x, muQ, sigQ);
+}
+
+// ===== KL / JS の数値積分計算 =====
+function computeMetrics(muQ = state.muQ, sigQ = state.sigQ) {
+  const logFactor = (state.logBase === '2') ? (1 / Math.LN2) : 1.0;
+
+  // グリッド上で正規化して裾の切り捨て誤差を抑える
+  let sumP = 0, sumQ = 0;
+  const arrP = new Float64Array(N_GRID + 1);
+  const arrQ = new Float64Array(N_GRID + 1);
+
+  for (let i = 0; i <= N_GRID; i++) {
+    const x = X_MIN + i * DX;
+    const p = pdfP(x);
+    const q = pdfQ(x, muQ, sigQ);
+    arrP[i] = p;
+    arrQ[i] = q;
+    sumP += p * DX;
+    sumQ += q * DX;
+  }
+
+  let klPQ = 0;
+  let klQP = 0;
+  let js = 0;
+  const integrandPQ = new Float64Array(N_GRID + 1);
+
+  for (let i = 0; i <= N_GRID; i++) {
+    const p = Math.max(arrP[i] / sumP, EPS);
+    const q = Math.max(arrQ[i] / sumQ, EPS);
+    const m = 0.5 * (p + q);
+
+    const w = (i === 0 || i === N_GRID) ? 0.5 : 1.0; // 台形公式
+    const termPQ = p * Math.log(p / q) * logFactor;
+    const termQP = q * Math.log(q / p) * logFactor;
+    const termJS = 0.5 * (p * Math.log(p / m) + q * Math.log(q / m)) * logFactor;
+
+    integrandPQ[i] = termPQ;
+    klPQ += w * termPQ * DX;
+    klQP += w * termQP * DX;
+    js += w * termJS * DX;
+  }
+
+  return {
+    klPQ: Math.max(0, klPQ),
+    klQP: Math.max(0, klQP),
+    js: Math.max(0, js),
+    arrP,
+    arrQ,
+    integrandPQ
+  };
+}
+
+// ===== グラフ描画 =====
+const PAD = { left: 52, right: 24, top: 26, bottom: 42 };
+
+function xToCanvas(x) {
+  const w = canvas.width - PAD.left - PAD.right;
+  return PAD.left + ((x - X_MIN) / (X_MAX - X_MIN)) * w;
+}
+
+function canvasToX(cx) {
+  const w = canvas.width - PAD.left - PAD.right;
+  return X_MIN + ((cx - PAD.left) / w) * (X_MAX - X_MIN);
+}
+
+function yToCanvas(y, yMax) {
+  const h = canvas.height - PAD.top - PAD.bottom;
+  return canvas.height - PAD.bottom - (y / yMax) * h;
+}
+
+function render() {
+  const m = computeMetrics();
+  const showM = document.getElementById('chkShowM').checked;
+  const showIntegrand = document.getElementById('chkShowIntegrand').checked;
+
+  // 縦軸の最大値を安定的に決定
+  let peak = 0.55;
+  for (let i = 0; i <= N_GRID; i++) {
+    if (m.arrP[i] > peak) peak = m.arrP[i];
+    if (m.arrQ[i] > peak) peak = m.arrQ[i];
+  }
+  const yMax = Math.min(1.35, Math.max(0.65, peak * 1.18));
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 背景グリッド
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+  for (let gx = -6; gx <= 6; gx++) {
+    const cx = xToCanvas(gx);
+    ctx.beginPath();
+    ctx.moveTo(cx, PAD.top);
+    ctx.lineTo(cx, canvas.height - PAD.bottom);
+    ctx.stroke();
+  }
+  const yStep = 0.2;
+  for (let gy = 0; gy <= yMax; gy += yStep) {
+    const cy = yToCanvas(gy, yMax);
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, cy);
+    ctx.lineTo(canvas.width - PAD.right, cy);
+    ctx.stroke();
+  }
+
+  // 軸線
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(PAD.left, canvas.height - PAD.bottom);
+  ctx.lineTo(canvas.width - PAD.right, canvas.height - PAD.bottom);
+  ctx.moveTo(PAD.left, PAD.top);
+  ctx.lineTo(PAD.left, canvas.height - PAD.bottom);
+  ctx.stroke();
+
+  // 軸ラベル
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 13px "Hiragino Sans", sans-serif';
+  ctx.textAlign = 'center';
+  for (let gx = -6; gx <= 6; gx += 2) {
+    ctx.fillText(String(gx), xToCanvas(gx), canvas.height - PAD.bottom + 20);
+  }
+  ctx.fillText('x', canvas.width - PAD.right + 10, canvas.height - PAD.bottom + 4);
+
+  ctx.textAlign = 'right';
+  for (let gy = 0; gy <= yMax + 0.01; gy += 0.2) {
+    const cy = yToCanvas(gy, yMax);
+    ctx.fillText(gy.toFixed(1), PAD.left - 8, cy + 4);
+  }
+
+  // オプション：KL(P||Q)の局所寄与（正の領域を紫系で塗りつぶし）
+  if (showIntegrand) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xToCanvas(X_MIN), yToCanvas(0, yMax));
+    for (let i = 0; i <= N_GRID; i++) {
+      const x = X_MIN + i * DX;
+      const val = Math.max(0, Math.min(yMax * 0.95, m.integrandPQ[i] * 0.35));
+      ctx.lineTo(xToCanvas(x), yToCanvas(val, yMax));
+    }
+    ctx.lineTo(xToCanvas(X_MAX), yToCanvas(0, yMax));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(124, 58, 237, 0.20)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(124, 58, 237, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 曲線描画ヘルパー
+  function drawCurve(arr, strokeColor, fillColor, dashed = false, lineWidth = 3) {
+    ctx.save();
+    if (fillColor) {
+      ctx.beginPath();
+      ctx.moveTo(xToCanvas(X_MIN), yToCanvas(0, yMax));
+      for (let i = 0; i <= N_GRID; i++) {
+        ctx.lineTo(xToCanvas(X_MIN + i * DX), yToCanvas(arr[i], yMax));
+      }
+      ctx.lineTo(xToCanvas(X_MAX), yToCanvas(0, yMax));
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    for (let i = 0; i <= N_GRID; i++) {
+      const cx = xToCanvas(X_MIN + i * DX);
+      const cy = yToCanvas(arr[i], yMax);
+      if (i === 0) ctx.moveTo(cx, cy);
+      else ctx.lineTo(cx, cy);
+    }
+    if (dashed) ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // P(x)
+  drawCurve(m.arrP, '#2563eb', 'rgba(37, 99, 235, 0.15)', false, 3.2);
+  // Q(x)
+  drawCurve(m.arrQ, '#ea580c', 'rgba(234, 88, 12, 0.16)', false, 3.2);
+
+  // 中間分布 M(x)
+  if (showM) {
+    const arrM = new Float64Array(N_GRID + 1);
+    for (let i = 0; i <= N_GRID; i++) {
+      arrM[i] = 0.5 * (m.arrP[i] + m.arrQ[i]);
+    }
+    drawCurve(arrM, '#059669', null, true, 2.8);
+  }
+
+  // ドラッグ用ハンドル（PとQ）
+  const pHandleX = xToCanvas(state.muP);
+  const pHandleY = yToCanvas(pdfP(state.muP), yMax);
+  const qHandleX = xToCanvas(state.muQ);
+  const qHandleY = yToCanvas(pdfQ(state.muQ), yMax);
+
+  function drawHandle(cx, cy, color, label) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, cy + 0.5);
+    ctx.restore();
+  }
+
+  drawHandle(pHandleX, Math.max(PAD.top + 14, pHandleY), '#2563eb', 'P');
+  drawHandle(qHandleX, Math.max(PAD.top + 14, qHandleY), '#ea580c', 'Q');
+
+  // 数値UI更新
+  updateMetricsUI(m);
+}
+
+function updateMetricsUI(m) {
+  const maxJS = (state.logBase === '2') ? 1.0 : Math.LN2;
+  const klScaleMax = (state.logBase === '2') ? 6.0 : 4.5;
+
+  const fmt = (v) => (v > 99.9 ? '99.9+' : v.toFixed(3));
+
+  document.getElementById('valKLPQ').textContent = fmt(m.klPQ);
+  document.getElementById('valKLQP').textContent = fmt(m.klQP);
+  document.getElementById('valJS').textContent = m.js.toFixed(3);
+
+  document.getElementById('barKLPQ').style.width = Math.min(100, (m.klPQ / klScaleMax) * 100) + '%';
+  document.getElementById('barKLQP').style.width = Math.min(100, (m.klQP / klScaleMax) * 100) + '%';
+  document.getElementById('barJS').style.width = Math.min(100, (m.js / maxJS) * 100) + '%';
+
+  document.getElementById('jsBoundTag').textContent =
+    (state.logBase === '2') ? '上限あり (0 〜 1.000)' : '上限あり (0 〜 0.693)';
+
+  // 対称性バナー
+  const diff = Math.abs(m.klPQ - m.klQP);
+  const banner = document.getElementById('symBanner');
+  const symText = document.getElementById('symText');
+  const symDiff = document.getElementById('symDiff');
+
+  if (m.klPQ < 0.002 && m.klQP < 0.002) {
+    banner.className = 'symmetry-banner sym-equal';
+    symText.textContent = '✅ 分布がほぼ完全一致！ KL も JS も 0 になります';
+    symDiff.textContent = '差: 0.000';
+  } else if (diff < 0.015) {
+    banner.className = 'symmetry-banner sym-equal';
+    symText.textContent = 'ℹ️ 幅が同じなので偶然ほぼ一致（幅を変えると非対称が出ます）';
+    symDiff.textContent = '差: ' + diff.toFixed(3);
+  } else {
+    banner.className = 'symmetry-banner';
+    symText.textContent = '⚠️ KL情報量は非対称：D_KL(P‖Q) ≠ D_KL(Q‖P)';
+    symDiff.textContent = '差: ' + diff.toFixed(3);
+  }
+}
+
+// ===== UI連動 =====
+function syncSlidersFromState() {
+  document.getElementById('muP').value = state.muP;
+  document.getElementById('sigP').value = state.sigP;
+  document.getElementById('muQ').value = state.muQ;
+  document.getElementById('sigQ').value = state.sigQ;
+  document.getElementById('chkBimodalP').checked = state.bimodalP;
+
+  document.getElementById('valMuP').textContent = state.muP.toFixed(2);
+  document.getElementById('valSigP').textContent = state.sigP.toFixed(2);
+  document.getElementById('valMuQ').textContent = state.muQ.toFixed(2);
+  document.getElementById('valSigQ').textContent = state.sigQ.toFixed(2);
+}
+
+function onSliderInput() {
+  stopAnimation();
+  clearPresetHighlight();
+  state.muP = parseFloat(document.getElementById('muP').value);
+  state.sigP = parseFloat(document.getElementById('sigP').value);
+  state.muQ = parseFloat(document.getElementById('muQ').value);
+  state.sigQ = parseFloat(document.getElementById('sigQ').value);
+  syncSlidersFromState();
+  render();
+}
+
+function toggleBimodalP() {
+  stopAnimation();
+  clearPresetHighlight();
+  state.bimodalP = document.getElementById('chkBimodalP').checked;
+  render();
+}
+
+function setLogBase(base) {
+  state.logBase = base;
+  document.getElementById('btnBaseE').classList.toggle('active', base === 'e');
+  document.getElementById('btnBase2').classList.toggle('active', base === '2');
+  render();
+}
+
+function clearPresetHighlight() {
+  document.querySelectorAll('.toolbar .btn').forEach(b => b.classList.remove('active-preset'));
+}
+
+function applyPreset(name) {
+  stopAnimation();
+  clearPresetHighlight();
+  const btn = document.getElementById('pre-' + name);
+  if (btn) btn.classList.add('active-preset');
+
+  if (name === 'same') {
+    state.muP = 0.0; state.sigP = 1.0; state.bimodalP = false;
+    state.muQ = 0.0; state.sigQ = 1.0;
+  } else if (name === 'shift') {
+    state.muP = -1.2; state.sigP = 1.0; state.bimodalP = false;
+    state.muQ = 1.2; state.sigQ = 1.0;
+  } else if (name === 'width') {
+    state.muP = -0.8; state.sigP = 1.4; state.bimodalP = false;
+    state.muQ = 0.9; state.sigQ = 0.65;
+  } else if (name === 'bimodal') {
+    state.muP = 0.0; state.sigP = 1.1; state.bimodalP = true;
+    state.muQ = 1.4; state.sigQ = 0.85;
+  } else if (name === 'far') {
+    state.muP = -2.8; state.sigP = 0.65; state.bimodalP = false;
+    state.muQ = 2.8; state.sigQ = 0.65;
+  }
+  syncSlidersFromState();
+  render();
+}
+
+function swapPQ() {
+  stopAnimation();
+  clearPresetHighlight();
+  if (state.bimodalP) {
+    // 2峰性時は単峰に戻して対称比較をわかりやすくする
+    state.bimodalP = false;
+  }
+  const tmpMu = state.muP;
+  const tmpSig = state.sigP;
+  state.muP = state.muQ;
+  state.sigP = state.sigQ;
+  state.muQ = tmpMu;
+  state.sigQ = tmpSig;
+  syncSlidersFromState();
+  render();
+
+  // 視覚的フィードバック（KLカードとJSカードを軽く強調）
+  ['cardKLPQ', 'cardKLQP', 'cardJS'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 450);
+  });
+}
+
+// ===== 勾配降下による学習アニメーション =====
+function getObjectiveValue(muQ, sigQ) {
+  const target = document.getElementById('optTarget').value;
+  const res = computeMetrics(muQ, sigQ);
+  if (target === 'kl_pq') return res.klPQ;
+  if (target === 'kl_qp') return res.klQP;
+  return res.js;
+}
+
+function gradientStep() {
+  const h = 0.015;
+  const loss0 = getObjectiveValue(state.muQ, state.sigQ);
+  const dMu = (getObjectiveValue(state.muQ + h, state.sigQ) - getObjectiveValue(state.muQ - h, state.sigQ)) / (2 * h);
+  const dSig = (getObjectiveValue(state.muQ, state.sigQ + h) - getObjectiveValue(state.muQ, state.sigQ - h)) / (2 * h);
+
+  // 勾配クリッピングで安定更新
+  const lrMu = 0.06;
+  const lrSig = 0.04;
+  const stepMu = Math.max(-0.18, Math.min(0.18, -lrMu * dMu));
+  const stepSig = Math.max(-0.12, Math.min(0.12, -lrSig * dSig));
+
+  state.muQ = Math.max(-4.0, Math.min(4.0, state.muQ + stepMu));
+  state.sigQ = Math.max(0.35, Math.min(2.5, state.sigQ + stepSig));
+
+  syncSlidersFromState();
+  render();
+
+  // 収束判定
+  return (Math.abs(stepMu) < 0.0008 && Math.abs(stepSig) < 0.0008) || loss0 < 0.0005;
+}
+
+function stepOnce() {
+  stopAnimation();
+  gradientStep();
+}
+
+function toggleAnimation() {
+  if (state.animating) {
+    stopAnimation();
+  } else {
+    state.animating = true;
+    document.getElementById('btnPlay').textContent = '⏸ 一時停止';
+    const pill = document.getElementById('animStatus');
+    pill.textContent = '学習中...';
+    pill.classList.add('running');
+    loopAnimation();
+  }
+}
+
+function stopAnimation() {
+  state.animating = false;
+  if (state.animFrameId) {
+    cancelAnimationFrame(state.animFrameId);
+    state.animFrameId = null;
+  }
+  document.getElementById('btnPlay').textContent = '▶ 学習アニメーション再生';
+  const pill = document.getElementById('animStatus');
+  pill.textContent = '待機中';
+  pill.classList.remove('running');
+}
+
+function loopAnimation() {
+  if (!state.animating) return;
+  const converged = gradientStep();
+  if (converged) {
+    stopAnimation();
+    document.getElementById('animStatus').textContent = '収束完了';
+    return;
+  }
+  state.animFrameId = requestAnimationFrame(loopAnimation);
+}
+
+// ===== Canvas ドラッグ操作 =====
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    cx: (clientX - rect.left) * (canvas.width / rect.width),
+    cy: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function onPointerDown(e) {
+  const { cx } = getCanvasCoords(e);
+  const px = xToCanvas(state.muP);
+  const qx = xToCanvas(state.muQ);
+  const distP = Math.abs(cx - px);
+  const distQ = Math.abs(cx - qx);
+
+  if (distP < 28 || distQ < 28) {
+    stopAnimation();
+    clearPresetHighlight();
+    state.dragging = (distQ <= distP) ? 'Q' : 'P';
+    e.preventDefault();
+  }
+}
+
+function onPointerMove(e) {
+  if (!state.dragging) return;
+  e.preventDefault();
+  const { cx } = getCanvasCoords(e);
+  const xVal = Math.max(-4.0, Math.min(4.0, canvasToX(cx)));
+  if (state.dragging === 'P') state.muP = xVal;
+  if (state.dragging === 'Q') state.muQ = xVal;
+  syncSlidersFromState();
+  render();
+}
+
+function onPointerUp() {
+  state.dragging = null;
+}
+
+canvas.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+
+canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+window.addEventListener('touchmove', onPointerMove, { passive: false });
+window.addEventListener('touchend', onPointerUp);
+
+// 初期描画
+syncSlidersFromState();
+render();
+</script>
+</body>
+</html>
