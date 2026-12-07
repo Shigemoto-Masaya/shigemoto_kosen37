@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソートアルゴリズム可視化教材（授業準拠・5種対応）</title>
+  <style>
+    /* =========================================
+       デザイン変数（教育向けライトテーマ・高コントラスト）
+       ========================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      /* 状態カラー */
+      --color-default: #64748b;   /* 未ソート */
+      --color-uninserted: #cbd5e1;/* ヒープ未挿入 */
+      --color-compare: #f59e0b;   /* 比較中 */
+      --color-swap: #ef4444;      /* 交換・上書き中 */
+      --color-focus: #8b5cf6;     /* ピボット / 最大値候補 / キー / 親 */
+      --color-sorted: #10b981;    /* ソート確定済み */
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================
+       ヘッダー & アルゴリズム切り替えタブ
+       ========================================= */
+    .header {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+
+    /* =========================================
+       メイングリッド（可視化エリア + 解説パネル）
+       ========================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    /* =========================================
+       データ設定バー
+       ========================================= */
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .setting-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .setting-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .value-pill {
+      display: inline-block;
+      min-width: 38px;
+      text-align: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 2px 8px;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    select {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* =========================================
+       凡例 & 統計カウンター
+       ========================================= */
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .counters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .counter-box {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 5px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .counter-box span {
+      color: var(--text-main);
+      font-size: 1.05rem;
+      margin-left: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================
+       ヒープソート専用：二分木（SVG）表示エリア
+       ========================================= */
+    .heap-tree-section {
+      display: none;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 12px 14px 8px 14px;
+    }
+
+    .heap-tree-section.visible {
+      display: block;
+    }
+
+    .heap-tree-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .heap-phase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #c4b5fd;
+    }
+
+    .heap-phase-badge.phase-extract {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .heap-tree-meta {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .heap-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* =========================================
+       棒グラフ可視化エリア（ポインタバッジ対応）
+       ========================================= */
+    .chart-wrapper {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 16px 12px 10px 12px;
+      height: 310px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-wrapper.compact {
+      height: 225px;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      min-width: 0;
+      padding: 4px 2px 2px 2px;
+      border-radius: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    /* クイックソートなどの現在処理範囲ハイライト */
+    .bar-col.in-range {
+      background-color: rgba(37, 99, 235, 0.08);
+      box-shadow: inset 0 -3px 0 rgba(37, 99, 235, 0.45);
+    }
+
+    .bar-val {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .bar-rect {
+      width: 100%;
+      max-width: 52px;
+      border-radius: 5px 5px 2px 2px;
+      background-color: var(--color-default);
+      transition: height 0.16s ease, background-color 0.12s ease;
+    }
+
+    .bar-idx {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #475569;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    /* ポインタラベル領域 */
+    .bar-pointers {
+      margin-top: 4px;
+      min-height: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .ptr-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.25;
+      color: #ffffff;
+      background: #334155;
+      white-space: nowrap;
+    }
+
+    .ptr-badge.ptr-i      { background: #2563eb; }
+    .ptr-badge.ptr-j      { background: #d97706; }
+    .ptr-badge.ptr-focus  { background: #7c3aed; }
+    .ptr-badge.ptr-swap   { background: #dc2626; }
+
+    /* データ数が多い場合の自動文字サイズ調整 */
+    .chart-wrapper.dense .bar-val { font-size: 0.74rem; }
+    .chart-wrapper.dense .bar-idx { font-size: 0.68rem; }
+    .chart-wrapper.dense .ptr-badge { font-size: 0.64rem; padding: 1px 3px; }
+
+    /* バーの状態クラス */
+    .bar-rect.is-uninserted { background-color: var(--color-uninserted); }
+    .bar-rect.is-compare    { background-color: var(--color-compare); }
+    .bar-rect.is-swap       { background-color: var(--color-swap); }
+    .bar-rect.is-focus      { background-color: var(--color-focus); }
+    .bar-rect.is-sorted     { background-color: var(--color-sorted); }
+
+    /* =========================================
+       解説メッセージ欄
+       ========================================= */
+    .message-box {
+      margin-top: 14px;
+      background: var(--primary-soft);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    /* =========================================
+       再生・ステップ操作パネル
+       ========================================= */
+    .playback-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seek-row input[type="range"] {
+      flex: 1;
+    }
+
+    .step-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-width: 128px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* =========================================
+       アルゴリズム解説パネル（右カラム）
+       ========================================= */
+    .info-panel h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .info-en {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .info-section-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 14px 0 6px 0;
+    }
+
+    .info-list {
+      padding-left: 18px;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .complexity-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.86rem;
+    }
+
+    .complexity-table th,
+    .complexity-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    .complexity-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      width: 42%;
+    }
+
+    .complexity-table td {
+      font-weight: 700;
+    }
+
+    .focus-note {
+      margin-top: 14px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      color: #4c1d95;
+    }
+
+    .focus-note strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* =========================================
+       レスポンシブ対応
+       ========================================= */
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrapper {
+        height: 265px;
+      }
+      .chart-wrapper.compact {
+        height: 205px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      .header, .card {
+        padding: 14px;
+      }
+      .tab-btn {
+        flex: 1 1 calc(50% - 8px);
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 0.84rem;
+      }
+      .message-box {
+        font-size: 0.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー & アルゴリズム切り替え -->
+    <header class="header">
+      <div class="header-title">
+        <h1>ソートアルゴリズム可視化教材</h1>
+        <span class="badge">授業コード準拠</span>
+      </div>
+      <nav class="algo-tabs" aria-label="アルゴリズム選択">
+        <button class="tab-btn active" data-algo="selection">選択ソート</button>
+        <button class="tab-btn" data-algo="insertion">挿入ソート</button>
+        <button class="tab-btn" data-algo="bubble">バブルソート</button>
+        <button class="tab-btn" data-algo="quick">クイックソート</button>
+        <button class="tab-btn" data-algo="heap">ヒープソート</button>
+      </nav>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="main-grid">
+      <!-- 左：可視化 & コントロール -->
+      <section class="card">
+        <!-- データ設定 -->
+        <div class="settings-bar">
+          <div class="setting-group">
+            <label class="setting-label" for="sizeSlider">データ数:</label>
+            <input type="range" id="sizeSlider" min="5" max="25" value="10">
+            <span class="value-pill" id="sizeValue">10</span>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="patternSelect">初期データ:</label>
+            <select id="patternSelect">
+              <option value="sample" selected>授業サンプル [17,39,1,9,5,24,2,11,23,6]</option>
+              <option value="random">ランダム</option>
+              <option value="reversed">逆順（降順）</option>
+              <option value="nearly">ほぼ整列済み</option>
+            </select>
+            <button class="btn" id="generateBtn">🔄 データ再生成</button>
+          </div>
+        </div>
+
+        <!-- 凡例とカウンター -->
+        <div class="status-row">
+          <div class="legend" aria-label="色の凡例">
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-default);"></span>未ソート</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-compare);"></span>比較中</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-swap);"></span>交換・上書き</div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-focus);"></span><span id="focusLegendText">最大値候補</span></div>
+            <div class="legend-item"><span class="legend-dot" style="background: var(--color-sorted);"></span>ソート確定済み</div>
+          </div>
+          <div class="counters">
+            <div class="counter-box">比較回数:<span id="compareCount">0</span></div>
+            <div class="counter-box">交換/移動:<span id="swapCount">0</span></div>
+          </div>
+        </div>
+
+        <!-- ヒープソート専用：連動二分木（SVG） -->
+        <div class="heap-tree-section" id="heapTreeSection" aria-label="最大ヒープの二分木">
+          <div class="heap-tree-header">
+            <span class="heap-phase-badge" id="heapPhaseBadge">フェーズ1：ヒープ構築（1つずつ追加してUp-Heap）</span>
+            <span class="heap-tree-meta" id="heapSizeMeta">現在のヒープ要素数: 0個</span>
+          </div>
+          <svg class="heap-svg" id="heapSvg" viewBox="0 0 760 250" role="img" aria-label="最大ヒープ構造図"></svg>
+        </div>
+
+        <!-- 棒グラフ描画エリア -->
+        <div class="chart-wrapper" id="chartContainer" role="img" aria-label="ソート配列の棒グラフ"></div>
+
+        <!-- 現在のステップ解説メッセージ -->
+        <div class="message-box" id="stepMessage">
+          「再生」または「進む」を押して、ソートの動きを確認しましょう。
+        </div>
+
+        <!-- 再生・ステップ実行パネル -->
+        <div class="playback-panel">
+          <div class="seek-row">
+            <input type="range" id="stepSlider" min="0" max="0" value="0" aria-label="ステップ移動スライダー">
+            <div class="step-label" id="stepCounter">ステップ 0 / 0</div>
+          </div>
+
+          <div class="controls-row">
+            <div class="btn-group">
+              <button class="btn" id="resetBtn" title="最初に戻る">⏮ 最初</button>
+              <button class="btn" id="prevBtn" title="1ステップ戻る">◀ 戻る</button>
+              <button class="btn btn-primary" id="playPauseBtn" title="再生 / 一時停止">▶ 再生</button>
+              <button class="btn" id="nextBtn" title="1ステップ進む">進む ▶</button>
+            </div>
+
+            <div class="speed-group">
+              <label for="speedSlider">速度:</label>
+              <span>遅</span>
+              <input type="range" id="speedSlider" min="1" max="100" value="60">
+              <span>速</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右：アルゴリズム解説パネル -->
+      <aside class="card info-panel" id="infoPanel">
+        <h2 id="infoTitle">選択ソート</h2>
+        <div class="info-en" id="infoEn">Selection Sort</div>
+
+        <div class="info-section-title">アルゴリズムの仕組み（授業仕様）</div>
+        <ul class="info-list" id="infoSteps"></ul>
+
+        <div class="info-section-title">計算量と性質</div>
+        <table class="complexity-table">
+          <tbody>
+            <tr>
+              <th>平均計算量</th>
+              <td id="infoAvg">O(n²)</td>
+            </tr>
+            <tr>
+              <th>最悪計算量</th>
+              <td id="infoWorst">O(n²)</td>
+            </tr>
+            <tr>
+              <th>空間計算量</th>
+              <td id="infoSpace">O(1)</td>
+            </tr>
+            <tr>
+              <th>安定性</th>
+              <td id="infoStable">不安定</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="focus-note">
+          <strong>紫色の注目要素・ポインタについて</strong>
+          <span id="infoFocusDesc"></span>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       定数・アルゴリズム解説データ
+       ========================================================================= */
+    const LESSON_SAMPLE = [17, 39, 1, 9, 5, 24, 2, 11, 23, 6];
+
+    const ALGO_INFO = {
+      selection: {
+        title: "選択ソート（右端から確定）",
+        en: "Selection Sort (Max to Right)",
+        focusLabel: "最大値候補 (max)",
+        focusDesc: "未ソート区間 [0..i] の中で見つかっている最大値候補（max_index）を紫色で表示します。",
+        steps: [
+          "確定先 i を右端 (n-1) から 1 まで1つずつ左へ動かします。",
+          "先頭 [0] を仮の最大値 (max) とし、j = 1 〜 i を走査して最大値の位置を探します。",
+          "見つかった最大値 D[max] と右端 D[i] を交換し、i を昇順のソート確定済みにします。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "不安定"
+      },
+      insertion: {
+        title: "挿入ソート（左側から整列）",
+        en: "Insertion Sort",
+        focusLabel: "挿入対象 (key)",
+        focusDesc: "整列済みの左側区間へ挿入しようとしている要素（key）を紫色で表示します。",
+        steps: [
+          "先頭 [0] をソート済みとし、i = 1 〜 n-1 の要素を挿入対象 (key) として選びます。",
+          "左側のソート済み要素と後ろから比較し、key より大きい要素を右へ1つずらします。",
+          "空いた適切な位置に key を配置し、ソート済み区間を1つ広げて繰り返します。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "安定（ほぼ整列済みデータに非常に高速）"
+      },
+      bubble: {
+        title: "バブルソート（左端から確定）",
+        en: "Bubble Sort (Min to Left)",
+        focusLabel: "確定先 (i)",
+        focusDesc: "末尾から先頭方向（右→左）へ隣り合う要素を比較・交換し、最小値を左端 i へ運びます。",
+        steps: [
+          "確定先 i を左端 0 から n-2 まで1つずつ右へ動かします。",
+          "j を末尾 (n-1) から i+1 まで左方向へ動かし、D[j-1] > D[j] なら交換します。",
+          "1周終わると未ソート区間の最小値が左端 i に到達し、ソート確定済みになります。"
+        ],
+        avg: "O(n²)",
+        worst: "O(n²)",
+        space: "O(1)",
+        stable: "安定"
+      },
+      quick: {
+        title: "クイックソート（左右走査・交換）",
+        en: "Quick Sort (Random Pivot + Two Pointers)",
+        focusLabel: "ピボット (pivot)",
+        focusDesc: "ランダムに選んだピボットを右端 [right] へ退避（紫色）し、左ポインタ i と右ポインタ j を内向きに動かして分割します。",
+        steps: [
+          "処理範囲 [left..right] からランダムにピボット k を選び、右端 [right] と交換して退避します。",
+          "i を左端から「ピボット以上」まで右へ、j を right-1 から「ピボット未満」まで左へ進め、i < j なら D[i] と D[j] を交換します。",
+          "i と j が交差したら D[i] と D[right]（ピボット）を交換して確定させ、左右の部分配列を再帰的にソートします。"
+        ],
+        avg: "O(n log n)",
+        worst: "O(n²)",
+        space: "O(log n)",
+        stable: "不安定（実用上非常に高速）"
+      },
+      heap: {
+        title: "ヒープソート（空から構築）",
+        en: "Heap Sort (Top-Down Build & Extract)",
+        focusLabel: "親ノード / 追加ノード",
+        focusDesc: "フェーズ1では空の二分木に1つずつ要素を追加して上方向へ修復（Up-Heap）し、フェーズ2では最大値を取り出して下方向へ修復（Down-Heap）します。",
+        steps: [
+          "【フェーズ1】空の二分木に配列の要素を1つずつ末尾へ追加し、親より大きければ交換（Up-Heap）して最大ヒープを構築します。",
+          "【フェーズ2】ルート [0] の最大値をヒープ末尾と交換してソート確定済みにします。",
+          "ヒープ領域を1つ縮め、新しいルートから大きい子と交換（Down-Heap）して繰り返します。"
+        ],
+        avg: "O(n log n)",
+        worst: "O(n log n)",
+        space: "O(1)",
+        stable: "不安定（最悪時でも O(n log n) を保証）"
+      }
+    };
+
+    /* =========================================================================
+       アプリケーション状態管理
+       ========================================================================= */
+    const state = {
+      algo: "selection",
+      size: LESSON_SAMPLE.length,
+      pattern: "sample",
+      initialArray: [...LESSON_SAMPLE],
+      steps: [],
+      currentStep: 0,
+      isPlaying: false,
+      timerId: null
+    };
+
+    /* =========================================================================
+       DOM要素の取得
+       ========================================================================= */
+    const el = {
+      tabs: document.querySelectorAll(".tab-btn"),
+      sizeSlider: document.getElementById("sizeSlider"),
+      sizeValue: document.getElementById("sizeValue"),
+      patternSelect: document.getElementById("patternSelect"),
+      generateBtn: document.getElementById("generateBtn"),
+      heapTreeSection: document.getElementById("heapTreeSection"),
+      heapPhaseBadge: document.getElementById("heapPhaseBadge"),
+      heapSizeMeta: document.getElementById("heapSizeMeta"),
+      heapSvg: document.getElementById("heapSvg"),
+      chartContainer: document.getElementById("chartContainer"),
+      stepMessage: document.getElementById("stepMessage"),
+      compareCount: document.getElementById("compareCount"),
+      swapCount: document.getElementById("swapCount"),
+      stepSlider: document.getElementById("stepSlider"),
+      stepCounter: document.getElementById("stepCounter"),
+      resetBtn: document.getElementById("resetBtn"),
+      prevBtn: document.getElementById("prevBtn"),
+      playPauseBtn: document.getElementById("playPauseBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      speedSlider: document.getElementById("speedSlider"),
+      focusLegendText: document.getElementById("focusLegendText"),
+      infoTitle: document.getElementById("infoTitle"),
+      infoEn: document.getElementById("infoEn"),
+      infoSteps: document.getElementById("infoSteps"),
+      infoAvg: document.getElementById("infoAvg"),
+      infoWorst: document.getElementById("infoWorst"),
+      infoSpace: document.getElementById("infoSpace"),
+      infoStable: document.getElementById("infoStable"),
+      infoFocusDesc: document.getElementById("infoFocusDesc")
+    };
+
+    /* =========================================================================
+       初期配列の生成
+       ========================================================================= */
+    function generateArray(size, pattern) {
+      if (pattern === "sample") {
+        return [...LESSON_SAMPLE];
+      }
+      const arr = [];
+      const step = Math.floor(85 / Math.max(size - 1, 1));
+
+      if (pattern === "random") {
+        for (let i = 0; i < size; i++) {
+          arr.push(Math.floor(Math.random() * 88) + 12);
+        }
+      } else if (pattern === "reversed") {
+        for (let i = 0; i < size; i++) {
+          arr.push(95 - i * step);
+        }
+      } else if (pattern === "nearly") {
+        for (let i = 0; i < size; i++) {
+          arr.push(12 + i * step);
+        }
+        const swaps = Math.max(1, Math.floor(size / 4));
+        for (let s = 0; s < swaps; s++) {
+          const idx = Math.floor(Math.random() * (size - 1));
+          [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+        }
+      }
+      return arr;
+    }
+
+    /* =========================================================================
+       スナップショット生成ヘルパー
+       pointers: { [index]: Array<{ text: string, type: 'i'|'j'|'focus'|'swap' }> }
+       ========================================================================= */
+    function createSnapshot(arr, options = {}) {
+      return {
+        array: [...arr],
+        compare: options.compare ? [...options.compare] : [],
+        swap: options.swap ? [...options.swap] : [],
+        focus: options.focus ? [...options.focus] : [],
+        sorted: options.sorted ? [...options.sorted] : [],
+        range: options.range ? [...options.range] : null,         // [left, right]
+        pointers: options.pointers ? options.pointers : {},       // インデックス別バッジ
+        heapSize: options.heapSize ?? arr.length,                 // 現在のヒープ内要素数
+        heapPhase: options.heapPhase ?? null,                     // 'build' | 'extract' | 'done'
+        comparisons: options.comparisons ?? 0,
+        swaps: options.swaps ?? 0,
+        message: options.message ?? ""
+      };
+    }
+
+    function makePtrs(entries) {
+      const map = {};
+      entries.forEach(([idx, text, type]) => {
+        if (idx === null || idx === undefined || idx < 0) return;
+        if (!map[idx]) map[idx] = [];
+        map[idx].push({ text, type });
+      });
+      return map;
+    }
+
+    /* =========================================================================
+       1. 選択ソート（右端から昇順確定・授業コード準拠）
+       ========================================================================= */
+    function buildSelectionSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "選択ソートを開始します。未ソート区間 [0..i] から最大値を探し、右端 i に確定させていきます。"
+      }));
+
+      for (let i = n - 1; i >= 1; i--) {
+        let maxVal = arr[0];
+        let maxIdx = 0;
+
+        steps.push(createSnapshot(arr, {
+          focus: [maxIdx],
+          sorted,
+          range: [0, i],
+          pointers: makePtrs([[maxIdx, "max", "focus"], [i, "i", "i"]]),
+          comparisons,
+          swaps,
+          message: `i=${i} の確定先を決めます。まず左端 D[0]=${maxVal} を仮の最大値 (max_index=0) とします。`
+        }));
+
+        for (let j = 1; j <= i; j++) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [maxIdx],
+            compare: [j],
+            sorted,
+            range: [0, i],
+            pointers: makePtrs([[maxIdx, "max", "focus"], [j, "j", "j"], [i, "i", "i"]]),
+            comparisons,
+            swaps,
+            message: `D[j=${j}]=${arr[j]} と max_value=${maxVal} (位置 ${maxIdx}) を比較します。`
+          }));
+
+          if (arr[j] > maxVal) {
+            maxVal = arr[j];
+            maxIdx = j;
+            steps.push(createSnapshot(arr, {
+              focus: [maxIdx],
+              sorted,
+              range: [0, i],
+              pointers: makePtrs([[maxIdx, "max", "focus"], [j, "j", "j"], [i, "i", "i"]]),
+              comparisons,
+              swaps,
+              message: `D[${j}]=${maxVal} の方が大きいため、max_value=${maxVal}, max_index=${maxIdx} に更新しました。`
+            }));
+          }
+        }
+
+        // D[max_index], D[i] = D[i], D[max_index]
+        const oldMax = arr[maxIdx];
+        const oldRight = arr[i];
+        [arr[maxIdx], arr[i]] = [arr[i], arr[maxIdx]];
+        if (maxIdx !== i) swaps++;
+
+        steps.push(createSnapshot(arr, {
+          swap: [maxIdx, i],
+          sorted,
+          range: [0, i],
+          pointers: makePtrs([[maxIdx, "max", "swap"], [i, "i", "i"]]),
+          comparisons,
+          swaps,
+          message: maxIdx !== i
+            ? `最大値 D[${maxIdx}]=${oldMax} と右端 D[${i}]=${oldRight} を交換しました。`
+            : `最大値 D[${i}]=${oldMax} はすでに右端 i=${i} にあります（そのまま確定）。`
+        }));
+
+        sorted.push(i);
+        steps.push(createSnapshot(arr, {
+          sorted,
+          pointers: makePtrs([[i, "確定", "i"]]),
+          comparisons,
+          swaps,
+          message: `右端 [${i}] (値:${arr[i]}) がソート済みとして確定しました。`
+        }));
+      }
+
+      sorted.push(0);
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `残った [0] (値:${arr[0]}) も確定し、選択ソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       2. 挿入ソート（左側から昇順整列）
+       ========================================================================= */
+    function buildInsertionSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        sorted: [0],
+        message: "挿入ソートを開始します。先頭 [0] をソート済みとして、左側へ順に挿入していきます。"
+      }));
+
+      for (let i = 1; i < n; i++) {
+        const key = arr[i];
+        const sortedRange = Array.from({ length: i }, (_, k) => k);
+
+        steps.push(createSnapshot(arr, {
+          focus: [i],
+          sorted: sortedRange,
+          pointers: makePtrs([[i, "key/i", "focus"]]),
+          comparisons,
+          swaps,
+          message: `D[${i}]=${key} を挿入対象 (key) として選び、左側のソート済み区間へ挿入します。`
+        }));
+
+        let j = i - 1;
+        while (j >= 0) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [j + 1],
+            compare: [j],
+            sorted: sortedRange.filter(idx => idx !== j),
+            pointers: makePtrs([[j, "j", "j"], [j + 1, "key", "focus"]]),
+            comparisons,
+            swaps,
+            message: `key=${key} と左隣の D[${j}]=${arr[j]} を比較します。`
+          }));
+
+          if (arr[j] > key) {
+            arr[j + 1] = arr[j];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              swap: [j, j + 1],
+              sorted: sortedRange.filter(idx => idx !== j && idx !== j + 1),
+              pointers: makePtrs([[j, "j", "j"], [j + 1, "移動先", "swap"]]),
+              comparisons,
+              swaps,
+              message: `D[${j}]=${arr[j]} > key=${key} のため、D[${j}] を右の [${j + 1}] へずらします。`
+            }));
+            j--;
+          } else {
+            steps.push(createSnapshot(arr, {
+              focus: [j + 1],
+              compare: [j],
+              sorted: sortedRange,
+              pointers: makePtrs([[j, "j", "j"], [j + 1, "挿入先", "focus"]]),
+              comparisons,
+              swaps,
+              message: `D[${j}]=${arr[j]} <= key=${key} なので、位置 [${j + 1}] に挿入位置が決まりました。`
+            }));
+            break;
+          }
+        }
+
+        arr[j + 1] = key;
+        const nextSorted = Array.from({ length: i + 1 }, (_, k) => k);
+        steps.push(createSnapshot(arr, {
+          swap: [j + 1],
+          sorted: nextSorted.filter(idx => idx !== j + 1),
+          pointers: makePtrs([[j + 1, "key配置", "swap"]]),
+          comparisons,
+          swaps,
+          message: `位置 [${j + 1}] に key=${key} を配置しました。`
+        }));
+      }
+
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `挿入ソートが完了しました！（比較: ${comparisons}回、移動: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       3. バブルソート（左端から昇順確定・授業コード準拠）
+       ========================================================================= */
+    function buildBubbleSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "バブルソートを開始します。末尾から左端 i に向かって隣同士を比較・交換し、左端から確定させます。"
+      }));
+
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = n - 1; j > i; j--) {
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            compare: [j - 1, j],
+            sorted,
+            range: [i, n - 1],
+            pointers: makePtrs([[i, "i", "i"], [j - 1, "j-1", "j"], [j, "j", "j"]]),
+            comparisons,
+            swaps,
+            message: `D[${j - 1}]=${arr[j - 1]} と D[${j}]=${arr[j]} を比較します。`
+          }));
+
+          if (arr[j - 1] > arr[j]) {
+            const leftVal = arr[j - 1];
+            const rightVal = arr[j];
+            [arr[j - 1], arr[j]] = [arr[j], arr[j - 1]];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              swap: [j - 1, j],
+              sorted,
+              range: [i, n - 1],
+              pointers: makePtrs([[i, "i", "i"], [j - 1, "j-1", "swap"], [j, "j", "swap"]]),
+              comparisons,
+              swaps,
+              message: `${leftVal} > ${rightVal} のため、D[${j - 1}] と D[${j}] を交換しました。`
+            }));
+          }
+        }
+
+        sorted.push(i);
+        steps.push(createSnapshot(arr, {
+          sorted,
+          pointers: makePtrs([[i, "確定", "i"]]),
+          comparisons,
+          swaps,
+          message: `左端 [${i}] (値:${arr[i]}) がソート済みとして確定しました。`
+        }));
+      }
+
+      sorted.push(n - 1);
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `残った右端 [${n - 1}] (値:${arr[n - 1]}) も確定し、バブルソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       4. クイックソート（ランダムピボット右端退避＋左右走査・授業コード準拠）
+       ========================================================================= */
+    function buildQuickSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sortedSet = new Set();
+      let comparisons = 0;
+      let swaps = 0;
+
+      steps.push(createSnapshot(arr, {
+        message: "クイックソートを開始します。ピボットを右端に退避し、左右のポインタ i・j を動かして分割します。"
+      }));
+
+      function partition(left, right) {
+        // k = randint(left, right)
+        const k = left + Math.floor(Math.random() * (right - left + 1));
+        const pivotVal = arr[k];
+
+        steps.push(createSnapshot(arr, {
+          focus: [k],
+          sorted: [...sortedSet],
+          range: [left, right],
+          pointers: makePtrs([[k, "pivot候補", "focus"]]),
+          comparisons,
+          swaps,
+          message: `範囲 [${left}..${right}] でランダムに D[${k}]=${pivotVal} をピボットに選びました。`
+        }));
+
+        // D[k], D[right] = D[right], D[k]
+        if (k !== right) {
+          [arr[k], arr[right]] = [arr[right], arr[k]];
+          swaps++;
+          steps.push(createSnapshot(arr, {
+            swap: [k, right],
+            sorted: [...sortedSet],
+            range: [left, right],
+            pointers: makePtrs([[right, "pivot", "focus"]]),
+            comparisons,
+            swaps,
+            message: `ピボット (値:${pivotVal}) を右端 [${right}] と交換して退避しました。`
+          }));
+        } else {
+          steps.push(createSnapshot(arr, {
+            focus: [right],
+            sorted: [...sortedSet],
+            range: [left, right],
+            pointers: makePtrs([[right, "pivot", "focus"]]),
+            comparisons,
+            swaps,
+            message: `ピボット D[${right}]=${pivotVal} はすでに右端にあります。`
+          }));
+        }
+
+        let i = left;
+        let j = right - 1;
+
+        steps.push(createSnapshot(arr, {
+          focus: [right],
+          sorted: [...sortedSet],
+          range: [left, right],
+          pointers: makePtrs([[i, "i", "i"], [j, "j", "j"], [right, "pivot", "focus"]]),
+          comparisons,
+          swaps,
+          message: `左ポインタ i=${i}、右ポインタ j=${j} から走査を開始します（pivot=${pivotVal}）。`
+        }));
+
+        while (i <= j) {
+          // while D[i] < D[right]: i += 1
+          while (true) {
+            comparisons++;
+            const isLess = arr[i] < arr[right];
+            steps.push(createSnapshot(arr, {
+              focus: [right],
+              compare: [i],
+              sorted: [...sortedSet],
+              range: [left, right],
+              pointers: makePtrs([[i, "i", "i"], [j, "j", "j"], [right, "pivot", "focus"]]),
+              comparisons,
+              swaps,
+              message: isLess
+                ? `D[i=${i}]=${arr[i]} < pivot(${pivotVal}) なので、i を右へ進めます。`
+                : `D[i=${i}]=${arr[i]} >= pivot(${pivotVal}) なので、i は位置 ${i} で停止します。`
+            }));
+            if (isLess) {
+              i++;
+            } else {
+              break;
+            }
+          }
+
+          // while j >= i and D[j] >= D[right]: j -= 1
+          while (j >= i) {
+            comparisons++;
+            const isGe = arr[j] >= arr[right];
+            steps.push(createSnapshot(arr, {
+              focus: [right],
+              compare: [j],
+              sorted: [...sortedSet],
+              range: [left, right],
+              pointers: makePtrs([[i, "i", "i"], [j, "j", "j"], [right, "pivot", "focus"]]),
+              comparisons,
+              swaps,
+              message: isGe
+                ? `D[j=${j}]=${arr[j]} >= pivot(${pivotVal}) なので、j を左へ進めます。`
+                : `D[j=${j}]=${arr[j]} < pivot(${pivotVal}) なので、j は位置 ${j} で停止します。`
+            }));
+            if (isGe) {
+              j--;
+            } else {
+              break;
+            }
+          }
+
+          // if i < j: swap(D[i], D[j])
+          if (i < j) {
+            const valI = arr[i];
+            const valJ = arr[j];
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              focus: [right],
+              swap: [i, j],
+              sorted: [...sortedSet],
+              range: [left, right],
+              pointers: makePtrs([[i, "i", "swap"], [j, "j", "swap"], [right, "pivot", "focus"]]),
+              comparisons,
+              swaps,
+              message: `i=${i} < j=${j} なので、D[${i}]=${valI} と D[${j}]=${valJ} を交換（大きい値と小さい値を逆転）しました。`
+            }));
+          }
+        }
+
+        // D[i], D[right] = D[right], D[i]
+        const valAtI = arr[i];
+        if (i !== right) {
+          [arr[i], arr[right]] = [arr[right], arr[i]];
+          swaps++;
+        }
+        sortedSet.add(i);
+        steps.push(createSnapshot(arr, {
+          swap: i !== right ? [i, right] : [],
+          focus: i === right ? [i] : [],
+          sorted: [...sortedSet],
+          range: [left, right],
+          pointers: makePtrs([[i, "pivot確定", "focus"]]),
+          comparisons,
+          swaps,
+          message: i !== right
+            ? `i と j が交差したため、D[${i}]=${valAtI} と右端ピボット D[${right}]=${pivotVal} を交換し、位置 [${i}] に確定しました。`
+            : `i=${i} が右端に到達したため、ピボット D[${i}]=${pivotVal} をそのまま位置 [${i}] に確定しました。`
+        }));
+
+        return i;
+      }
+
+      function quickSort(left, right) {
+        if (left > right) return;
+        if (left === right) {
+          sortedSet.add(left);
+          steps.push(createSnapshot(arr, {
+            sorted: [...sortedSet],
+            range: [left, right],
+            pointers: makePtrs([[left, "確定", "i"]]),
+            comparisons,
+            swaps,
+            message: `要素が1つだけの範囲 [${left}] (値:${arr[left]}) が確定しました。`
+          }));
+          return;
+        }
+        const p = partition(left, right);
+        quickSort(left, p - 1);
+        quickSort(p + 1, right);
+      }
+
+      quickSort(0, n - 1);
+
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        comparisons,
+        swaps,
+        message: `クイックソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       5. ヒープソート（空の状態から1つずつ追加してUp-Heap → 最大値抽出 & Down-Heap）
+       ========================================================================= */
+    function buildHeapSortSteps(sourceArr) {
+      const arr = [...sourceArr];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      // 初期状態：二分木は何もない空の状態 (heapSize = 0)
+      steps.push(createSnapshot(arr, {
+        heapSize: 0,
+        heapPhase: "build",
+        message: "ヒープソートを開始します。まず何もない空の二分木に、配列の要素を1つずつ追加して最大ヒープを作ります。"
+      }));
+
+      // フェーズ1：空の状態から1つずつ追加（トップダウン挿入 / Up-Heap）
+      for (let idx = 0; idx < n; idx++) {
+        const currentHeapSize = idx + 1;
+        let cur = idx;
+
+        steps.push(createSnapshot(arr, {
+          focus: [cur],
+          heapSize: currentHeapSize,
+          heapPhase: "build",
+          pointers: makePtrs([[cur, "追加", "focus"]]),
+          comparisons,
+          swaps,
+          message: `【ヒープ構築】配列の [${cur}] (値:${arr[cur]}) を二分木の新しい末尾ノードとして追加しました。`
+        }));
+
+        // Up-Heap（親と比較して大きければ上へ交換）
+        while (cur > 0) {
+          const parent = Math.floor((cur - 1) / 2);
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [parent],
+            compare: [cur],
+            heapSize: currentHeapSize,
+            heapPhase: "build",
+            pointers: makePtrs([[parent, "親", "focus"], [cur, "子", "j"]]),
+            comparisons,
+            swaps,
+            message: `【Up-Heap】子 [${cur}] (値:${arr[cur]}) と親 [${parent}] (値:${arr[parent]}) を比較します。`
+          }));
+
+          if (arr[cur] > arr[parent]) {
+            const childVal = arr[cur];
+            const parentVal = arr[parent];
+            [arr[cur], arr[parent]] = [arr[parent], arr[cur]];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              swap: [parent, cur],
+              heapSize: currentHeapSize,
+              heapPhase: "build",
+              pointers: makePtrs([[parent, "親", "swap"], [cur, "子", "swap"]]),
+              comparisons,
+              swaps,
+              message: `【Up-Heap】子 (${childVal}) > 親 (${parentVal}) なので、親子を交換して上へ移動します。`
+            }));
+            cur = parent;
+          } else {
+            steps.push(createSnapshot(arr, {
+              focus: [parent],
+              heapSize: currentHeapSize,
+              heapPhase: "build",
+              pointers: makePtrs([[parent, "親", "focus"], [cur, "子", "j"]]),
+              comparisons,
+              swaps,
+              message: `【Up-Heap】親 (${arr[parent]}) >= 子 (${arr[cur]}) なのでヒープ条件を満たしました。`
+            }));
+            break;
+          }
+        }
+      }
+
+      steps.push(createSnapshot(arr, {
+        focus: [0],
+        heapSize: n,
+        heapPhase: "extract",
+        pointers: makePtrs([[0, "最大値", "focus"]]),
+        comparisons,
+        swaps,
+        message: `最大ヒープが完成しました！これからフェーズ2（ルート [0]=${arr[0]} の最大値を順に取り出して整列）へ移ります。`
+      }));
+
+      // フェーズ2：最大値の取り出しと Down-Heap
+      for (let end = n - 1; end > 0; end--) {
+        const maxVal = arr[0];
+        const tailVal = arr[end];
+        [arr[0], arr[end]] = [arr[end], arr[0]];
+        swaps++;
+        sorted.push(end);
+
+        steps.push(createSnapshot(arr, {
+          swap: [0, end],
+          sorted,
+          heapSize: end,
+          heapPhase: "extract",
+          pointers: makePtrs([[0, "ルート", "swap"], [end, "確定", "i"]]),
+          comparisons,
+          swaps,
+          message: `【整列】最大値(ルート) [0]=${maxVal} を末尾 [${end}]=${tailVal} と交換し、[${end}] をソート確定済みにしました。`
+        }));
+
+        // Down-Heap
+        let cur = 0;
+        while (true) {
+          const left = 2 * cur + 1;
+          const right = 2 * cur + 2;
+          let largest = cur;
+
+          if (left >= end) break;
+
+          comparisons++;
+          steps.push(createSnapshot(arr, {
+            focus: [cur],
+            compare: [left],
+            sorted,
+            heapSize: end,
+            heapPhase: "extract",
+            pointers: makePtrs([[cur, "親", "focus"], [left, "左子", "j"]]),
+            comparisons,
+            swaps,
+            message: `【Down-Heap】親 [${cur}]=${arr[cur]} と左の子 [${left}]=${arr[left]} を比較します。`
+          }));
+          if (arr[left] > arr[largest]) largest = left;
+
+          if (right < end) {
+            comparisons++;
+            steps.push(createSnapshot(arr, {
+              focus: [cur],
+              compare: [right],
+              sorted,
+              heapSize: end,
+              heapPhase: "extract",
+              pointers: makePtrs([[cur, "親", "focus"], [right, "右子", "j"]]),
+              comparisons,
+              swaps,
+              message: `【Down-Heap】最大候補 [${largest}]=${arr[largest]} と右の子 [${right}]=${arr[right]} を比較します。`
+            }));
+            if (arr[right] > arr[largest]) largest = right;
+          }
+
+          if (largest !== cur) {
+            const pVal = arr[cur];
+            const cVal = arr[largest];
+            [arr[cur], arr[largest]] = [arr[largest], arr[cur]];
+            swaps++;
+            steps.push(createSnapshot(arr, {
+              swap: [cur, largest],
+              sorted,
+              heapSize: end,
+              heapPhase: "extract",
+              pointers: makePtrs([[cur, "親", "swap"], [largest, "子", "swap"]]),
+              comparisons,
+              swaps,
+              message: `【Down-Heap】親 (${pVal}) より大きい子 (${cVal}) と交換して下へ沈めます。`
+            }));
+            cur = largest;
+          } else {
+            steps.push(createSnapshot(arr, {
+              focus: [cur],
+              sorted,
+              heapSize: end,
+              heapPhase: "extract",
+              pointers: makePtrs([[cur, "親", "focus"]]),
+              comparisons,
+              swaps,
+              message: `【Down-Heap】親 [${cur}]=${arr[cur]} が子以上なのでヒープ条件を回復しました。`
+            }));
+            break;
+          }
+        }
+      }
+
+      sorted.push(0);
+      steps.push(createSnapshot(arr, {
+        sorted: Array.from({ length: n }, (_, k) => k),
+        heapSize: 0,
+        heapPhase: "done",
+        comparisons,
+        swaps,
+        message: `ヒープソートが完了しました！（比較: ${comparisons}回、交換: ${swaps}回）`
+      }));
+
+      return steps;
+    }
+
+    /* =========================================================================
+       ヒープソート用：二分木（SVG）描画関数
+       ========================================================================= */
+    function renderHeapTree(snap) {
+      const arr = snap.array;
+      const n = arr.length;
+      const heapSize = snap.heapSize;
+      const phase = snap.heapPhase;
+
+      // フェーズバッジとメタ情報の更新
+      if (phase === "build") {
+        el.heapPhaseBadge.textContent = "フェーズ1：ヒープ構築（1つずつ追加してUp-Heap）";
+        el.heapPhaseBadge.classList.remove("phase-extract");
+        el.heapSizeMeta.textContent = `ヒープに挿入済み: ${heapSize} / ${n} 個`;
+      } else if (phase === "extract") {
+        el.heapPhaseBadge.textContent = "フェーズ2：整列（最大値を取り出してDown-Heap）";
+        el.heapPhaseBadge.classList.add("phase-extract");
+        el.heapSizeMeta.textContent = `現在のヒープ領域: [0] 〜 [${heapSize - 1}]（${heapSize}個）`;
+      } else {
+        el.heapPhaseBadge.textContent = "完了：すべての要素が昇順に整列されました";
+        el.heapPhaseBadge.classList.add("phase-extract");
+        el.heapSizeMeta.textContent = "ソート確定済み: 全要素";
+      }
+
+      const depth = Math.floor(Math.log2(Math.max(n, 1))) + 1;
+      const width = 760;
+      const topPad = 28;
+      const levelGap = depth <= 4 ? 60 : 50;
+      const height = topPad * 2 + (depth - 1) * levelGap + 14;
+      const radius = n <= 15 ? 20 : 15;
+      const fontSize = n <= 15 ? 14 : 11;
+      const idxFontSize = n <= 15 ? 10 : 9;
+
+      el.heapSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      // フェーズ1でまだ1つも挿入されていない場合（空の木）
+      if (phase === "build" && heapSize === 0) {
+        el.heapSvg.innerHTML = `
+          <text x="${width / 2}" y="${height / 2}" text-anchor="middle" dominant-baseline="central" fill="#64748b" font-size="16" font-weight="700">
+            （空の二分木）ここに配列の要素が1つずつ追加されて最大ヒープになります
+          </text>
+        `;
+        return;
+      }
+
+      // 全 n 個分の座標を固定計算（ノードが増えるたびに既存ノードがガタつかないようにする）
+      const coords = [];
+      for (let i = 0; i < n; i++) {
+        const d = Math.floor(Math.log2(i + 1));
+        const levelStart = Math.pow(2, d) - 1;
+        const posInLevel = i - levelStart;
+        const levelCount = Math.pow(2, d);
+        const x = (width / levelCount) * (posInLevel + 0.5);
+        const y = topPad + d * levelGap;
+        coords.push({ x, y });
+      }
+
+      const compareSet = new Set(snap.compare);
+      const swapSet = new Set(snap.swap);
+      const focusSet = new Set(snap.focus);
+      const sortedSet = new Set(snap.sorted);
+
+      // フェーズ1では heapSize 個だけ描画、フェーズ2/完了では全 n 個（確定済みは点線・薄緑）を描画
+      const drawCount = phase === "build" ? heapSize : n;
+
+      let svgHtml = "";
+
+      // 1. エッジ描画
+      for (let i = 1; i < drawCount; i++) {
+        const parent = Math.floor((i - 1) / 2);
+        const p = coords[parent];
+        const c = coords[i];
+        const isDetached = i >= heapSize;
+
+        let stroke = "#94a3b8";
+        let strokeWidth = 2;
+        let dash = "";
+
+        if (isDetached) {
+          stroke = "#cbd5e1";
+          strokeWidth = 1.5;
+          dash = 'stroke-dasharray="5 4"';
+        } else if (swapSet.has(i) && swapSet.has(parent)) {
+          stroke = "#ef4444";
+          strokeWidth = 3.5;
+        } else if ((focusSet.has(parent) && compareSet.has(i)) || (compareSet.has(parent) && compareSet.has(i))) {
+          stroke = "#f59e0b";
+          strokeWidth = 3;
+        }
+
+        svgHtml += `<line x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}" stroke="${stroke}" stroke-width="${strokeWidth}" ${dash} />`;
+      }
+
+      // 2. ノード描画
+      for (let i = 0; i < drawCount; i++) {
+        const { x, y } = coords[i];
+        const isDetached = i >= heapSize;
+
+        let fill = "#ffffff";
+        let stroke = "#64748b";
+        let textColor = "#0f172a";
+        let opacity = 1;
+
+        if (swapSet.has(i)) {
+          fill = "#ef4444";
+          stroke = "#b91c1c";
+          textColor = "#ffffff";
+        } else if (compareSet.has(i)) {
+          fill = "#f59e0b";
+          stroke = "#b45309";
+          textColor = "#ffffff";
+        } else if (focusSet.has(i)) {
+          fill = "#8b5cf6";
+          stroke = "#6d28d9";
+          textColor = "#ffffff";
+        } else if (sortedSet.has(i) || isDetached) {
+          fill = "#d1fae5";
+          stroke = "#10b981";
+          textColor = "#065f46";
+          opacity = 0.72;
+        }
+
+        svgHtml += `
+          <g opacity="${opacity}">
+            <circle cx="${x}" cy="${y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+            <text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-size="${fontSize}" font-weight="800">${arr[i]}</text>
+            <text x="${x}" y="${y + radius + idxFontSize + 2}" text-anchor="middle" fill="#64748b" font-size="${idxFontSize}" font-weight="700">[${i}]</text>
+          </g>
+        `;
+      }
+
+      el.heapSvg.innerHTML = svgHtml;
+    }
+
+    /* =========================================================================
+       ステップ構築・UI描画
+       ========================================================================= */
+    function rebuildSteps() {
+      stopPlayback();
+      switch (state.algo) {
+        case "selection":
+          state.steps = buildSelectionSortSteps(state.initialArray);
+          break;
+        case "insertion":
+          state.steps = buildInsertionSortSteps(state.initialArray);
+          break;
+        case "bubble":
+          state.steps = buildBubbleSortSteps(state.initialArray);
+          break;
+        case "quick":
+          state.steps = buildQuickSortSteps(state.initialArray);
+          break;
+        case "heap":
+          state.steps = buildHeapSortSteps(state.initialArray);
+          break;
+      }
+      state.currentStep = 0;
+      el.stepSlider.max = Math.max(0, state.steps.length - 1);
+
+      const isHeap = state.algo === "heap";
+      el.heapTreeSection.classList.toggle("visible", isHeap);
+      el.chartContainer.classList.toggle("compact", isHeap);
+
+      renderCurrentStep();
+    }
+
+    function renderInfoPanel() {
+      const info = ALGO_INFO[state.algo];
+      el.infoTitle.textContent = info.title;
+      el.infoEn.textContent = info.en;
+      el.focusLegendText.textContent = info.focusLabel;
+      el.infoFocusDesc.textContent = info.focusDesc;
+      el.infoAvg.textContent = info.avg;
+      el.infoWorst.textContent = info.worst;
+      el.infoSpace.textContent = info.space;
+      el.infoStable.textContent = info.stable;
+
+      el.infoSteps.innerHTML = "";
+      info.steps.forEach(text => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        el.infoSteps.appendChild(li);
+      });
+    }
+
+    function renderCurrentStep() {
+      const snap = state.steps[state.currentStep];
+      if (!snap) return;
+
+      const n = snap.array.length;
+      const maxVal = Math.max(...snap.array, 40);
+
+      if (state.algo === "heap") {
+        renderHeapTree(snap);
+      }
+
+      el.chartContainer.classList.toggle("dense", n >= 16);
+
+      if (el.chartContainer.children.length !== n) {
+        el.chartContainer.innerHTML = "";
+        for (let i = 0; i < n; i++) {
+          const col = document.createElement("div");
+          col.className = "bar-col";
+
+          const valEl = document.createElement("div");
+          valEl.className = "bar-val";
+
+          const rectEl = document.createElement("div");
+          rectEl.className = "bar-rect";
+
+          const idxEl = document.createElement("div");
+          idxEl.className = "bar-idx";
+          idxEl.textContent = i;
+
+          const ptrEl = document.createElement("div");
+          ptrEl.className = "bar-pointers";
+
+          col.appendChild(valEl);
+          col.appendChild(rectEl);
+          col.appendChild(idxEl);
+          col.appendChild(ptrEl);
+          el.chartContainer.appendChild(col);
+        }
+      }
+
+      const compareSet = new Set(snap.compare);
+      const swapSet = new Set(snap.swap);
+      const focusSet = new Set(snap.focus);
+      const sortedSet = new Set(snap.sorted);
+
+      for (let i = 0; i < n; i++) {
+        const col = el.chartContainer.children[i];
+        const valEl = col.children[0];
+        const rectEl = col.children[1];
+        const ptrEl = col.children[3];
+
+        // 処理範囲ハイライト
+        const inRange = snap.range && i >= snap.range[0] && i <= snap.range[1];
+        col.classList.toggle("in-range", Boolean(inRange));
+
+        const val = snap.array[i];
+        valEl.textContent = val;
+        const heightPct = Math.max(8, (val / maxVal) * 70);
+        rectEl.style.height = `${heightPct}%`;
+
+        rectEl.className = "bar-rect";
+        if (swapSet.has(i)) {
+          rectEl.classList.add("is-swap");
+        } else if (compareSet.has(i)) {
+          rectEl.classList.add("is-compare");
+        } else if (focusSet.has(i)) {
+          rectEl.classList.add("is-focus");
+        } else if (sortedSet.has(i)) {
+          rectEl.classList.add("is-sorted");
+        } else if (state.algo === "heap" && snap.heapPhase === "build" && i >= snap.heapSize) {
+          rectEl.classList.add("is-uninserted");
+        }
+
+        // ポインタバッジ描画
+        const ptrs = snap.pointers[i];
+        if (ptrs && ptrs.length > 0) {
+          ptrEl.innerHTML = ptrs
+            .map(p => `<span class="ptr-badge ptr-${p.type}">${p.text}</span>`)
+            .join("");
+        } else {
+          ptrEl.innerHTML = "";
+        }
+      }
+
+      el.stepMessage.textContent = snap.message;
+      el.compareCount.textContent = snap.comparisons;
+      el.swapCount.textContent = snap.swaps;
+      el.stepSlider.value = state.currentStep;
+      el.stepCounter.textContent = `ステップ ${state.currentStep} / ${state.steps.length - 1}`;
+
+      const atStart = state.currentStep === 0;
+      const atEnd = state.currentStep >= state.steps.length - 1;
+      el.resetBtn.disabled = atStart;
+      el.prevBtn.disabled = atStart;
+      el.nextBtn.disabled = atEnd;
+    }
+
+    /* =========================================================================
+       再生制御ロジック
+       ========================================================================= */
+    function getDelayMs() {
+      const val = Number(el.speedSlider.value);
+      return Math.round(1030 - val * 10);
+    }
+
+    function startPlayback() {
+      if (state.currentStep >= state.steps.length - 1) {
+        state.currentStep = 0;
+        renderCurrentStep();
+      }
+      state.isPlaying = true;
+      el.playPauseBtn.textContent = "⏸ 一時停止";
+      scheduleNextTick();
+    }
+
+    function scheduleNextTick() {
+      if (!state.isPlaying) return;
+      state.timerId = setTimeout(() => {
+        if (state.currentStep < state.steps.length - 1) {
+          state.currentStep++;
+          renderCurrentStep();
+          scheduleNextTick();
+        } else {
+          stopPlayback();
+        }
+      }, getDelayMs());
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      if (state.timerId !== null) {
+        clearTimeout(state.timerId);
+        state.timerId = null;
+      }
+      el.playPauseBtn.textContent = "▶ 再生";
+    }
+
+    /* =========================================================================
+       イベントリスナー登録
+       ========================================================================= */
+    el.tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.tabs.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.algo = btn.dataset.algo;
+        renderInfoPanel();
+        rebuildSteps();
+      });
+    });
+
+    el.sizeSlider.addEventListener("input", () => {
+      state.size = Number(el.sizeSlider.value);
+      el.sizeValue.textContent = state.size;
+      // データ数スライダー変更時はランダム生成に自動切替
+      if (state.pattern === "sample") {
+        state.pattern = "random";
+        el.patternSelect.value = "random";
+      }
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.patternSelect.addEventListener("change", () => {
+      state.pattern = el.patternSelect.value;
+      if (state.pattern === "sample") {
+        state.size = LESSON_SAMPLE.length;
+        el.sizeSlider.value = state.size;
+        el.sizeValue.textContent = state.size;
+      }
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.generateBtn.addEventListener("click", () => {
+      state.initialArray = generateArray(state.size, state.pattern);
+      rebuildSteps();
+    });
+
+    el.playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    el.nextBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (state.currentStep < state.steps.length - 1) {
+        state.currentStep++;
+        renderCurrentStep();
+      }
+    });
+
+    el.prevBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        renderCurrentStep();
+      }
+    });
+
+    el.resetBtn.addEventListener("click", () => {
+      stopPlayback();
+      state.currentStep = 0;
+      renderCurrentStep();
+    });
+
+    el.stepSlider.addEventListener("input", () => {
+      stopPlayback();
+      state.currentStep = Number(el.stepSlider.value);
+      renderCurrentStep();
+    });
+
+    /* =========================================================================
+       初期化
+       ========================================================================= */
+    function init() {
+      state.initialArray = [...LESSON_SAMPLE];
+      el.sizeSlider.value = LESSON_SAMPLE.length;
+      el.sizeValue.textContent = LESSON_SAMPLE.length;
+      el.patternSelect.value = "sample";
+      renderInfoPanel();
+      rebuildSteps();
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
