@@ -228,105 +228,6 @@
     margin: 0 1px;
   }
 
-  .news-col {
-    flex-grow: 1;
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  .news-header {
-    text-align: center;
-    font-weight: bold;
-    font-size: 15px;
-    margin-bottom: 15px;
-  }
-
-  .news-item {
-    margin-bottom: 15px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #cccccc;
-  }
-
-  .badge-new {
-    color: #ff0000;
-    font-weight: bold;
-    margin-left: 4px;
-  }
-
-  /* トップページ下部の注意書き */
-  .top-footer-note {
-    max-width: 850px;
-    margin: 30px auto 0;
-    padding-top: 12px;
-    border-top: 1px dashed #999999;
-    font-size: 12px;
-    color: #444444;
-    line-height: 1.6;
-  }
-
-  .page-section {
-    display: none;
-    max-width: 850px;
-    margin: 0 auto;
-  }
-
-  .page-section.active {
-    display: block;
-  }
-
-  table.retro-table {
-    width: 100%;
-    border-collapse: collapse;
-    background-color: rgba(255, 255, 255, 0.85);
-    font-size: 14px;
-    margin-bottom: 20px;
-  }
-
-  table.retro-table th,
-  table.retro-table td {
-    border: 1px solid #888888;
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: top;
-    line-height: 1.7;
-  }
-
-  table.retro-table th {
-    background-color: #e6e6fa;
-    width: 165px;
-    white-space: nowrap;
-  }
-
-  table.retro-table ul {
-    margin: 4px 0 4px 18px;
-    padding: 0;
-  }
-
-  @media (max-width: 720px) {
-    .frame-container {
-      flex-direction: column;
-    }
-    .sidebar {
-      width: 100%;
-      border-right: none;
-      border-bottom: 4px ridge #cccccc;
-      padding: 12px;
-    }
-    .sidebar ul {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .sidebar li {
-      margin-bottom: 0;
-    }
-    .top-grid {
-      flex-direction: column;
-    }
-    .profile-col {
-      width: 100%;
-    }
-  }
   /* 交通案内・クロックエリア */
   .transit-col {
     flex-grow: 1;
@@ -414,150 +315,103 @@
     font-weight: bold;
   }
 
+  .transit-link {
+    font-size: 12px;
+    margin-top: -4px;
+    margin-bottom: 10px;
+    text-align: right;
+  }
+
+  .transit-link a {
+    color: #0000ff;
+    text-decoration: underline;
+  }
+
+  .transit-link a:hover {
+    color: #ff0000;
+  }
+
   .transit-note {
     font-size: 11px;
     color: #555555;
     margin-top: 8px;
     line-height: 1.5;
   }
-  // 5. 現在時刻クロック＆次のバス・電車表示
-  // ※時刻表配列は必要に応じて最新の公式時刻表に合わせて書き換えてください（"HH:MM"形式・昇順）
-  const TIMETABLE = {
-    // 防長バス 大島商船高専発 大畠駅行き
-    bus_obatake: {
-      weekday: [
-        "07:17", "07:47", "09:35", "10:32", "12:12",
-        "13:32", "15:14", "16:05", "16:44", "17:44", "20:05"
-      ],
-      holiday: [
-        "08:22", "09:37", "10:27", "11:27", "12:12",
-        "14:17", "16:05", "17:17", "19:39"
-      ]
-    },
-    // 防長バス 大島商船高専発 橘医院前行き
-    bus_tachibana: {
-      weekday: [
-        "07:31", "08:06", "08:30", "10:14", "11:54",
-        "13:31", "14:29", "15:15", "16:02", "17:35", "18:32"
-      ],
-      holiday: [
-        "08:24", "09:35", "10:40", "12:31", "14:29",
-        "15:28", "17:03", "18:10"
-      ]
-    },
-    // JR山陽本線 大畠駅発 岩国方面（2026年3月14日改正）
-    jr_iwakuni: {
-      weekday: [
-        "05:50", "06:41", "07:08", "07:38", "08:09", "08:51",
-        "09:49", "10:49", "11:49", "12:49", "13:49", "14:49",
-        "15:44", "16:33", "17:19", "18:01", "18:45", "19:33",
-        "20:32", "21:33", "22:32"
-      ],
-      holiday: [
-        "05:50", "06:41", "07:08", "07:38", "08:09", "08:51",
-        "09:49", "10:49", "11:49", "12:49", "13:49", "14:49",
-        "15:44", "16:33", "17:19", "18:01", "18:45", "19:33",
-        "20:32", "21:33", "22:32"
-      ]
-    },
-    // JR山陽本線 大畠駅発 柳井方面（2026年3月14日改正）
-    jr_yanai: {
-      weekday: [
-        "06:16", "06:46", "07:11", "07:45", "08:15", "08:44",
-        "09:43", "10:43", "11:43", "12:43", "13:43", "14:43",
-        "15:43", "16:40", "17:22", "18:07", "18:43", "19:22",
-        "20:09", "21:08", "22:07", "23:05"
-      ],
-      holiday: [
-        "06:16", "06:46", "07:11", "07:45", "08:15", "08:44",
-        "09:43", "10:43", "11:43", "12:43", "13:43", "14:43",
-        "15:43", "16:40", "17:22", "18:07", "18:43", "19:22",
-        "20:09", "21:08", "22:07", "23:05"
-      ]
-    }
-  };
 
-  let jpHolidays = {};
-
-  // 日本の祝日データを自動取得
-  fetch('https://holidays-jp.github.io/api/v1/date.json')
-    .then(res => res.json())
-    .then(data => {
-      jpHolidays = data || {};
-      updateClockAndTransit();
-    })
-    .catch(() => {
-      // 取得失敗時は土日のみで判定
-    });
-
-  function isHolidayDate(now) {
-    const day = now.getDay();
-    if (day === 0 || day === 6) return true; // 日・土
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    const key = `${y}-${m}-${d}`;
-    // 年末年始（12/29〜1/3）も休日ダイヤ扱い
-    if ((m === '12' && Number(d) >= 29) || (m === '01' && Number(d) <= 3)) {
-      return true;
-    }
-    return Boolean(jpHolidays[key]);
+  /* トップページ下部の注意書き */
+  .top-footer-note {
+    max-width: 850px;
+    margin: 30px auto 0;
+    padding-top: 12px;
+    border-top: 1px dashed #999999;
+    font-size: 12px;
+    color: #444444;
+    line-height: 1.6;
   }
 
-  function findNextDeparture(list, nowMinutes) {
-    for (const t of list) {
-      const [h, m] = t.split(':').map(Number);
-      const total = h * 60 + m;
-      if (total > nowMinutes) {
-        return { time: t, diff: total - nowMinutes };
-      }
-    }
-    return null;
+  .page-section {
+    display: none;
+    max-width: 850px;
+    margin: 0 auto;
   }
 
-  function renderNextCell(elementId, nextInfo) {
-    const el = document.getElementById(elementId);
-    if (!el) return;
-    if (!nextInfo) {
-      el.innerHTML = '<span style="color:#666666;">本日の運行は終了しました</span>';
-      return;
-    }
-    el.innerHTML =
-      `<span class="next-time">${nextInfo.time}</span>` +
-      `<span class="remain-min">（あと ${nextInfo.diff} 分）</span>`;
+  .page-section.active {
+    display: block;
   }
 
-  function updateClockAndTransit() {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const ss = String(now.getSeconds()).padStart(2, '0');
-
-    // クロック更新
-    const clockEl = document.getElementById('live-clock');
-    if (clockEl) {
-      clockEl.textContent = `${hh}:${mm}:${ss}`;
-    }
-
-    // 平日 / 休日シフト判定
-    const holiday = isHolidayDate(now);
-    const shiftKey = holiday ? 'holiday' : 'weekday';
-    const badgeEl = document.getElementById('shift-badge');
-    if (badgeEl) {
-      badgeEl.textContent = holiday ? '休日シフト（土日祝）' : '平日シフト';
-      badgeEl.classList.toggle('holiday', holiday);
-    }
-
-    // 次の便を算出して表示
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    renderNextCell('next-bus-obatake', findNextDeparture(TIMETABLE.bus_obatake[shiftKey], nowMinutes));
-    renderNextCell('next-bus-tachibana', findNextDeparture(TIMETABLE.bus_tachibana[shiftKey], nowMinutes));
-    renderNextCell('next-jr-iwakuni', findNextDeparture(TIMETABLE.jr_iwakuni[shiftKey], nowMinutes));
-    renderNextCell('next-jr-yanai', findNextDeparture(TIMETABLE.jr_yanai[shiftKey], nowMinutes));
+  table.retro-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    margin-bottom: 20px;
   }
 
-  updateClockAndTransit();
-  setInterval(updateClockAndTransit, 1000);
+  table.retro-table th,
+  table.retro-table td {
+    border: 1px solid #888888;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.7;
+  }
+
+  table.retro-table th {
+    background-color: #e6e6fa;
+    width: 165px;
+    white-space: nowrap;
+  }
+
+  table.retro-table ul {
+    margin: 4px 0 4px 18px;
+    padding: 0;
+  }
+
+  @media (max-width: 720px) {
+    .frame-container {
+      flex-direction: column;
+    }
+    .sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 4px ridge #cccccc;
+      padding: 12px;
+    }
+    .sidebar ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sidebar li {
+      margin-bottom: 0;
+    }
+    .top-grid {
+      flex-direction: column;
+    }
+    .profile-col {
+      width: 100%;
+    }
+  }
 </style>
 </head>
 <body>
@@ -581,16 +435,10 @@
         </div>
       </li>
       <li>
-        <span class="dot" style="color: #ff9900;">●</span>
+        <span class="dot" style="color: #ff3333;">●</span>
         <div>
-          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/04/R8kyoumuyotei_0413.pdf" target="_blank" rel="noopener">R08教務予定</a> / 
-          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/09/R8kouki_jikanwari20260918.pdf" rel="noopener">R08後期時間割</a>
-        </div>
-      </li>
-      <li>
-        <span class="dot" style="color: #ff9900;">●</span>
-        <div>
-          <a href="https://www.bochobus.co.jp/files/libs/8436/202603191301504891.pdf" target="_blank" rel="noopener">R08バス時刻表</a>
+          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/04/R8kyoumuyotei_0413.pdf" target="_blank" rel="noopener">R08教務予定</a> /
+          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/09/R8kouki_jikanwari20260918.pdf" target="_blank" rel="noopener">R08後期時間割</a>
         </div>
       </li>
       <li><span class="dot" style="color: #99cc00;">●</span><a onclick="showPage('access')">アクセス・連絡先</a></li>
@@ -649,10 +497,13 @@
               <td id="next-bus-obatake">読み込み中...</td>
             </tr>
             <tr>
-              <th>橘病院 行き</th>
+              <th>橘医院前 行き</th>
               <td id="next-bus-tachibana">読み込み中...</td>
             </tr>
           </table>
+          <div class="transit-link">
+            <a href="https://www.bochobus.co.jp/files/libs/8436/202603191301504891.pdf" target="_blank" rel="noopener">防長バス時刻表</a>
+          </div>
 
           <!-- JR山陽本線 -->
           <div class="transit-heading">
@@ -668,11 +519,15 @@
               <td id="next-jr-yanai">読み込み中...</td>
             </tr>
           </table>
+          <div class="transit-link">
+            <a href="https://timetable.jr-odekake.net/cgi-bin/mydia_sp.cgi?MD=3&amp;FN=0&amp;EID=0800629&amp;EN=%91%E5%8D%E3" target="_blank" rel="noopener">大畠駅時刻表</a>
+          </div>
 
           <div class="transit-note">
             ※自動取得・算出しているため、間違いや臨時運休・遅延等がある可能性があります。ご利用前に公式サイト等で最新の運行情報をご確認ください。
           </div>
         </div>
+      </div>
 
       <!-- トップページ下部の注意書き -->
       <div class="top-footer-note">
@@ -779,14 +634,14 @@
       </div>
       <div class="support-box">
         <h3>データ構造とアルゴリズム</h3>
-          <h4>ソート</h4>
-          <ul class="support-list">
-            <li><a href="support/sort.html" target="_blank" rel="noopener">ソートの比較</a></li>
-          </ul>
-          <h4>ミニゲーム</h4>
-          <ul class="support-list">
-            <li><a href="support/Knapsack.html" target="_blank" rel="noopener">ナップサック問題</a></li>
-          </ul>
+        <h4>ソート</h4>
+        <ul class="support-list">
+          <li><a href="support/sort.html" target="_blank" rel="noopener">ソートの比較</a></li>
+        </ul>
+        <h4>ミニゲーム</h4>
+        <ul class="support-list">
+          <li><a href="support/Knapsack.html" target="_blank" rel="noopener">ナップサック問題</a></li>
+        </ul>
       </div>
     </section>
 
@@ -902,11 +757,11 @@
           <td>
             <strong>5名</strong>
             <ul>
-              <li>Neural Network Consoleによるエアゾール缶の打音分類の検証 </li>
-              <li>脳波測定と連動したゲームアプリケーションにおけるソロプレイモードの検証 </li>
-              <li>伴侶動物の顔に対する視覚的認識関連脳波の測定 </li>
-              <li>心理テスト時の脳波を用いたMBTI診断における思考型と感情型の比較 </li>
-              <li>PythonによるNバック課題を用いた作業記憶トレーニング用アプリケーションの開発 </li>
+              <li>Neural Network Consoleによるエアゾール缶の打音分類の検証</li>
+              <li>脳波測定と連動したゲームアプリケーションにおけるソロプレイモードの検証</li>
+              <li>伴侶動物の顔に対する視覚的認識関連脳波の測定</li>
+              <li>心理テスト時の脳波を用いたMBTI診断における思考型と感情型の比較</li>
+              <li>PythonによるNバック課題を用いた作業記憶トレーニング用アプリケーションの開発</li>
             </ul>
           </td>
         </tr>
@@ -965,8 +820,7 @@
             </ul>
           </td>
         </tr>
-      </table>
-      <tr>
+        <tr>
           <th>創造演習(4年)</th>
           <td>
             <strong>6名</strong>
@@ -975,11 +829,12 @@
               <li>覚誘発電位による学習関連脳波への影響</li>
               <li>刺激表示機能を搭載したNバック課題アプリケーションの開発</li>
               <li>STEM教育ロボット Codey Rocky を用いた防犯システムの開発</li>
-              <li>Pythonを用いたラジオへのメール送信ソフトウェアの開発 </li>
+              <li>Pythonを用いたラジオへのメール送信ソフトウェアの開発</li>
               <li>GPT3を用いたラジオメール文章の自動生成ツールの作成</li>
             </ul>
           </td>
         </tr>
+      </table>
     </section>
 
     <!-- 役職・担任 -->
@@ -1100,8 +955,8 @@
             <strong>コケミーム（第36回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
             <span style="color:#444444; font-size:13px;">蛭子 莉愛, 藤井 凛, 山田 琉衣, 倉本 悠雅, 樋口 聖人, 重本 昌也(指導教員)</span>
           </td>
-          <td><strong>特別賞・インフォコムテクノロジーズ企業賞</strong>
-          <a href="https://www.procon.gr.jp/uploads/media/BbwoUrNwVAA" target="_blank" rel="noopener">予選資料</a> / 
+          <td><strong>特別賞・インフォコムテクノロジーズ企業賞</strong><br>
+          <a href="https://www.procon.gr.jp/uploads/media/BbwoUrNwVAA" target="_blank" rel="noopener">予選資料</a> /
           <a href="https://www.procon.gr.jp/uploads/media/BbwobsdQVAA" target="_blank" rel="noopener">パンフレット</a></td>
         </tr>
         <tr>
@@ -1126,8 +981,8 @@
             <strong>Brast of Brain（第34回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
             <span style="color:#444444; font-size:13px;">清水 蒼馬, 中野 美乃夏, 平松 莉奈, 神崎 友希, 西川 陸, 重本 昌也(指導教員)</span>
           </td>
-          <td><strong>特別賞</strong>
-          <a href="https://www.procon.gr.jp/uploads/media/Bbfd7W7AVAA" target="_blank" rel="noopener">予選資料</a> / 
+          <td><strong>特別賞</strong><br>
+          <a href="https://www.procon.gr.jp/uploads/media/Bbfd7W7AVAA" target="_blank" rel="noopener">予選資料</a> /
           <a href="https://www.procon.gr.jp/uploads/media/BbfekNcwVAA" target="_blank" rel="noopener">パンフレット</a></td>
         </tr>
       </table>
@@ -1239,6 +1094,149 @@
       el.innerHTML = user + atSvg + domain;
     });
   })();
+
+  // 5. 現在時刻クロック＆次のバス・電車表示
+  const TIMETABLE = {
+    // 防長バス 大島商船高専発 大畠駅行き（2026年4月1日改正）
+    bus_obatake: {
+      weekday: [
+        "07:17", "07:47", "09:35", "10:32", "12:12",
+        "13:32", "15:14", "16:05", "16:44", "17:44", "20:05"
+      ],
+      holiday: [
+        "08:22", "09:37", "10:27", "11:27", "12:12",
+        "14:17", "16:05", "17:17", "19:39"
+      ]
+    },
+    // 防長バス 大島商船高専発 橘医院前行き（2026年4月1日改正）
+    bus_tachibana: {
+      weekday: [
+        "07:31", "08:06", "08:30", "10:14", "11:54",
+        "13:31", "14:29", "15:15", "16:02", "17:35", "18:32"
+      ],
+      holiday: [
+        "08:24", "09:35", "10:40", "12:31", "14:29",
+        "15:28", "17:03", "18:10"
+      ]
+    },
+    // JR山陽本線 大畠駅発 岩国方面（2026年3月14日改正・平日・休日共通）
+    jr_iwakuni: {
+      weekday: [
+        "05:50", "06:41", "07:08", "07:35", "08:09", "08:41",
+        "09:02", "09:59", "10:55", "11:55", "12:55", "13:55",
+        "14:55◆", "15:44", "16:34", "17:09", "17:39", "18:05",
+        "18:35", "19:05", "19:35", "20:21", "21:04", "21:41",
+        "22:36"
+      ],
+      holiday: [
+        "05:50", "06:41", "07:08", "07:35", "08:09", "08:41",
+        "09:02", "09:59", "10:55", "11:55", "12:55", "13:55",
+        "14:55◆", "15:44", "16:34", "17:09", "17:39", "18:05",
+        "18:35", "19:05", "19:35", "20:21", "21:04", "21:41",
+        "22:36"
+      ]
+    },
+    // JR山陽本線 大畠駅発 柳井方面（2026年3月14日改正・平日・休日共通）
+    jr_yanai: {
+      weekday: [
+        "06:34", "07:11", "07:45", "08:44", "09:13", "10:11◆",
+        "11:08", "12:08", "13:08", "14:09", "15:09", "16:04",
+        "16:32", "17:08", "17:37", "18:11", "18:41", "19:09",
+        "19:39", "20:08", "20:43", "21:11", "22:12", "23:25"
+      ],
+      holiday: [
+        "06:34", "07:11", "07:45", "08:44", "09:13", "10:11◆",
+        "11:08", "12:08", "13:08", "14:09", "15:09", "16:04",
+        "16:32", "17:08", "17:37", "18:11", "18:41", "19:09",
+        "19:39", "20:08", "20:43", "21:11", "22:12", "23:25"
+      ]
+    }
+  };
+
+  let jpHolidays = {};
+
+  // 日本の祝日データを自動取得
+  fetch('https://holidays-jp.github.io/api/v1/date.json')
+    .then(res => res.json())
+    .then(data => {
+      jpHolidays = data || {};
+      updateClockAndTransit();
+    })
+    .catch(() => {
+      // 取得失敗時は土日のみで判定
+    });
+
+  function isHolidayDate(now) {
+    const day = now.getDay();
+    if (day === 0 || day === 6) return true; // 日・土
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const key = `${y}-${m}-${d}`;
+    // 年末年始（12/29〜1/3）も休日ダイヤ扱い
+    if ((m === '12' && Number(d) >= 29) || (m === '01' && Number(d) <= 3)) {
+      return true;
+    }
+    return Boolean(jpHolidays[key]);
+  }
+
+  function findNextDeparture(list, nowMinutes) {
+    for (const raw of list) {
+      const isSpecial = raw.includes('◆');
+      const clean = raw.replace('◆', '');
+      const [h, m] = clean.split(':').map(Number);
+      const total = h * 60 + m;
+      if (total > nowMinutes) {
+        return { time: clean, diff: total - nowMinutes, isSpecial };
+      }
+    }
+    return null;
+  }
+
+  function renderNextCell(elementId, nextInfo) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (!nextInfo) {
+      el.innerHTML = '<span style="color:#666666;">本日の運行は終了しました</span>';
+      return;
+    }
+    const timeHtml = nextInfo.isSpecial
+      ? `<span class="next-time" style="font-style:italic;">${nextInfo.time}◆</span>`
+      : `<span class="next-time">${nextInfo.time}</span>`;
+    el.innerHTML = `${timeHtml}<span class="remain-min">（あと ${nextInfo.diff} 分）</span>`;
+  }
+
+  function updateClockAndTransit() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+
+    // クロック更新
+    const clockEl = document.getElementById('live-clock');
+    if (clockEl) {
+      clockEl.textContent = `${hh}:${mm}:${ss}`;
+    }
+
+    // 平日 / 休日シフト判定
+    const holiday = isHolidayDate(now);
+    const shiftKey = holiday ? 'holiday' : 'weekday';
+    const badgeEl = document.getElementById('shift-badge');
+    if (badgeEl) {
+      badgeEl.textContent = holiday ? '休日シフト（土日祝）' : '平日シフト';
+      badgeEl.classList.toggle('holiday', holiday);
+    }
+
+    // 次の便を算出して表示
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    renderNextCell('next-bus-obatake', findNextDeparture(TIMETABLE.bus_obatake[shiftKey], nowMinutes));
+    renderNextCell('next-bus-tachibana', findNextDeparture(TIMETABLE.bus_tachibana[shiftKey], nowMinutes));
+    renderNextCell('next-jr-iwakuni', findNextDeparture(TIMETABLE.jr_iwakuni[shiftKey], nowMinutes));
+    renderNextCell('next-jr-yanai', findNextDeparture(TIMETABLE.jr_yanai[shiftKey], nowMinutes));
+  }
+
+  updateClockAndTransit();
+  setInterval(updateClockAndTransit, 1000);
 </script>
 
 </body>
