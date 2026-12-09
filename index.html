@@ -327,6 +327,237 @@
       width: 100%;
     }
   }
+  /* 交通案内・クロックエリア */
+  .transit-col {
+    flex-grow: 1;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .clock-panel {
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 10px;
+    background-color: rgba(255, 255, 255, 0.85);
+    border: 1px solid #888888;
+  }
+
+  .clock-label {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+
+  .shift-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    border: 1px solid #666666;
+    background-color: #e6e6fa;
+    color: #000080;
+    vertical-align: middle;
+  }
+
+  .shift-badge.holiday {
+    background-color: #ffe4e1;
+    color: #cc0000;
+    border-color: #cc0000;
+  }
+
+  .transit-heading {
+    font-size: 14px;
+    font-weight: bold;
+    color: #000080;
+    margin: 14px 0 4px;
+  }
+
+  .transit-heading span {
+    font-size: 12px;
+    font-weight: normal;
+    color: #555555;
+  }
+
+  table.transit-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: rgba(255, 255, 255, 0.88);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  table.transit-table th,
+  table.transit-table td {
+    border: 1px solid #888888;
+    padding: 6px 10px;
+    text-align: left;
+  }
+
+  table.transit-table th {
+    background-color: #e6e6fa;
+    width: 125px;
+    white-space: nowrap;
+  }
+
+  .next-time {
+    font-size: 16px;
+    font-weight: bold;
+    color: #000080;
+    font-family: "Courier New", Consolas, monospace;
+  }
+
+  .remain-min {
+    font-size: 12px;
+    color: #cc0000;
+    margin-left: 8px;
+    font-weight: bold;
+  }
+
+  .transit-note {
+    font-size: 11px;
+    color: #555555;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  // 5. 現在時刻クロック＆次のバス・電車表示
+  // ※時刻表配列は必要に応じて最新の公式時刻表に合わせて書き換えてください（"HH:MM"形式・昇順）
+  const TIMETABLE = {
+    // 防長バス 大島商船高専発 大畠駅行き
+    bus_obatake: {
+      weekday: [
+        "07:17", "07:47", "09:35", "10:32", "12:12",
+        "13:32", "15:14", "16:05", "16:44", "17:44", "20:05"
+      ],
+      holiday: [
+        "08:22", "09:37", "10:27", "11:27", "12:12",
+        "14:17", "16:05", "17:17", "19:39"
+      ]
+    },
+    // 防長バス 大島商船高専発 橘医院前行き
+    bus_tachibana: {
+      weekday: [
+        "07:31", "08:06", "08:30", "10:14", "11:54",
+        "13:31", "14:29", "15:15", "16:02", "17:35", "18:32"
+      ],
+      holiday: [
+        "08:24", "09:35", "10:40", "12:31", "14:29",
+        "15:28", "17:03", "18:10"
+      ]
+    },
+    // JR山陽本線 大畠駅発 岩国方面（2026年3月14日改正）
+    jr_iwakuni: {
+      weekday: [
+        "05:50", "06:41", "07:08", "07:38", "08:09", "08:51",
+        "09:49", "10:49", "11:49", "12:49", "13:49", "14:49",
+        "15:44", "16:33", "17:19", "18:01", "18:45", "19:33",
+        "20:32", "21:33", "22:32"
+      ],
+      holiday: [
+        "05:50", "06:41", "07:08", "07:38", "08:09", "08:51",
+        "09:49", "10:49", "11:49", "12:49", "13:49", "14:49",
+        "15:44", "16:33", "17:19", "18:01", "18:45", "19:33",
+        "20:32", "21:33", "22:32"
+      ]
+    },
+    // JR山陽本線 大畠駅発 柳井方面（2026年3月14日改正）
+    jr_yanai: {
+      weekday: [
+        "06:16", "06:46", "07:11", "07:45", "08:15", "08:44",
+        "09:43", "10:43", "11:43", "12:43", "13:43", "14:43",
+        "15:43", "16:40", "17:22", "18:07", "18:43", "19:22",
+        "20:09", "21:08", "22:07", "23:05"
+      ],
+      holiday: [
+        "06:16", "06:46", "07:11", "07:45", "08:15", "08:44",
+        "09:43", "10:43", "11:43", "12:43", "13:43", "14:43",
+        "15:43", "16:40", "17:22", "18:07", "18:43", "19:22",
+        "20:09", "21:08", "22:07", "23:05"
+      ]
+    }
+  };
+
+  let jpHolidays = {};
+
+  // 日本の祝日データを自動取得
+  fetch('https://holidays-jp.github.io/api/v1/date.json')
+    .then(res => res.json())
+    .then(data => {
+      jpHolidays = data || {};
+      updateClockAndTransit();
+    })
+    .catch(() => {
+      // 取得失敗時は土日のみで判定
+    });
+
+  function isHolidayDate(now) {
+    const day = now.getDay();
+    if (day === 0 || day === 6) return true; // 日・土
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const key = `${y}-${m}-${d}`;
+    // 年末年始（12/29〜1/3）も休日ダイヤ扱い
+    if ((m === '12' && Number(d) >= 29) || (m === '01' && Number(d) <= 3)) {
+      return true;
+    }
+    return Boolean(jpHolidays[key]);
+  }
+
+  function findNextDeparture(list, nowMinutes) {
+    for (const t of list) {
+      const [h, m] = t.split(':').map(Number);
+      const total = h * 60 + m;
+      if (total > nowMinutes) {
+        return { time: t, diff: total - nowMinutes };
+      }
+    }
+    return null;
+  }
+
+  function renderNextCell(elementId, nextInfo) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (!nextInfo) {
+      el.innerHTML = '<span style="color:#666666;">本日の運行は終了しました</span>';
+      return;
+    }
+    el.innerHTML =
+      `<span class="next-time">${nextInfo.time}</span>` +
+      `<span class="remain-min">（あと ${nextInfo.diff} 分）</span>`;
+  }
+
+  function updateClockAndTransit() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+
+    // クロック更新
+    const clockEl = document.getElementById('live-clock');
+    if (clockEl) {
+      clockEl.textContent = `${hh}:${mm}:${ss}`;
+    }
+
+    // 平日 / 休日シフト判定
+    const holiday = isHolidayDate(now);
+    const shiftKey = holiday ? 'holiday' : 'weekday';
+    const badgeEl = document.getElementById('shift-badge');
+    if (badgeEl) {
+      badgeEl.textContent = holiday ? '休日シフト（土日祝）' : '平日シフト';
+      badgeEl.classList.toggle('holiday', holiday);
+    }
+
+    // 次の便を算出して表示
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    renderNextCell('next-bus-obatake', findNextDeparture(TIMETABLE.bus_obatake[shiftKey], nowMinutes));
+    renderNextCell('next-bus-tachibana', findNextDeparture(TIMETABLE.bus_tachibana[shiftKey], nowMinutes));
+    renderNextCell('next-jr-iwakuni', findNextDeparture(TIMETABLE.jr_iwakuni[shiftKey], nowMinutes));
+    renderNextCell('next-jr-yanai', findNextDeparture(TIMETABLE.jr_yanai[shiftKey], nowMinutes));
+  }
+
+  updateClockAndTransit();
+  setInterval(updateClockAndTransit, 1000);
 </style>
 </head>
 <body>
@@ -398,22 +629,50 @@
           </div>
         </div>
 
-        <div class="news-col">
-          <div class="news-header">★★★ 最新情報 ★★★</div>
-          <div class="news-item">
-            <strong>・ホームページを開設しました</strong><span class="badge-new">NEW!</span><br>
-            研究業績は researchmap と連携して自動更新されます。
+        <div class="transit-col">
+          <!-- 現在時刻クロック＆シフト表示 -->
+          <div class="clock-panel">
+            <div class="clock-label">
+              現在時刻
+              <span id="shift-badge" class="shift-badge">判定中...</span>
+            </div>
+            <span id="live-clock" class="counter-digits">--:--:--</span>
           </div>
-          <div class="news-item">
-            <strong>・研究シーズを公開しています</strong><br>
-            共同研究・技術相談の参考として、<a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ集（PDF）</a>をご覧ください。
+
+          <!-- 防長バス -->
+          <div class="transit-heading">
+            ■ 防長バス（大島商船高専 発） <span>（2026年4月1日改正）</span>
           </div>
-          <div class="news-item">
-            <strong>・研究室配属（4年生向け）</strong><br>
-            研究室見学は随時受け付けています。気軽に居室までお越しください。
+          <table class="transit-table">
+            <tr>
+              <th>大畠駅 行き</th>
+              <td id="next-bus-obatake">読み込み中...</td>
+            </tr>
+            <tr>
+              <th>橘病院 行き</th>
+              <td id="next-bus-tachibana">読み込み中...</td>
+            </tr>
+          </table>
+
+          <!-- JR山陽本線 -->
+          <div class="transit-heading">
+            ■ JR山陽本線（大畠駅 発） <span>（2026年3月14日改正）</span>
+          </div>
+          <table class="transit-table">
+            <tr>
+              <th>岩国方面</th>
+              <td id="next-jr-iwakuni">読み込み中...</td>
+            </tr>
+            <tr>
+              <th>柳井方面</th>
+              <td id="next-jr-yanai">読み込み中...</td>
+            </tr>
+          </table>
+
+          <div class="transit-note">
+            ※自動取得・算出しているため、間違いや臨時運休・遅延等がある可能性があります。ご利用前に公式サイト等で最新の運行情報をご確認ください。
           </div>
         </div>
-      </div>
 
       <!-- トップページ下部の注意書き -->
       <div class="top-footer-note">
