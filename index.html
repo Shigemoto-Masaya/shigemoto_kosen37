@@ -89,7 +89,8 @@
   /* 90年代風アクセスカウンター */
   .counter-wrap {
     text-align: center;
-    margin-bottom: 24px;
+    margin-top: 26px;
+    margin-bottom: 12px;
     font-size: 14px;
   }
 
@@ -165,30 +166,35 @@
     margin: 20px 0;
   }
 
-  .top-grid {
-    display: flex;
-    gap: 35px;
-    max-width: 850px;
+  .top-stack {
+    max-width: 760px;
     margin: 0 auto;
-    align-items: flex-start;
   }
 
-  .profile-col {
-    width: 300px;
-    flex-shrink: 0;
+  .profile-row {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #cccccc;
+  }
+
+  .profile-info {
+    flex-grow: 1;
     font-size: 14px;
     line-height: 1.8;
   }
 
   /* 写真スライドショー枠 */
   .photo-box {
-    width: 240px;
-    height: 300px;
+    width: 220px;
+    height: 275px;
+    flex-shrink: 0;
     border: 1px solid #666666;
     background-color: #e8e8e8;
     position: relative;
     overflow: hidden;
-    margin-bottom: 15px;
   }
 
   .photo-box img {
@@ -405,10 +411,11 @@
     .sidebar li {
       margin-bottom: 0;
     }
-    .top-grid {
+    .profile-row {
       flex-direction: column;
+      align-items: center;
     }
-    .profile-col {
+    .profile-info {
       width: 100%;
     }
   }
@@ -451,42 +458,18 @@
     <section id="top" class="page-section active">
       <h1>重本研究室のホームページ</h1>
 
-      <!-- レトロなアクセスカウンター -->
-      <div class="counter-wrap">
-        あなたは <span id="visitor-counter" class="counter-digits">------</span> 人目の訪問者です
-      </div>
-
-      <div class="top-grid">
-        <div class="profile-col">
-          <!-- 自動切り替えスライドショー（ランダム順） -->
-          <div class="photo-box" id="photo-slideshow">
-            <div class="photo-placeholder">
-              写真を読み込み中...
-            </div>
+      <div class="top-stack">
+        <!-- 1. 現在時刻クロック＆シフト表示 -->
+        <div class="clock-panel">
+          <div class="clock-label">
+            現在時刻
+            <span id="shift-badge" class="shift-badge">判定中...</span>
           </div>
-          <div>
-            <strong>重本 昌也（Shigemoto Masaya）</strong><br>
-            大島商船高等専門学校<br>
-            情報工学科<br>
-            <br>
-            専門分野：生体信号処理（脳波・EEG） / AI・機械学習 / 工学教育<br>
-            <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> /
-            <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a> /
-            <a href="https://www.oshima-k.ac.jp" target="_blank" rel="noopener">大島商船高等専門学校</a> /
-            <a href="https://oshima-k.jp" target="_blank" rel="noopener">大島商船同窓会</a>
-          </div>
+          <span id="live-clock" class="counter-digits">--:--:--</span>
         </div>
 
+        <!-- 2. バス・電車の時刻 -->
         <div class="transit-col">
-          <!-- 現在時刻クロック＆シフト表示 -->
-          <div class="clock-panel">
-            <div class="clock-label">
-              現在時刻
-              <span id="shift-badge" class="shift-badge">判定中...</span>
-            </div>
-            <span id="live-clock" class="counter-digits">--:--:--</span>
-          </div>
-
           <!-- 防長バス -->
           <div class="transit-heading">
             ■ 防長バス（大島商船高専 発） <span>（2026年4月1日改正）</span>
@@ -526,6 +509,33 @@
           <div class="transit-note">
             ※自動取得・算出しているため、間違いや臨時運休・遅延等がある可能性があります。ご利用前に公式サイト等で最新の運行情報をご確認ください。
           </div>
+        </div>
+
+        <!-- 3. 写真・名前・専門分野など -->
+        <div class="profile-row">
+          <!-- 自動切り替えスライドショー（ランダム順） -->
+          <div class="photo-box" id="photo-slideshow">
+            <div class="photo-placeholder">
+              写真を読み込み中...
+            </div>
+          </div>
+          <div class="profile-info">
+            <strong>重本 昌也（Shigemoto Masaya）</strong><br>
+            大島商船高等専門学校<br>
+            情報工学科<br>
+            <br>
+            専門分野：生体信号処理（脳波・EEG） / AI・機械学習 / 工学教育<br>
+            <br>
+            <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> /
+            <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a> /
+            <a href="https://www.oshima-k.ac.jp" target="_blank" rel="noopener">大島商船高等専門学校</a> /
+            <a href="https://oshima-k.jp" target="_blank" rel="noopener">大島商船同窓会</a>
+          </div>
+        </div>
+
+        <!-- 4. レトロなアクセスカウンター（訪問者数） -->
+        <div class="counter-wrap">
+          あなたは <span id="visitor-counter" class="counter-digits">------</span> 人目の訪問者です
         </div>
       </div>
 
