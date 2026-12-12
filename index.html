@@ -249,6 +249,271 @@
     border: 1px solid #888888;
   }
 
+  .clock-date {
+    font-size: 15px;
+    font-weight: bold;
+    color: #000000;
+    margin-bottom: 6px;
+  }
+
+  .today-events {
+    margin: 4px auto 8px;
+    padding: 4px 10px;
+    display: inline-block;
+    background-color: #eef2ff;
+    border: 1px solid #99aadd;
+    color: #000080;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .today-events strong {
+    margin-right: 4px;
+  }
+
+  /* 時間割ページ */
+  .tt-day-block {
+    margin-bottom: 24px;
+  }
+
+  .tt-day-block h3 {
+    margin-top: 18px;
+    margin-bottom: 8px;
+    border-bottom: 1px dotted #888888;
+    padding-bottom: 3px;
+  }
+
+  .tt-today-tag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    font-size: 12px;
+    font-weight: bold;
+    background-color: #fff8dc;
+    border: 1px solid #cc9900;
+    color: #994400;
+    vertical-align: middle;
+  }
+
+  .tt-wrap {
+    overflow-x: auto;
+  }
+
+  table.tt-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background-color: rgba(255, 255, 255, 0.92);
+    font-size: 12px;
+  }
+
+  table.tt-table th,
+  table.tt-table td {
+    border: 1px solid #888888;
+    padding: 5px 4px;
+    text-align: center;
+    vertical-align: middle;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  table.tt-table th {
+    background-color: #e6e6fa;
+    font-weight: bold;
+  }
+
+  table.tt-table th.tt-class-col {
+    width: 48px;
+    background-color: #dcdcf5;
+  }
+
+  table.tt-table td.tt-shigemoto {
+    background-color: #dbeeff;
+  }
+
+  .tt-note {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #333333;
+  }
+
+  .tt-color-sample {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background-color: #dbeeff;
+    border: 1px solid #888888;
+    vertical-align: -2px;
+    margin-right: 4px;
+  }
+
+  table.tt-table td.tt-hoko {
+    background-color: #f7f7f7;
+    color: #888888;
+    font-size: 11px;
+  }
+
+  table.tt-table td.tt-empty {
+    background-color: #fafafa;
+  }
+
+  .tt-subj {
+    font-weight: bold;
+    color: #000000;
+  }
+
+  .tt-teacher {
+    display: block;
+    font-size: 11px;
+    color: #444444;
+    margin-top: 2px;
+  }
+
+  .tt-other-link {
+    margin-top: 20px;
+    padding: 10px 14px;
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid #888888;
+    font-size: 14px;
+  }
+
+  .holiday-name {
+    display: inline-block;
+    margin-left: 6px;
+    color: #cc0000;
+    font-size: 13px;
+    font-weight: bold;
+  }
+
+  .period-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 12px;
+    font-size: 14px;
+    font-weight: bold;
+    background-color: #fff8dc;
+    border: 1px solid #cc9900;
+    color: #994400;
+  }
+
+  .period-badge.break-time {
+    background-color: #eef9ee;
+    border-color: #339933;
+    color: #226622;
+  }
+
+  /* カレンダー */
+  #calendar-container h2 {
+    margin-top: 22px;
+    margin-bottom: 10px;
+  }
+
+  #calendar-container h2:first-child {
+    margin-top: 12px;
+  }
+
+  .cal-block {
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid #888888;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+  }
+
+  .cal-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: #000080;
+    margin: 0 0 10px 0;
+    border-bottom: 1px dotted #888888;
+    padding-bottom: 4px;
+  }
+
+  .cal-tag {
+    font-size: 12px;
+    font-weight: normal;
+    color: #555555;
+    margin-left: 8px;
+  }
+
+  table.cal-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    background-color: #ffffff;
+  }
+
+  table.cal-table th,
+  table.cal-table td {
+    border: 1px solid #888888;
+    padding: 5px 6px;
+    vertical-align: top;
+  }
+
+  table.cal-table th {
+    background-color: #e6e6fa;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  table.cal-table th.sun,
+  table.cal-table td.sun .cal-day {
+    color: #cc0000;
+  }
+
+  table.cal-table th.sat,
+  table.cal-table td.sat .cal-day {
+    color: #0000cc;
+  }
+
+  table.cal-table td {
+    height: 62px;
+  }
+
+  table.cal-table td.empty {
+    background-color: #f7f7f7;
+  }
+
+  table.cal-table td.today {
+    background-color: #fffacd;
+    outline: 2px solid #ff9900;
+    outline-offset: -2px;
+  }
+
+  table.cal-table td.is-holiday {
+    background-color: #fff0f0;
+  }
+
+  table.cal-table td.today.is-holiday {
+    background-color: #ffe8b8;
+  }
+
+  .cal-day {
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+
+  .cal-holiday {
+    font-size: 10px;
+    color: #cc0000;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+
+  .cal-event {
+    font-size: 11px;
+    color: #000080;
+    background-color: #eef2ff;
+    border-left: 2px solid #000080;
+    padding: 1px 3px;
+    margin-top: 2px;
+    line-height: 1.25;
+    word-break: break-all;
+  }
+
   .clock-label {
     font-size: 13px;
     font-weight: bold;
@@ -444,8 +709,8 @@
       <li>
         <span class="dot" style="color: #ff3333;">●</span>
         <div>
-          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/04/R8kyoumuyotei_0413.pdf" target="_blank" rel="noopener">R08教務予定</a> /
-          <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/09/R8kouki_jikanwari20260918.pdf" target="_blank" rel="noopener">R08後期時間割</a>
+          <a onclick="showPage('calendar')">カレンダー</a> /
+          <a onclick="showPage('timetable')">時間割</a>
         </div>
       </li>
       <li><span class="dot" style="color: #99cc00;">●</span><a onclick="showPage('access')">アクセス・連絡先</a></li>
@@ -459,13 +724,25 @@
       <h1>重本研究室のホームページ</h1>
 
       <div class="top-stack">
-        <!-- 1. 現在時刻クロック＆シフト表示 -->
+        <!-- 1. 現在時刻クロック＆日付・祝日・時限・シフト表示 -->
         <div class="clock-panel">
+          <div class="clock-date">
+            <span id="live-date">----年--月--日（-）</span>
+            <span id="live-holiday" class="holiday-name" style="display:none;"></span>
+          </div>
+          <div id="live-events-wrap" style="display:none;">
+            <div id="live-events" class="today-events"></div>
+          </div>
           <div class="clock-label">
             現在時刻
             <span id="shift-badge" class="shift-badge">判定中...</span>
           </div>
-          <span id="live-clock" class="counter-digits">--:--:--</span>
+          <div>
+            <span id="live-clock" class="counter-digits">--:--:--</span>
+          </div>
+          <div id="period-wrap" style="display:none;">
+            <span id="live-period" class="period-badge"></span>
+          </div>
         </div>
 
         <!-- 2. バス・電車の時刻 -->
@@ -507,7 +784,7 @@
           </div>
 
           <div class="transit-note">
-            ※ 臨時運休・遅延等がある可能性があります。ご利用前に公式サイト等で最新の運行情報をご確認ください。
+            ※自動取得・算出しているため、間違いや臨時運休・遅延等がある可能性があります。ご利用前に公式サイト等で最新の運行情報をご確認ください。
           </div>
         </div>
 
@@ -998,6 +1275,25 @@
       </table>
     </section>
 
+    <!-- カレンダー -->
+    <section id="calendar" class="page-section">
+      <h2>カレンダー</h2>
+      <p><a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/04/R8kyoumuyotei_0413.pdf" target="_blank" rel="noopener">教務予定</a></p>
+      <div id="calendar-container"></div>
+    </section>
+
+    <!-- R08後期時間割（情報工学科・専攻科D） -->
+    <section id="timetable" class="page-section">
+      <h2>R08後期時間割（I1〜I5・D1・D2）</h2>
+      <div id="timetable-container"></div>
+      <div class="tt-note">
+        <span class="tt-color-sample"></span>※水色は重本担当科目
+      </div>
+      <div class="tt-other-link">
+        <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2026/09/R8kouki_jikanwari20260918.pdf" target="_blank" rel="noopener">全体の時間割はこちら</a>
+      </div>
+    </section>
+
     <!-- アクセス・連絡先 -->
     <section id="access" class="page-section">
       <h2>アクセス・連絡先</h2>
@@ -1020,6 +1316,12 @@
     const target = document.getElementById(pageId);
     if (target) {
       target.classList.add('active');
+      if (pageId === 'calendar' && typeof renderCalendars === 'function') {
+        renderCalendars();
+      }
+      if (pageId === 'timetable' && typeof renderClassTimetable === 'function') {
+        renderClassTimetable();
+      }
       window.scrollTo(0, 0);
     }
   }
@@ -1165,29 +1467,108 @@
 
   let jpHolidays = {};
 
+  // カレンダー予定データ（2026年11月〜2027年1月 教務予定）
+  const CALENDAR_EVENTS = {
+    // 2026年11月
+    "2026-11-02": ["商船祭準備(前夜祭)"],
+    "2026-11-03": ["商船祭", "第3回オープンキャンパス"],
+    "2026-11-04": ["運営委員会(16:05)", "S5航海実習(神戸)"],
+    "2026-11-05": ["火曜日課", "S5航海実習(神戸)"],
+    "2026-11-06": ["S5航海実習(神戸)"],
+    "2026-11-09": ["第2回防災訓練(津波)"],
+    "2026-11-12": ["いじめ対策委員会(16:05)"],
+    "2026-11-13": ["後期中間試験時間割発表", "第62回中国地区高専体育大会(ラグビー・サッカー)"],
+    "2026-11-14": ["第62回中国地区高専体育大会(ラグビー・サッカー)"],
+    "2026-11-15": ["第62回中国地区高専体育大会(ラグビー・サッカー)", "ロボコン全国大会"],
+    "2026-11-17": ["教員会議(16:05)", "S3消火講習"],
+    "2026-11-20": ["月曜日課", "第2回防災訓練(津波)予備日"],
+    "2026-11-25": ["後期中間試験"],
+    "2026-11-26": ["後期中間試験"],
+    "2026-11-27": ["後期中間試験"],
+    "2026-11-30": ["後期中間試験"],
+
+    // 2026年12月
+    "2026-12-01": ["後期中間試験", "学寮避難訓練(13:30)", "運営委員会(16:05)", "推薦・体験学習WEB出願受付開始"],
+    "2026-12-05": ["入試問題解説会", "就職・進学懇談会"],
+    "2026-12-07": ["推薦・体験学習WEB出願受付（期間中）"],
+    "2026-12-09": ["成績内訳表締切"],
+    "2026-12-14": ["教員会議(16:05)"],
+    "2026-12-16": ["S3航海実習(小倉/下関)"],
+    "2026-12-17": ["S3航海実習(小倉/下関)"],
+    "2026-12-18": ["S3航海実習(小倉/下関)"],
+    "2026-12-21": ["3年生TOEIC IP(14:30〜17:00)", "推薦・体験学習出願書類受付"],
+    "2026-12-22": ["推薦・体験学習出願書類受付"],
+    "2026-12-23": ["推薦・体験学習出願書類受付", "学力検査WEB出願受付"],
+    "2026-12-24": ["3年生研修", "推薦・体験学習出願書類受付"],
+    "2026-12-25": ["閉寮(9:00)", "推薦・体験学習出願書類受付"],
+    "2026-12-26": ["冬季休業"],
+    "2026-12-27": ["冬季休業"],
+    "2026-12-28": ["一斉休業", "冬季休業"],
+    "2026-12-29": ["冬季休業"],
+    "2026-12-30": ["冬季休業"],
+    "2026-12-31": ["冬季休業"],
+
+    // 2027年1月（R9年）
+    "2027-01-01": ["冬季休業"],
+    "2027-01-02": ["冬季休業"],
+    "2027-01-03": ["冬季休業"],
+    "2027-01-04": ["一斉休業", "冬季休業"],
+    "2027-01-05": ["一斉休業", "冬季休業"],
+    "2027-01-06": ["学寮開寮(13:00)", "運営委員会(13:30)", "追認試験(午後)"],
+    "2027-01-07": ["月曜日課"],
+    "2027-01-14": ["いじめ対策委員会(16:05)"],
+    "2027-01-16": ["推薦入試", "体験学習入試"],
+    "2027-01-18": ["学生会選挙", "入学者選考委員会"],
+    "2027-01-19": ["教員会議(16:05)"],
+    "2027-01-22": ["学年末試験時間割発表"],
+    "2027-01-25": ["学力検査出願書類受付"],
+    "2027-01-26": ["学力検査出願書類受付"],
+    "2027-01-27": ["学力検査出願書類受付"],
+    "2027-01-28": ["学力検査出願書類受付"],
+    "2027-01-29": ["学力検査出願書類受付"]
+  };
+
   // 日本の祝日データを自動取得
   fetch('https://holidays-jp.github.io/api/v1/date.json')
     .then(res => res.json())
     .then(data => {
       jpHolidays = data || {};
       updateClockAndTransit();
+      renderCalendars();
     })
     .catch(() => {
       // 取得失敗時は土日のみで判定
     });
 
+  function formatDateKey(y, mZeroBased, d) {
+    const mm = String(mZeroBased + 1).padStart(2, '0');
+    const dd = String(d).padStart(2, '0');
+    return `${y}-${mm}-${dd}`;
+  }
+
   function isHolidayDate(now) {
     const day = now.getDay();
     if (day === 0 || day === 6) return true; // 日・土
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    const key = `${y}-${m}-${d}`;
+    const key = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
     // 年末年始（12/29〜1/3）も休日ダイヤ扱い
-    if ((m === '12' && Number(d) >= 29) || (m === '01' && Number(d) <= 3)) {
+    if ((m === 12 && d >= 29) || (m === 1 && d <= 3)) {
       return true;
     }
     return Boolean(jpHolidays[key]);
+  }
+
+  function getPeriodInfo(nowMinutes) {
+    // 16:00 (960) 〜 翌8:40 (520) は何も表示しない
+    if (nowMinutes < 520 || nowMinutes >= 960) return null;
+    if (nowMinutes < 530) return { label: 'SHR', isBreak: false };         // 8:40〜8:50
+    if (nowMinutes < 620) return { label: '1・2限目', isBreak: false };    // 8:50〜10:20
+    if (nowMinutes < 630) return { label: '休み時間', isBreak: true };     // 10:20〜10:30
+    if (nowMinutes < 720) return { label: '3・4限目', isBreak: false };    // 10:30〜12:00
+    if (nowMinutes < 770) return { label: '5・6限目', isBreak: false };    // 12:00〜12:50
+    if (nowMinutes < 860) return { label: '休み時間', isBreak: true };     // 12:50〜14:20
+    return { label: '7・8限目', isBreak: false };                          // 14:20〜16:00
   }
 
   function findNextDeparture(list, nowMinutes) {
@@ -1218,9 +1599,46 @@
 
   function updateClockAndTransit() {
     const now = new Date();
+    const y = now.getFullYear();
+    const mo = now.getMonth() + 1;
+    const da = now.getDate();
+    const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+    const wd = weekdays[now.getDay()];
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
+
+    // 日付・曜日・祝日名の更新
+    const dateEl = document.getElementById('live-date');
+    if (dateEl) {
+      dateEl.textContent = `${y}年${mo}月${da}日（${wd}）`;
+    }
+    const todayKey = formatDateKey(y, now.getMonth(), da);
+    const holidayEl = document.getElementById('live-holiday');
+    if (holidayEl) {
+      const hName = jpHolidays[todayKey];
+      if (hName) {
+        holidayEl.textContent = `【祝日：${hName}】`;
+        holidayEl.style.display = 'inline-block';
+      } else {
+        holidayEl.textContent = '';
+        holidayEl.style.display = 'none';
+      }
+    }
+
+    // カレンダーの当日イベント表示
+    const eventsWrap = document.getElementById('live-events-wrap');
+    const eventsEl = document.getElementById('live-events');
+    if (eventsWrap && eventsEl) {
+      const todayEvents = CALENDAR_EVENTS[todayKey] || [];
+      if (todayEvents.length > 0) {
+        eventsEl.innerHTML = '<strong>本日の予定：</strong>' + todayEvents.join(' / ');
+        eventsWrap.style.display = 'block';
+      } else {
+        eventsEl.innerHTML = '';
+        eventsWrap.style.display = 'none';
+      }
+    }
 
     // クロック更新
     const clockEl = document.getElementById('live-clock');
@@ -1237,15 +1655,212 @@
       badgeEl.classList.toggle('holiday', holiday);
     }
 
-    // 次の便を算出して表示
+    // 時限・休み時間の表示更新（平日シフトのときのみ表示）
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const periodWrap = document.getElementById('period-wrap');
+    const periodEl = document.getElementById('live-period');
+    if (periodWrap && periodEl) {
+      const period = holiday ? null : getPeriodInfo(nowMinutes);
+      if (period) {
+        periodEl.textContent = period.label;
+        periodEl.classList.toggle('break-time', period.isBreak);
+        periodWrap.style.display = 'block';
+      } else {
+        periodWrap.style.display = 'none';
+      }
+    }
+
+    // 次の便を算出して表示
     renderNextCell('next-bus-obatake', findNextDeparture(TIMETABLE.bus_obatake[shiftKey], nowMinutes));
     renderNextCell('next-bus-tachibana', findNextDeparture(TIMETABLE.bus_tachibana[shiftKey], nowMinutes));
     renderNextCell('next-jr-iwakuni', findNextDeparture(TIMETABLE.jr_iwakuni[shiftKey], nowMinutes));
     renderNextCell('next-jr-yanai', findNextDeparture(TIMETABLE.jr_yanai[shiftKey], nowMinutes));
   }
 
+  // 6. カレンダー描画（今月 → 翌月 → 前月、日曜始まり）
+  function buildMonthCalendarHtml(year, monthZeroBased, tagLabel, todayKey) {
+    const firstDay = new Date(year, monthZeroBased, 1);
+    const lastDate = new Date(year, monthZeroBased + 1, 0).getDate();
+    const startWeekday = firstDay.getDay(); // 0=日 〜 6=土
+    const monthNum = monthZeroBased + 1;
+
+    let html = `<h2>${tagLabel}（${year}年${monthNum}月）</h2>`;
+    html += `<div class="cal-block">`;
+    html += `<table class="cal-table">`;
+    html += `<tr><th class="sun">日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th></tr>`;
+
+    let day = 1;
+    const totalCells = Math.ceil((startWeekday + lastDate) / 7) * 7;
+    for (let i = 0; i < totalCells; i++) {
+      if (i % 7 === 0) html += `<tr>`;
+      if (i < startWeekday || day > lastDate) {
+        html += `<td class="empty"></td>`;
+      } else {
+        const key = formatDateKey(year, monthZeroBased, day);
+        const wd = i % 7;
+        const hName = jpHolidays[key] || '';
+        const events = CALENDAR_EVENTS[key] || [];
+        const classes = [];
+        if (wd === 0 || hName) classes.push('sun');
+        else if (wd === 6) classes.push('sat');
+        if (hName) classes.push('is-holiday');
+        if (key === todayKey) classes.push('today');
+
+        html += `<td class="${classes.join(' ')}">`;
+        html += `<div class="cal-day">${day}</div>`;
+        if (hName) {
+          html += `<div class="cal-holiday">${hName}</div>`;
+        }
+        for (const ev of events) {
+          html += `<div class="cal-event">${ev}</div>`;
+        }
+        html += `</td>`;
+        day++;
+      }
+      if (i % 7 === 6) html += `</tr>`;
+    }
+
+    html += `</table></div>`;
+    return html;
+  }
+
+  function renderCalendars() {
+    const container = document.getElementById('calendar-container');
+    if (!container) return;
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const todayKey = formatDateKey(y, m, now.getDate());
+
+    const cur = new Date(y, m, 1);
+    const next = new Date(y, m + 1, 1);
+    const prev = new Date(y, m - 1, 1);
+
+    container.innerHTML =
+      buildMonthCalendarHtml(cur.getFullYear(), cur.getMonth(), '今月', todayKey) +
+      buildMonthCalendarHtml(next.getFullYear(), next.getMonth(), '翌月', todayKey) +
+      buildMonthCalendarHtml(prev.getFullYear(), prev.getMonth(), '先月', todayKey);
+  }
+
+  // 7. R08後期時間割（I1〜I5, D1, D2）
+  // セル形式: [colspan, 科目名, 教員名(任意), 種別('hoko'=補講, 'empty'=空欄, ''=通常)]
+  const CLASS_TIMETABLE = {
+    1: {
+      name: '月曜日',
+      rows: [
+        { cls: 'I1', cells: [[2,'【総英1】','中原',''], [2,'【数学1】','テーラ',''], [2,'【数学2】','片岡',''], [1,'HR','渡邊暁・末次',''], [1,'補講','','hoko']] },
+        { cls: 'I2', cells: [[2,'【プロ2】','重本',''], [2,'【電回】','山田',''], [2,'【総英2】','井口',''], [1,'HR','井口・中原',''], [1,'補講','','hoko']] },
+        { cls: 'I3', cells: [[2,'【数学6】','鶴田',''], [2,'【計ア】','北風',''], [2,'【応物1】','渡邊暁',''], [1,'HR','大久保・重本',''], [1,'補講','','hoko']] },
+        { cls: 'I4', cells: [[2,'【DB】','尾崎',''], [2,'【保体】','幸田',''], [2,'【実験】','',''], [1,'HR','尾崎・高橋',''], [1,'補講','','hoko']] },
+        { cls: 'I5', cells: [[2,'【通信】','譲原',''], [2,'【経営】','石原',''], [2,'【コ解】','北風',''], [1,'HR','山田・北風',''], [1,'補講','','hoko']] },
+        { cls: 'D1', cells: [[2,'【応数特Ⅰ】','四丸',''], [2,'【創演】','長谷川/永野',''], [4,'【特別研究Ⅰ】','','']] },
+        { cls: 'D2', cells: [[2,'','','empty'], [2,'【特別研究Ⅱ】','',''], [2,'【エネシス】','鶴',''], [2,'','','empty']] }
+      ]
+    },
+    2: {
+      name: '火曜日',
+      rows: [
+        { cls: 'I1', cells: [[2,'【地理】','宮田・島田',''], [2,'【実験】','',''], [2,'【数学1】','テーラ',''], [2,'【化学1】','杉村','']] },
+        { cls: 'I2', cells: [[2,'【数4】','河本',''], [2,'【体育2】','吉積',''], [2,'【情構】','小田',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I3', cells: [[2,'【データ・AI】','重本',''], [2,'【総英3】','池上',''], [2,'【政経】','野本',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I4', cells: [[2,'【CN】','高橋',''], [2,'【制御】','杉野',''], [2,'第2外・劉<br>技術英・中原<br>日言・牛見','',''], [2,'【生管/応物Ⅱ】','石原/末次','']] },
+        { cls: 'I5', cells: [[2,'【信処】','杉野',''], [2,'【セキュ】','高橋',''], [2,'OR','石原',''], [2,'【数値】','小田','']] },
+        { cls: 'D1', cells: [[2,'【応画工】','尾崎',''], [2,'【生管特】','石原',''], [2,'【応処】','重本',''], [2,'【通信工】','高橋','']] },
+        { cls: 'D2', cells: [[2,'','','empty'], [2,'','','empty'], [4,'【特別研究Ⅱ】','','']] }
+      ]
+    },
+    3: {
+      name: '水曜日',
+      rows: [
+        { cls: 'I1', cells: [[2,'【リテラシー】','尾崎',''], [2,'【国語1】','牛見',''], [2,'【世界史】','島田',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I2', cells: [[2,'【数学3】','鶴田',''], [2,'【物理2】','渡邊暁',''], [2,'【国語3】','大久保',''], [1,'【総英2】','井口',''], [1,'補講','','hoko']] },
+        { cls: 'I3', cells: [[2,'【信処】','杉野',''], [2,'【実験】','',''], [2,'【プロ3】','岡村',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I4', cells: [[2,'【デ電】','山田',''], [2,'【哲学】','野本',''], [2,'【情理】','北風',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I5', cells: [[2,'OR','石原',''], [2,'【保体】','河村',''], [4,'卒研','','']] },
+        { cls: 'D1', cells: [[2,'【DS】','小林心',''], [1,'【VOL】','幸田',''], [1,'補講','','hoko'], [2,'【特別実験】','',''], [2,'【技倫】','野本','']] },
+        { cls: 'D2', cells: [[2,'','','empty'], [2,'【産業論】','増山',''], [4,'【特別研究Ⅱ】','','']] }
+      ]
+    },
+    4: {
+      name: '木曜日',
+      rows: [
+        { cls: 'I1', cells: [[2,'【物理1】','渡邊暁',''], [2,'【体育1】','吉積',''], [2,'【英語C1】','池上',''], [1,'【総英1】','中原',''], [1,'補講','','hoko']] },
+        { cls: 'I2', cells: [[2,'【情演・創演1】','杉野・北風・高橋・末次',''], [2,'【日本史】','島田',''], [2,'【数学3】','鶴田',''], [2,'【化学2】','杉村','']] },
+        { cls: 'I3', cells: [[2,'【電子・論理】','山田',''], [2,'【国語4】','牛見',''], [2,'【数学5】','四丸',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I4', cells: [[2,'【数計】','石原',''], [2,'【情理】','北風',''], [2,'【英語】','中原',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I5', cells: [[2,'【シス制】','岡野内',''], [1,'補講','','hoko'], [1,'補講','','hoko'], [4,'卒研','','']] },
+        { cls: 'D1', cells: [[2,'【実技英】','井口',''], [2,'【CS】','杉野',''], [2,'【特別実験】','',''], [2,'【特別研究Ⅰ】','','']] },
+        { cls: 'D2', cells: [[2,'','','empty'], [2,'【人間感性】','浅川',''], [4,'【特別研究Ⅱ】','','']] }
+      ]
+    },
+    5: {
+      name: '金曜日',
+      rows: [
+        { cls: 'I1', cells: [[2,'【国語2】','大久保',''], [2,'【プロ1】','末次',''], [2,'【保健】','吉積',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I2', cells: [[2,'【実験】','',''], [2,'【英語C2】','エドワーズ',''], [2,'【倫理】','宮田・野本',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
+        { cls: 'I3', cells: [[2,'【情数】','北風',''], [2,'【英語W】','松島',''], [2,'【体育3】','幸田',''], [2,'【数学5】','四丸','']] },
+        { cls: 'I4', cells: [[2,'【情セ】','高橋',''], [2,'【データ構】','重本',''], [2,'【創演Ⅱ】','',''], [2,'【応数】','片岡','']] },
+        { cls: 'I5', cells: [[2,'【信処】','杉野',''], [2,'【工力】','渡邊武',''], [2,'【CAD・CAM】','藤井',''], [2,'【情演】','','']] },
+        { cls: 'D1', cells: [[2,'【機シス】','神田',''], [2,'【特別実験】','',''], [2,'【実英Ⅰ】','井口',''], [2,'【電制】','岡野内','']] },
+        { cls: 'D2', cells: [[2,'','','empty'], [2,'【環境】','杉村',''], [4,'【特別研究Ⅱ】','','']] }
+      ]
+    }
+  };
+
+  function renderClassTimetable() {
+    const container = document.getElementById('timetable-container');
+    if (!container) return;
+    const wd = new Date().getDay(); // 0=日, 1=月..5=金, 6=土
+    const baseOrder = [1, 2, 3, 4, 5];
+    let order = baseOrder;
+    if (wd >= 1 && wd <= 5) {
+      const idx = baseOrder.indexOf(wd);
+      order = baseOrder.slice(idx).concat(baseOrder.slice(0, idx));
+    }
+
+    let out = '';
+    for (const dayNum of order) {
+      const dayData = CLASS_TIMETABLE[dayNum];
+      const isToday = (dayNum === wd);
+      out += `<div class="tt-day-block">`;
+      out += `<h3>${dayData.name}${isToday ? '<span class="tt-today-tag">本日</span>' : ''}</h3>`;
+      out += `<div class="tt-wrap"><table class="tt-table">`;
+      out += `<tr><th class="tt-class-col">クラス</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr>`;
+      for (const row of dayData.rows) {
+        out += `<tr><th class="tt-class-col">${row.cls}</th>`;
+        for (const [span, subj, teacher, kind] of row.cells) {
+          const isShigemoto =
+            (teacher && teacher.includes('重本')) ||
+            (subj && subj.includes('重本')) ||
+            (row.cls === 'I5' && subj.includes('卒研')) ||
+            (row.cls === 'D1' && subj.includes('特別実験')) ||
+            (['I2', 'I3', 'I4'].includes(row.cls) && subj.includes('実験'));
+          const tdClasses = [];
+          if (kind) tdClasses.push(`tt-${kind}`);
+          if (isShigemoto) tdClasses.push('tt-shigemoto');
+          const clsAttr = tdClasses.length > 0 ? ` class="${tdClasses.join(' ')}"` : '';
+          const spanAttr = span > 1 ? ` colspan="${span}"` : '';
+          let inner = '';
+          if (kind === 'hoko') {
+            inner = subj;
+          } else if (kind !== 'empty') {
+            inner = `<span class="tt-subj">${subj}</span>`;
+            if (teacher) {
+              inner += `<span class="tt-teacher">${teacher}</span>`;
+            }
+          }
+          out += `<td${spanAttr}${clsAttr}>${inner}</td>`;
+        }
+        out += `</tr>`;
+      }
+      out += `</table></div></div>`;
+    }
+    container.innerHTML = out;
+  }
+
   updateClockAndTransit();
+  renderCalendars();
+  renderClassTimetable();
   setInterval(updateClockAndTransit, 1000);
 </script>
 
