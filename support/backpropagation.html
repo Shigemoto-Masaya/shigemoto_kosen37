@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>誤差逆伝播法（Backpropagation）インタラクティブ解説</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card-bg: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --orange: #ea580c;
+    --orange-hover: #c2410c;
+    --orange-soft: #fff7ed;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 16px 22px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ヘッダー */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border-bottom: 3px solid var(--orange);
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+
+  .title-block h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .title-block h1 .hl {
+    color: var(--orange);
+  }
+
+  .title-block p {
+    font-size: 0.92rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* 上部モード切替タブ */
+  .tabs {
+    display: inline-flex;
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 800;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    background: var(--orange);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  /* 共通カード */
+  .card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+
+  .card-white {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 1.06rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .badge-blue   { background: var(--blue-soft);   color: var(--blue);   border: 1px solid #bfdbfe; }
+  .badge-orange { background: var(--orange-soft); color: var(--orange); border: 1px solid #fed7aa; }
+  .badge-green  { background: var(--green-soft);  color: var(--green);  border: 1px solid #a7f3d0; }
+  .badge-red    { background: var(--red-soft);    color: var(--red);    border: 1px solid #fecaca; }
+
+  /* ボタン */
+  .btn {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    padding: 9px 14px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--orange);
+    color: var(--orange);
+    transform: translateY(-1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--orange-hover);
+    border-color: var(--orange-hover);
+    color: #ffffff;
+  }
+
+  .btn-blue {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+
+  .btn-blue:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+
+  /* タブ1レイアウト */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 1024px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .canvas-box {
+    width: 100%;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* フェーズ進行バー */
+  .phase-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .phase-pill {
+    text-align: center;
+    padding: 7px 6px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .phase-pill.p-forward  { background: var(--blue-soft);   border-color: var(--blue);   color: var(--blue); }
+  .phase-pill.p-loss     { background: var(--red-soft);    border-color: var(--red);    color: var(--red); }
+  .phase-pill.p-backward { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); }
+  .phase-pill.p-update   { background: var(--green-soft);  border-color: var(--green);  color: var(--green); }
+
+  /* 操作パネル */
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ctrl-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 98px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .slider-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--orange);
+    cursor: pointer;
+  }
+
+  .val-chip {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 0.84rem;
+  }
+
+  .select-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-bottom: 7px;
+  }
+
+  .select-row select {
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* 右カラム */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .explain-box {
+    background: #ffffff;
+    border-left: 5px solid var(--orange);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .explain-step-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--orange);
+    margin-bottom: 5px;
+  }
+
+  .explain-body {
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .formula-display {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    font-family: "Times New Roman", "Cambria Math", "Hiragino Sans", serif;
+    text-align: center;
+    color: var(--text);
+    overflow-x: auto;
+  }
+
+  /* 信用割当バー */
+  .credit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .credit-row {
+    display: grid;
+    grid-template-columns: 76px 1fr 70px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .credit-track {
+    height: 14px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .credit-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--orange);
+    transition: width 0.25s ease;
+  }
+
+  .credit-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  /* 凡例 */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* タブ2：勾配消失・爆発 */
+  .vanish-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .preset-btn {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .preset-btn.active {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+    color: var(--orange);
+  }
+
+  .vanish-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .vanish-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bar-chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .layer-bar-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 92px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .layer-bar-track {
+    height: 22px;
+    background: #e2e8f0;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+
+  .layer-bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.25s ease;
+  }
+
+  .layer-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 下部：G検定ポイント整理 */
+  .summary-section {
+    margin-top: 22px;
+  }
+
+  .points-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 980px) {
+    .points-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .points-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .point-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-top: 4px solid var(--orange);
+    border-radius: 12px;
+    padding: 13px 15px;
+  }
+
+  .point-card h3 {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--orange);
+    margin-bottom: 6px;
+  }
+
+  .point-card p {
+    font-size: 0.86rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .point-card strong {
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1><span class="hl">誤差逆伝播法</span>（Backpropagation）インタラクティブ解説</h1>
+    <p>順伝播 → 誤差計算 → 誤差逆伝播（連鎖律）→ 重み更新の流れと、勾配消失・爆発問題を動かして体感しよう</p>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabBtn1" onclick="switchTab(1)">① 誤差逆伝播の仕組み（2-3-1）</button>
+    <button class="tab-btn" id="tabBtn2" onclick="switchTab(2)">② 勾配消失・爆発を体験（深い6層）</button>
+  </div>
+</header>
+
+<!-- ==================== タブ1：基本 2-3-1 ネットワーク ==================== -->
+<section id="tabPanel1" class="tab-panel active">
+  <div class="main-grid">
+    <!-- 左ペイン：ネットワーク図＆操作 -->
+    <div class="card">
+      <div class="card-title">
+        <span>ニューラルネットワーク（2-3-1）の学習サイクル</span>
+        <span class="badge badge-orange" id="epochBadge">学習回数: 0 回</span>
+      </div>
+
+      <!-- 4フェーズインジケーター -->
+      <div class="phase-bar">
+        <div class="phase-pill" id="pill1">Phase 1：順伝播</div>
+        <div class="phase-pill" id="pill2">Phase 2：誤差計算</div>
+        <div class="phase-pill" id="pill3">Phase 3：誤差逆伝播</div>
+        <div class="phase-pill" id="pill4">Phase 4：重み更新</div>
+      </div>
+
+      <!-- メインネットワークCanvas -->
+      <div class="canvas-box">
+        <canvas id="netCanvas" width="840" height="470"></canvas>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-item"><span class="dot" style="background:var(--blue);"></span>青エッジ：正の重み / 順伝播パルス</span>
+        <span class="legend-item"><span class="dot" style="background:var(--red);"></span>赤エッジ：負の重み / 誤差</span>
+        <span class="legend-item"><span class="dot" style="background:var(--orange);"></span>橙パルス・発光：誤差逆伝播（勾配が大きいほど太く発光）</span>
+      </div>
+
+      <!-- 操作ボタン -->
+      <div class="action-row">
+        <button class="btn btn-primary" id="btnAutoCycle" onclick="runAutoCycle()">▶ 1サイクル自動再生</button>
+        <button class="btn btn-blue" id="btnNextStep" onclick="nextManualStep()">⏭ 次のステップへ</button>
+        <button class="btn" id="btnTrain50" onclick="runTrain50()">⏩ 連続学習（50回）</button>
+        <button class="btn" id="btnResetNet" onclick="resetNetwork()">↺ 初期値リセット</button>
+      </div>
+
+      <!-- スライダー＆活性化関数設定 -->
+      <div class="controls-grid">
+        <div class="ctrl-panel">
+          <div class="slider-row">
+            <span>入力 x₁</span>
+            <input type="range" id="slX1" min="0" max="1" step="0.05" value="0.80" oninput="onInputChanged()">
+            <span class="val-chip" id="valX1">0.80</span>
+          </div>
+          <div class="slider-row">
+            <span>入力 x₂</span>
+            <input type="range" id="slX2" min="0" max="1" step="0.05" value="0.30" oninput="onInputChanged()">
+            <span class="val-chip" id="valX2">0.30</span>
+          </div>
+          <div class="slider-row">
+            <span>正解値 t</span>
+            <input type="range" id="slT" min="0" max="1" step="0.05" value="0.90" oninput="onInputChanged()">
+            <span class="val-chip" id="valT">0.90</span>
+          </div>
+        </div>
+
+        <div class="ctrl-panel">
+          <div class="select-row">
+            <span>隠れ層の活性化関数</span>
+            <select id="selAct" onchange="onInputChanged()">
+              <option value="sigmoid">Sigmoid（シグモイド）</option>
+              <option value="tanh">tanh（双曲線正接）</option>
+              <option value="relu">ReLU（ランプ関数）</option>
+            </select>
+          </div>
+          <div class="slider-row">
+            <span>学習率 η</span>
+            <input type="range" id="slLR" min="0.05" max="1.50" step="0.05" value="0.60" oninput="onParamChanged()">
+            <span class="val-chip" id="valLR">0.60</span>
+          </div>
+          <div class="slider-row">
+            <span>再生スピード</span>
+            <input type="range" id="slSpeed" min="1" max="5" step="1" value="3" oninput="onParamChanged()">
+            <span class="val-chip" id="valSpeed">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右ペイン：ステップ解説・信用割当・誤差推移 -->
+    <div class="right-col">
+      <!-- 現在のステップ解説 -->
+      <div class="card">
+        <div class="card-title">
+          <span>現在のステップ解説</span>
+          <span class="badge badge-blue" id="phaseStatusBadge">待機中</span>
+        </div>
+        <div class="explain-box" id="explainBox">
+          <div class="explain-step-title" id="explainTitle">学習を開始しましょう</div>
+          <div class="explain-body" id="explainBody">
+            「▶ 1サイクル自動再生」または「⏭ 次のステップへ」を押すと、順伝播から誤差逆伝播・重み更新までの計算過程を順番にアニメーション表示します。
+          </div>
+          <div class="formula-display" id="explainFormula">
+            連鎖律： ∂E/∂w = (∂E/∂y) · (∂y/∂z) · (∂z/∂w)
+          </div>
+        </div>
+      </div>
+
+      <!-- 信用割当ランキング -->
+      <div class="card">
+        <div class="card-title">
+          <span>信用割当（誤差への寄与度 |∂E/∂w|）</span>
+          <span class="badge badge-orange">上位5つの重み</span>
+        </div>
+        <div class="credit-list" id="creditList">
+          <!-- JSで更新 -->
+        </div>
+      </div>
+
+      <!-- 誤差 E の推移グラフ -->
+      <div class="card">
+        <div class="card-title">
+          <span>誤差 E = ½(y − t)² の推移</span>
+          <span class="badge badge-red" id="currentLossBadge">E = -</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="lossCanvas" width="460" height="170"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== タブ2：勾配消失・爆発を体験（深い6層） ==================== -->
+<section id="tabPanel2" class="tab-panel">
+  <div class="card">
+    <div class="card-title">
+      <span>深い6層ネットワークでの誤差逆伝播（勾配消失・爆発の比較）</span>
+      <span class="badge badge-orange" id="vanishModeBadge">シグモイド関数（勾配消失）</span>
+    </div>
+
+    <!-- 設定選択ボタン -->
+    <div class="vanish-controls">
+      <button class="preset-btn active" id="vp-sigmoid" onclick="setVanishPreset('sigmoid')">① シグモイド関数（微分最大 0.25）</button>
+      <button class="preset-btn" id="vp-tanh" onclick="setVanishPreset('tanh')">② tanh関数（微分最大 1.0）</button>
+      <button class="preset-btn" id="vp-relu" onclick="setVanishPreset('relu')">③ ReLU関数（微分 1.0）</button>
+      <button class="preset-btn" id="vp-explode" onclick="setVanishPreset('explode')">④ 重みが大きすぎる場合（勾配爆発）</button>
+      <button class="btn btn-primary" id="btnRunVanish" onclick="runVanishAnimation()" style="margin-left:auto;">▶ 誤差を逆伝播させる</button>
+    </div>
+
+    <div class="vanish-grid">
+      <!-- 6層直列ネットワークCanvas -->
+      <div class="canvas-box">
+        <canvas id="deepCanvas" width="760" height="360"></canvas>
+      </div>
+
+      <!-- 各層に届く勾配の大きさ棒グラフ -->
+      <div class="card-white">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span>各層に届く勾配の大きさ（出力層 = 1.000）</span>
+        </div>
+        <div class="bar-chart-list" id="deepBarList">
+          <!-- JSで描画 -->
+        </div>
+        <div class="explain-box" style="margin-top:14px;" id="vanishExplainBox">
+          <div class="explain-step-title" id="vanishExplainTitle">シグモイド関数による勾配消失問題</div>
+          <div class="explain-body" id="vanishExplainBody" style="margin-bottom:0;">
+            シグモイド関数の微分は最大でも 0.25 しかありません。層を1つさかのぼるごとに勾配が 0.25 倍以下になるため、入力層付近ではほぼ 0 に消えてしまい、重みが更新できなくなります。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 下部：G検定のポイント整理 ==================== -->
+<section class="summary-section card">
+  <div class="card-title" style="margin-bottom:4px;">
+    <span>G検定のポイント整理：誤差逆伝播法と活性化関数</span>
+    <span class="badge badge-green">試験頻出キーワード</span>
+  </div>
+  <div class="points-grid">
+    <div class="point-card">
+      <h3>1. 誤差逆伝播法の要約</h3>
+      <p><strong>勾配降下法</strong>でニューラルネットワークを学習する際、膨大なパラメータに対する<strong>微分（勾配）計算を出力側から逆向きに効率よく求める</strong>アルゴリズムです。</p>
+    </div>
+    <div class="point-card">
+      <h3>2. 連鎖律（Chain Rule）</h3>
+      <p>合成関数の微分法則 <strong>∂E/∂w = (∂E/∂y)(∂y/∂z)(∂z/∂w)</strong> を使い、後ろの層で計算した勾配を前の層へ掛け算で再利用することで計算量を劇的に減らします。</p>
+    </div>
+    <div class="point-card">
+      <h3>3. 信用割当問題の解決</h3>
+      <p>出力の誤差に対して<strong>「どのニューロン・重みがどれだけ原因になっているか」</strong>を数値（勾配）で特定できるため、<strong>信用割当問題</strong>を解決できます。</p>
+    </div>
+    <div class="point-card">
+      <h3>4. 勾配消失・爆発とReLU</h3>
+      <p>層が深いと掛け算の繰り返しで勾配が0になる<strong>勾配消失</strong>や発散する<strong>勾配爆発</strong>が起きます。微分が1で減衰しない<strong>ReLU関数</strong>の採用がブレークスルーとなりました。</p>
+    </div>
+  </div>
+</section>
+
+<script>
+// =========================================================================
+// ユーティリティ：活性化関数と微分
+// =========================================================================
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+function dSigmoid(x) { const s = sigmoid(x); return s * (1 - s); }
+
+function actFn(x, type) {
+  if (type === 'tanh') return Math.tanh(x);
+  if (type === 'relu') return Math.max(0, x);
+  return sigmoid(x);
+}
+
+function dActFn(x, type) {
+  if (type === 'tanh') { const t = Math.tanh(x); return 1 - t * t; }
+  if (type === 'relu') return x > 0 ? 1 : 0;
+  return dSigmoid(x);
+}
+
+// =========================================================================
+// タブ切替
+// =========================================================================
+function switchTab(num) {
+  document.getElementById('tabBtn1').classList.toggle('active', num === 1);
+  document.getElementById('tabBtn2').classList.toggle('active', num === 2);
+  document.getElementById('tabPanel1').classList.toggle('active', num === 1);
+  document.getElementById('tabPanel2').classList.toggle('active', num === 2);
+  if (num === 1) {
+    renderNetwork();
+    renderLossChart();
+  } else {
+    renderDeepNetwork();
+  }
+}
+
+// =========================================================================
+// タブ1：基本 2-3-1 ネットワークの状態と数学計算
+// =========================================================================
+const INITIAL_W_IH = [
+  [ 0.65, -0.45,  0.80], // x1 -> h1, h2, h3
+  [-0.35,  0.75,  0.40]  // x2 -> h1, h2, h3
+];
+const INITIAL_W_HO = [0.70, -0.60, 0.50]; // h1, h2, h3 -> y
+
+const net = {
+  x: [0.80, 0.30],
+  t: 0.90,
+  lr: 0.60,
+  act: 'sigmoid',
+  speed: 3,
+  epoch: 0,
+  wIH: INITIAL_W_IH.map(r => [...r]),
+  wHO: [...INITIAL_W_HO],
+  // 計算結果
+  zH: [0, 0, 0],
+  h:  [0, 0, 0],
+  zO: 0,
+  y:  0,
+  loss: 0,
+  // 勾配
+  dE_dy: 0,
+  deltaO: 0,
+  gradHO: [0, 0, 0],
+  deltaH: [0, 0, 0],
+  gradIH: [[0,0,0],[0,0,0]],
+  // 更新量ポップアップ用
+  lastDeltaHO: [0, 0, 0],
+  lastDeltaIH: [[0,0,0],[0,0,0]],
+  lossHistory: [],
+  // アニメーション状態
+  phase: 0,          // 0:待機, 1:順伝播, 2:誤差, 3:逆伝播, 4:重み更新
+  animProgress: 1.0, // 0.0 -> 1.0
+  isAnimating: false,
+  autoCycle: false,
+  train50Active: false,
+  rafId: null
+};
+
+// 順伝播計算
+function computeForward() {
+  for (let j = 0; j < 3; j++) {
+    net.zH[j] = net.wIH[0][j] * net.x[0] + net.wIH[1][j] * net.x[1];
+    net.h[j]  = actFn(net.zH[j], net.act);
+  }
+  net.zO = net.wHO[0] * net.h[0] + net.wHO[1] * net.h[1] + net.wHO[2] * net.h[2];
+  // 出力層は0〜1の正解値tと合わせるためシグモイドを使用
+  net.y = sigmoid(net.zO);
+  net.loss = 0.5 * (net.y - net.t) * (net.y - net.t);
+}
+
+// 誤差逆伝播（連鎖律）計算
+function computeBackward() {
+  net.dE_dy = net.y - net.t;
+  net.deltaO = net.dE_dy * dSigmoid(net.zO);
+  for (let j = 0; j < 3; j++) {
+    net.gradHO[j] = net.deltaO * net.h[j];
+    net.deltaH[j] = net.deltaO * net.wHO[j] * dActFn(net.zH[j], net.act);
+    net.gradIH[0][j] = net.deltaH[j] * net.x[0];
+    net.gradIH[1][j] = net.deltaH[j] * net.x[1];
+  }
+}
+
+// 重み更新
+function applyWeightUpdate() {
+  for (let j = 0; j < 3; j++) {
+    const dHO = -net.lr * net.gradHO[j];
+    net.lastDeltaHO[j] = dHO;
+    net.wHO[j] += dHO;
+    for (let i = 0; i < 2; i++) {
+      const dIH = -net.lr * net.gradIH[i][j];
+      net.lastDeltaIH[i][j] = dIH;
+      net.wIH[i][j] += dIH;
+    }
+  }
+  net.epoch += 1;
+  computeForward();
+  net.lossHistory.push(net.loss);
+  if (net.lossHistory.length > 120) net.lossHistory.shift();
+}
+
+// =========================================================================
+// タブ1：Canvas描画（2-3-1 ネットワーク）
+// =========================================================================
+const netCanvas = document.getElementById('netCanvas');
+const nCtx = netCanvas.getContext('2d');
+
+const POS = {
+  in:  [{ x: 110, y: 150 }, { x: 110, y: 320 }],
+  hid: [{ x: 355, y: 95  }, { x: 355, y: 235 }, { x: 355, y: 375 }],
+  out: { x: 600, y: 235 },
+  err: { x: 755, y: 235 }
+};
+
+function drawArrowLine(ctx, x1, y1, x2, y2, color, width) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPulseDot(ctx, x1, y1, x2, y2, t, color, radius = 8) {
+  if (t < 0 || t > 1) return;
+  const px = x1 + (x2 - x1) * t;
+  const py = y1 + (y2 - y1) * t;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(px, py, radius * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawNode(ctx, x, y, r, fill, stroke, topLabel, valText, highlight = false) {
+  ctx.save();
+  if (highlight) {
+    ctx.shadowColor = stroke;
+    ctx.shadowBlur = 16;
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = highlight ? 4.5 : 3;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 13px "Hiragino Sans", sans-serif';
+  ctx.fillText(topLabel, x, y - 12);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 17px "Hiragino Sans", sans-serif';
+  ctx.fillText(valText, x, y + 10);
+  ctx.restore();
+}
+
+function drawEdgeLabel(ctx, x1, y1, x2, y2, frac, text, bgColor, textColor) {
+  const lx = x1 + (x2 - x1) * frac;
+  const ly = y1 + (y2 - y1) * frac;
+  ctx.save();
+  ctx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  const w = ctx.measureText(text).width + 10;
+  const h = 20;
+  ctx.fillStyle = bgColor;
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(lx - w / 2, ly - h / 2, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, lx, ly + 0.5);
+  ctx.restore();
+}
+
+function renderNetwork() {
+  const W = netCanvas.width;
+  const H = netCanvas.height;
+  nCtx.clearRect(0, 0, W, H);
+
+  // 層タイトル
+  nCtx.save();
+  nCtx.fillStyle = '#64748b';
+  nCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+  nCtx.textAlign = 'center';
+  nCtx.fillText('入力層 (x)', POS.in[0].x, 30);
+  nCtx.fillText('隠れ層 (h)', POS.hid[0].x, 30);
+  nCtx.fillText('出力層 (y)', POS.out.x, 30);
+  nCtx.fillText('誤差 (E)', POS.err.x, 30);
+  nCtx.restore();
+
+  // 最大勾配（逆伝播時の発光スケーリング用）
+  let maxGrad = 0.01;
+  for (let j = 0; j < 3; j++) {
+    maxGrad = Math.max(maxGrad, Math.abs(net.gradHO[j]), Math.abs(net.gradIH[0][j]), Math.abs(net.gradIH[1][j]));
+  }
+
+  const p = net.animProgress;
+  const isForward  = (net.phase === 1);
+  const isLoss     = (net.phase === 2);
+  const isBackward = (net.phase === 3);
+  const isUpdate   = (net.phase === 4);
+
+  // 1. エッジ描画：入力層 -> 隠れ層
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < 3; j++) {
+      const a = POS.in[i];
+      const b = POS.hid[j];
+      const w = net.wIH[i][j];
+      const g = net.gradIH[i][j];
+      let color = w >= 0 ? 'rgba(37, 99, 235, 0.55)' : 'rgba(220, 38, 38, 0.55)';
+      let width = Math.min(7, Math.max(1.5, Math.abs(w) * 3.2));
+
+      if (isBackward && p > 0.45) {
+        const intensity = Math.abs(g) / maxGrad;
+        color = `rgba(234, 88, 12, ${0.3 + intensity * 0.7})`;
+        width = 2 + intensity * 6.5;
+      }
+
+      drawArrowLine(nCtx, a.x, a.y, b.x, b.y, color, width);
+
+      // パルス描画
+      if (isForward && p <= 0.55) {
+        drawPulseDot(nCtx, a.x, a.y, b.x, b.y, p / 0.55, '#2563eb', 7);
+      } else if (isBackward && p >= 0.48) {
+        const bp = (p - 0.48) / 0.52;
+        const r = 4.5 + (Math.abs(g) / maxGrad) * 5.5;
+        drawPulseDot(nCtx, b.x, b.y, a.x, a.y, bp, '#ea580c', r);
+      }
+
+      // ラベル位置をずらして重なり防止
+      const frac = (i === 0) ? (j === 0 ? 0.34 : j === 1 ? 0.28 : 0.24) : (j === 0 ? 0.74 : j === 1 ? 0.70 : 0.65);
+      if (isBackward && p > 0.65) {
+        drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `∂=${g.toFixed(3)}`, '#fff7ed', '#c2410c');
+      } else if (isUpdate) {
+        const dw = net.lastDeltaIH[i][j];
+        const sign = dw >= 0 ? '+' : '';
+        drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `Δ${sign}${dw.toFixed(3)}`, '#ecfdf5', '#047857');
+      } else {
+        drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `w=${w.toFixed(2)}`, '#ffffff', '#334155');
+      }
+    }
+  }
+
+  // 2. エッジ描画：隠れ層 -> 出力層
+  for (let j = 0; j < 3; j++) {
+    const a = POS.hid[j];
+    const b = POS.out;
+    const w = net.wHO[j];
+    const g = net.gradHO[j];
+    let color = w >= 0 ? 'rgba(37, 99, 235, 0.6)' : 'rgba(220, 38, 38, 0.6)';
+    let width = Math.min(7, Math.max(1.5, Math.abs(w) * 3.2));
+
+    if (isBackward) {
+      const intensity = Math.abs(g) / maxGrad;
+      color = `rgba(234, 88, 12, ${0.35 + intensity * 0.65})`;
+      width = 2 + intensity * 6.5;
+    }
+
+    drawArrowLine(nCtx, a.x, a.y, b.x, b.y, color, width);
+
+    if (isForward && p >= 0.48) {
+      drawPulseDot(nCtx, a.x, a.y, b.x, b.y, (p - 0.48) / 0.52, '#2563eb', 8);
+    } else if (isBackward && p <= 0.52) {
+      const r = 5 + (Math.abs(g) / maxGrad) * 5.5;
+      drawPulseDot(nCtx, b.x, b.y, a.x, a.y, p / 0.52, '#ea580c', r);
+    }
+
+    const frac = 0.46;
+    if (isBackward && p > 0.25) {
+      drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `∂=${g.toFixed(3)}`, '#fff7ed', '#c2410c');
+    } else if (isUpdate) {
+      const dw = net.lastDeltaHO[j];
+      const sign = dw >= 0 ? '+' : '';
+      drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `Δ${sign}${dw.toFixed(3)}`, '#ecfdf5', '#047857');
+    } else {
+      drawEdgeLabel(nCtx, a.x, a.y, b.x, b.y, frac, `v${j+1}=${w.toFixed(2)}`, '#ffffff', '#334155');
+    }
+  }
+
+  // 3. 出力層 -> 誤差ボックスの接続線
+  drawArrowLine(nCtx, POS.out.x + 36, POS.out.y, POS.err.x - 54, POS.err.y, isLoss ? '#dc2626' : '#94a3b8', isLoss ? 4 : 2.5);
+  if (isLoss) {
+    drawPulseDot(nCtx, POS.out.x + 36, POS.out.y, POS.err.x - 54, POS.err.y, p, '#dc2626', 8);
+  }
+  if (isBackward && p < 0.2) {
+    drawPulseDot(nCtx, POS.err.x - 54, POS.err.y, POS.out.x + 36, POS.out.y, p / 0.2, '#ea580c', 8);
+  }
+
+  // 4. ノード描画
+  // 入力層
+  for (let i = 0; i < 2; i++) {
+    drawNode(nCtx, POS.in[i].x, POS.in[i].y, 34, '#eff6ff', '#2563eb', `x${i+1}`, net.x[i].toFixed(2), isForward && p < 0.35);
+  }
+  // 隠れ層
+  for (let j = 0; j < 3; j++) {
+    const hl = (isForward && p >= 0.4 && p <= 0.7) || (isBackward && p >= 0.42 && p <= 0.65);
+    const stroke = (isBackward && p >= 0.42) ? '#ea580c' : '#2563eb';
+    const fill = (isBackward && p >= 0.42) ? '#fff7ed' : '#ffffff';
+    drawNode(nCtx, POS.hid[j].x, POS.hid[j].y, 34, fill, stroke, `h${j+1}`, net.h[j].toFixed(2), hl);
+  }
+  // 出力層
+  const outHl = (isForward && p > 0.8) || isLoss || (isBackward && p < 0.3);
+  const outStroke = isBackward ? '#ea580c' : (isLoss ? '#dc2626' : '#059669');
+  drawNode(nCtx, POS.out.x, POS.out.y, 36, '#ffffff', outStroke, '出力 y', net.y.toFixed(3), outHl);
+
+  // 5. 誤差ボックス
+  nCtx.save();
+  if (isLoss) {
+    nCtx.shadowColor = '#dc2626';
+    nCtx.shadowBlur = 18;
+  }
+  nCtx.fillStyle = isLoss ? '#fef2f2' : '#f8fafc';
+  nCtx.strokeStyle = isLoss ? '#dc2626' : '#cbd5e1';
+  nCtx.lineWidth = isLoss ? 3.5 : 2;
+  nCtx.beginPath();
+  nCtx.roundRect(POS.err.x - 54, POS.err.y - 54, 108, 108, 12);
+  nCtx.fill();
+  nCtx.stroke();
+  nCtx.restore();
+
+  nCtx.save();
+  nCtx.textAlign = 'center';
+  nCtx.fillStyle = '#dc2626';
+  nCtx.font = 'bold 13px "Hiragino Sans", sans-serif';
+  nCtx.fillText('誤差 E', POS.err.x, POS.err.y - 28);
+  nCtx.font = 'bold 20px "Hiragino Sans", sans-serif';
+  nCtx.fillText(net.loss.toFixed(4), POS.err.x, POS.err.y - 2);
+  nCtx.fillStyle = '#059669';
+  nCtx.font = 'bold 13px "Hiragino Sans", sans-serif';
+  nCtx.fillText(`正解 t = ${net.t.toFixed(2)}`, POS.err.x, POS.err.y + 28);
+  nCtx.restore();
+}
+
+// =========================================================================
+// タブ1：右側パネル（解説・信用割当・誤差グラフ）の更新
+// =========================================================================
+function updatePhaseUI() {
+  const pills = [1, 2, 3, 4].map(i => document.getElementById('pill' + i));
+  pills.forEach(el => el.className = 'phase-pill');
+
+  const statusBadge = document.getElementById('phaseStatusBadge');
+  const title = document.getElementById('explainTitle');
+  const body = document.getElementById('explainBody');
+  const formula = document.getElementById('explainFormula');
+  const box = document.getElementById('explainBox');
+
+  document.getElementById('epochBadge').textContent = `学習回数: ${net.epoch} 回`;
+  document.getElementById('currentLossBadge').textContent = `E = ${net.loss.toFixed(4)}`;
+
+  if (net.phase === 1) {
+    pills[0].classList.add('p-forward');
+    statusBadge.className = 'badge badge-blue';
+    statusBadge.textContent = 'Phase 1：順伝播';
+    box.style.borderLeftColor = '#2563eb';
+    title.style.color = '#2563eb';
+    title.textContent = 'Phase 1：順伝播（Forward Propagation）';
+    body.innerHTML = `入力 x₁=${net.x[0].toFixed(2)}, x₂=${net.x[1].toFixed(2)} に重みを掛けて隠れ層 h を計算し、出力 <b>y = ${net.y.toFixed(3)}</b> を予測しました。`;
+    formula.textContent = `h₁=${net.h[0].toFixed(2)}, h₂=${net.h[1].toFixed(2)}, h₃=${net.h[2].toFixed(2)}  →  y = σ(${net.zO.toFixed(2)}) = ${net.y.toFixed(3)}`;
+  } else if (net.phase === 2) {
+    pills[1].classList.add('p-loss');
+    statusBadge.className = 'badge badge-red';
+    statusBadge.textContent = 'Phase 2：誤差計算';
+    box.style.borderLeftColor = '#dc2626';
+    title.style.color = '#dc2626';
+    title.textContent = 'Phase 2：誤差の計算（Loss）';
+    body.innerHTML = `予測値 <b>y = ${net.y.toFixed(3)}</b> と正解値 <b>t = ${net.t.toFixed(2)}</b> のズレを二乗誤差で評価します。この誤差を減らすのが目標です。`;
+    formula.textContent = `E = ½(y − t)² = ½(${net.y.toFixed(3)} − ${net.t.toFixed(2)})² = ${net.loss.toFixed(4)}`;
+  } else if (net.phase === 3) {
+    pills[2].classList.add('p-backward');
+    statusBadge.className = 'badge badge-orange';
+    statusBadge.textContent = 'Phase 3：誤差逆伝播';
+    box.style.borderLeftColor = '#ea580c';
+    title.style.color = '#ea580c';
+    title.textContent = 'Phase 3：誤差逆伝播（連鎖律で勾配を計算）';
+    body.innerHTML = `出力の誤差を右から左へ逆流し、各重みが誤差にどれだけ責任があるか（<b>勾配 ∂E/∂w</b>）を連鎖律で効率よく求めます。`;
+    formula.textContent = `例(v₁)：∂E/∂v₁ = (y−t)·σ'(z)·h₁ = (${net.dE_dy.toFixed(2)})·(${dSigmoid(net.zO).toFixed(2)})·(${net.h[0].toFixed(2)}) = ${net.gradHO[0].toFixed(4)}`;
+  } else if (net.phase === 4) {
+    pills[3].classList.add('p-update');
+    statusBadge.className = 'badge badge-green';
+    statusBadge.textContent = 'Phase 4：重み更新';
+    box.style.borderLeftColor = '#059669';
+    title.style.color = '#059669';
+    title.textContent = 'Phase 4：重みの更新（勾配降下法）';
+    body.innerHTML = `求めた勾配に学習率 <b>η = ${net.lr.toFixed(2)}</b> を掛けて全重みを更新しました。更新後の誤差は <b>E = ${net.loss.toFixed(4)}</b> です。`;
+    formula.textContent = `w ← w − η·(∂E/∂w)　例：v₁ の変化量 Δv₁ = ${net.lastDeltaHO[0] >= 0 ? '+' : ''}${net.lastDeltaHO[0].toFixed(4)}`;
+  } else {
+    statusBadge.className = 'badge badge-blue';
+    statusBadge.textContent = '待機中';
+  }
+
+  updateCreditList();
+}
+
+function updateCreditList() {
+  const items = [
+    { name: 'v₁ (h₁→y)', g: Math.abs(net.gradHO[0]) },
+    { name: 'v₂ (h₂→y)', g: Math.abs(net.gradHO[1]) },
+    { name: 'v₃ (h₃→y)', g: Math.abs(net.gradHO[2]) },
+    { name: 'w₁₁ (x₁→h₁)', g: Math.abs(net.gradIH[0][0]) },
+    { name: 'w₁₂ (x₁→h₂)', g: Math.abs(net.gradIH[0][1]) },
+    { name: 'w₁₃ (x₁→h₃)', g: Math.abs(net.gradIH[0][2]) },
+    { name: 'w₂₁ (x₂→h₁)', g: Math.abs(net.gradIH[1][0]) },
+    { name: 'w₂₂ (x₂→h₂)', g: Math.abs(net.gradIH[1][1]) },
+    { name: 'w₂₃ (x₂→h₃)', g: Math.abs(net.gradIH[1][2]) }
+  ];
+  items.sort((a, b) => b.g - a.g);
+  const top5 = items.slice(0, 5);
+  const maxG = Math.max(0.0001, top5[0].g);
+
+  const container = document.getElementById('creditList');
+  container.innerHTML = top5.map((it, idx) => {
+    const pct = Math.min(100, (it.g / maxG) * 100);
+    const barColor = idx === 0 ? '#ea580c' : (idx === 1 ? '#f97316' : '#fb923c');
+    return `
+      <div class="credit-row">
+        <span>${it.name}</span>
+        <div class="credit-track"><div class="credit-fill" style="width:${pct}%; background:${barColor};"></div></div>
+        <span class="credit-val">${it.g.toFixed(4)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// 誤差推移グラフ描画
+const lossCanvas = document.getElementById('lossCanvas');
+const lCtx = lossCanvas.getContext('2d');
+
+function renderLossChart() {
+  const W = lossCanvas.width;
+  const H = lossCanvas.height;
+  const pad = { l: 44, r: 16, t: 16, b: 26 };
+  lCtx.clearRect(0, 0, W, H);
+
+  const hist = net.lossHistory;
+  const maxY = Math.max(0.05, ...hist) * 1.15;
+
+  // グリッド
+  lCtx.strokeStyle = '#e2e8f0';
+  lCtx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + (H - pad.t - pad.b) * (i / 3);
+    lCtx.beginPath();
+    lCtx.moveTo(pad.l, y);
+    lCtx.lineTo(W - pad.r, y);
+    lCtx.stroke();
+  }
+
+  // 軸
+  lCtx.strokeStyle = '#94a3b8';
+  lCtx.beginPath();
+  lCtx.moveTo(pad.l, pad.t);
+  lCtx.lineTo(pad.l, H - pad.b);
+  lCtx.lineTo(W - pad.r, H - pad.b);
+  lCtx.stroke();
+
+  lCtx.fillStyle = '#475569';
+  lCtx.font = 'bold 11px sans-serif';
+  lCtx.textAlign = 'right';
+  lCtx.fillText(maxY.toFixed(3), pad.l - 5, pad.t + 8);
+  lCtx.fillText('0.000', pad.l - 5, H - pad.b + 4);
+
+  if (hist.length < 2) {
+    lCtx.fillStyle = '#94a3b8';
+    lCtx.textAlign = 'center';
+    lCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    lCtx.fillText('学習を進めると誤差 E の減少曲線が表示されます', (W + pad.l) / 2, H / 2);
+    return;
+  }
+
+  lCtx.save();
+  lCtx.beginPath();
+  for (let i = 0; i < hist.length; i++) {
+    const x = pad.l + (i / (hist.length - 1)) * (W - pad.l - pad.r);
+    const y = H - pad.b - (hist[i] / maxY) * (H - pad.t - pad.b);
+    if (i === 0) lCtx.moveTo(x, y);
+    else lCtx.lineTo(x, y);
+  }
+  lCtx.strokeStyle = '#dc2626';
+  lCtx.lineWidth = 3;
+  lCtx.stroke();
+
+  // 最新点
+  const lx = W - pad.r;
+  const ly = H - pad.b - (hist[hist.length - 1] / maxY) * (H - pad.t - pad.b);
+  lCtx.fillStyle = '#dc2626';
+  lCtx.beginPath();
+  lCtx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+  lCtx.fill();
+  lCtx.restore();
+}
+
+// =========================================================================
+// タブ1：アニメーション制御
+// =========================================================================
+function setButtonsDisabled(disabled) {
+  document.getElementById('btnAutoCycle').disabled = disabled;
+  document.getElementById('btnNextStep').disabled = disabled;
+  document.getElementById('btnTrain50').disabled = disabled;
+}
+
+function startPhaseAnimation(phaseNum, onComplete) {
+  net.phase = phaseNum;
+  net.animProgress = 0;
+  net.isAnimating = true;
+
+  if (phaseNum === 1) computeForward();
+  if (phaseNum === 2) computeForward();
+  if (phaseNum === 3) { computeForward(); computeBackward(); }
+  if (phaseNum === 4) { computeForward(); computeBackward(); applyWeightUpdate(); }
+
+  updatePhaseUI();
+  renderLossChart();
+
+  const durationMs = [1200, 900, 650, 420, 260][net.speed - 1];
+  const startTs = performance.now();
+
+  function tick(now) {
+    net.animProgress = Math.min(1, (now - startTs) / durationMs);
+    renderNetwork();
+    if (net.animProgress < 1) {
+      net.rafId = requestAnimationFrame(tick);
+    } else {
+      net.isAnimating = false;
+      if (onComplete) onComplete();
+    }
+  }
+  net.rafId = requestAnimationFrame(tick);
+}
+
+function runAutoCycle() {
+  if (net.isAnimating || net.train50Active) return;
+  setButtonsDisabled(true);
+  startPhaseAnimation(1, () => {
+    startPhaseAnimation(2, () => {
+      startPhaseAnimation(3, () => {
+        startPhaseAnimation(4, () => {
+          setButtonsDisabled(false);
+        });
+      });
+    });
+  });
+}
+
+function nextManualStep() {
+  if (net.isAnimating || net.train50Active) return;
+  const nextP = (net.phase % 4) + 1;
+  setButtonsDisabled(true);
+  startPhaseAnimation(nextP, () => {
+    setButtonsDisabled(false);
+  });
+}
+
+function runTrain50() {
+  if (net.isAnimating || net.train50Active) return;
+  net.train50Active = true;
+  setButtonsDisabled(true);
+  let count = 0;
+
+  function step50() {
+    if (count >= 50 || !net.train50Active) {
+      net.train50Active = false;
+      net.phase = 4;
+      net.animProgress = 1;
+      updatePhaseUI();
+      renderNetwork();
+      renderLossChart();
+      setButtonsDisabled(false);
+      return;
+    }
+    computeForward();
+    computeBackward();
+    applyWeightUpdate();
+    net.phase = 4;
+    net.animProgress = 1;
+    updatePhaseUI();
+    renderNetwork();
+    renderLossChart();
+    count++;
+    setTimeout(step50, 35);
+  }
+  step50();
+}
+
+function onInputChanged() {
+  net.x[0] = parseFloat(document.getElementById('slX1').value);
+  net.x[1] = parseFloat(document.getElementById('slX2').value);
+  net.t    = parseFloat(document.getElementById('slT').value);
+  net.act  = document.getElementById('selAct').value;
+
+  document.getElementById('valX1').textContent = net.x[0].toFixed(2);
+  document.getElementById('valX2').textContent = net.x[1].toFixed(2);
+  document.getElementById('valT').textContent  = net.t.toFixed(2);
+
+  computeForward();
+  computeBackward();
+  renderNetwork();
+  updatePhaseUI();
+}
+
+function onParamChanged() {
+  net.lr    = parseFloat(document.getElementById('slLR').value);
+  net.speed = parseInt(document.getElementById('slSpeed').value, 10);
+  document.getElementById('valLR').textContent    = net.lr.toFixed(2);
+  document.getElementById('valSpeed').textContent = String(net.speed);
+}
+
+function resetNetwork() {
+  if (net.rafId) cancelAnimationFrame(net.rafId);
+  net.isAnimating = false;
+  net.train50Active = false;
+  setButtonsDisabled(false);
+
+  net.wIH = INITIAL_W_IH.map(r => [...r]);
+  net.wHO = [...INITIAL_W_HO];
+  net.epoch = 0;
+  net.phase = 0;
+  net.animProgress = 1;
+  computeForward();
+  computeBackward();
+  net.lossHistory = [net.loss];
+  updatePhaseUI();
+  renderNetwork();
+  renderLossChart();
+}
+
+// =========================================================================
+// タブ2：深い6層ネットワーク（勾配消失・爆発）
+// =========================================================================
+const deepCanvas = document.getElementById('deepCanvas');
+const dCtx = deepCanvas.getContext('2d');
+
+const DEEP_PRESETS = {
+  sigmoid: {
+    badge: 'シグモイド関数（勾配消失）',
+    factor: 0.25,
+    color: '#ea580c',
+    title: 'シグモイド関数による勾配消失問題',
+    body: 'シグモイド関数の微分は最大でも 0.25 しかありません。層を1つさかのぼるごとに勾配が 0.25 倍以下になるため、入力層付近では 0.00098 とほぼ 0 に消えてしまい、重みが更新できなくなります。'
+  },
+  tanh: {
+    badge: 'tanh関数（緩やかな減衰）',
+    factor: 0.65,
+    color: '#2563eb',
+    title: 'tanh関数（ハイパボリックタンジェント）',
+    body: 'tanh関数の微分は最大 1.0 ですが、入力が0から少し離れると1未満（ここでは約0.65と想定）になります。シグモイドより大きく改善しますが、さらに深い層では依然として勾配が小さくなります。'
+  },
+  relu: {
+    badge: 'ReLU関数（減衰しない）',
+    factor: 1.0,
+    color: '#059669',
+    title: 'ReLU関数（勾配消失に強い）',
+    body: 'ReLU関数は x > 0 の領域で微分が常に 1.0 のため、層を何層さかのぼっても勾配が減衰せず入力層までしっかり届きます。これがディープラーニング成功の大きな要因です。'
+  },
+  explode: {
+    badge: '重みが大きすぎる場合（勾配爆発）',
+    factor: 1.75,
+    color: '#dc2626',
+    title: '勾配爆発問題（Gradient Explosion）',
+    body: '各層の重みが大きすぎると、逆伝播の掛け算が繰り返されるたびに勾配が指数関数的に膨れ上がります（ここでは1.75倍ずつ増加）。結果としてパラメータ更新が発散し、学習が破綻します。'
+  }
+};
+
+const deepState = {
+  preset: 'sigmoid',
+  animPos: 5.0, // 5(出力層) -> 0(入力層)
+  isRunning: false,
+  rafId: null,
+  grads: [0, 0, 0, 0, 0, 1.0] // 各層 [入力, 隠1, 隠2, 隠3, 隠4, 出力]
+};
+
+const LAYER_NAMES = ['入力層', '隠れ層1', '隠れ層2', '隠れ層3', '隠れ層4', '出力層'];
+
+function computeDeepGrads() {
+  const f = DEEP_PRESETS[deepState.preset].factor;
+  deepState.grads[5] = 1.0;
+  for (let i = 4; i >= 0; i--) {
+    deepState.grads[i] = deepState.grads[i + 1] * f;
+  }
+}
+
+function setVanishPreset(key) {
+  if (deepState.rafId) cancelAnimationFrame(deepState.rafId);
+  deepState.isRunning = false;
+  deepState.preset = key;
+  deepState.animPos = 5.0;
+
+  ['sigmoid', 'tanh', 'relu', 'explode'].forEach(k => {
+    document.getElementById('vp-' + k).classList.toggle('active', k === key);
+  });
+
+  const info = DEEP_PRESETS[key];
+  document.getElementById('vanishModeBadge').textContent = info.badge;
+  document.getElementById('vanishExplainTitle').textContent = info.title;
+  document.getElementById('vanishExplainBody').textContent = info.body;
+
+  computeDeepGrads();
+  renderDeepNetwork();
+  renderDeepBars(5);
+}
+
+function runVanishAnimation() {
+  if (deepState.isRunning) return;
+  deepState.isRunning = true;
+  deepState.animPos = 5.0;
+  computeDeepGrads();
+
+  const duration = 2200;
+  const start = performance.now();
+
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    deepState.animPos = 5.0 * (1 - t);
+    renderDeepNetwork();
+    renderDeepBars(Math.ceil(deepState.animPos));
+    if (t < 1) {
+      deepState.rafId = requestAnimationFrame(tick);
+    } else {
+      deepState.isRunning = false;
+      renderDeepBars(0);
+    }
+  }
+  deepState.rafId = requestAnimationFrame(tick);
+}
+
+function renderDeepNetwork() {
+  const W = deepCanvas.width;
+  const H = deepCanvas.height;
+  dCtx.clearRect(0, 0, W, H);
+
+  const info = DEEP_PRESETS[deepState.preset];
+  const xs = [75, 197, 319, 441, 563, 685];
+  const cy = 185;
+
+  // 上部矢印（逆伝播方向）
+  dCtx.save();
+  dCtx.strokeStyle = info.color;
+  dCtx.fillStyle = info.color;
+  dCtx.lineWidth = 3;
+  dCtx.beginPath();
+  dCtx.moveTo(670, 48);
+  dCtx.lineTo(95, 48);
+  dCtx.stroke();
+  dCtx.beginPath();
+  dCtx.moveTo(85, 48);
+  dCtx.lineTo(103, 40);
+  dCtx.lineTo(103, 56);
+  dCtx.closePath();
+  dCtx.fill();
+  dCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+  dCtx.textAlign = 'center';
+  dCtx.fillText(`← 誤差逆伝播（1層ごとに ×${info.factor.toFixed(2)} 倍）`, W / 2, 32);
+  dCtx.restore();
+
+  // エッジ描画
+  for (let i = 0; i < 5; i++) {
+    const reached = deepState.animPos <= i + 1;
+    const g = deepState.grads[i];
+    const lineW = reached ? Math.min(16, Math.max(1.5, Math.sqrt(g) * 6)) : 2.5;
+    const col = reached ? info.color : '#cbd5e1';
+    drawArrowLine(dCtx, xs[i], cy, xs[i + 1], cy, col, lineW);
+
+    // 掛け算ラベル
+    dCtx.save();
+    dCtx.fillStyle = '#475569';
+    dCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    dCtx.textAlign = 'center';
+    dCtx.fillText(`×${info.factor}`, (xs[i] + xs[i + 1]) / 2, cy - 22);
+    dCtx.restore();
+  }
+
+  // パルス描画
+  if (deepState.isRunning) {
+    const seg = Math.min(4, Math.floor(deepState.animPos));
+    const localT = 1 - (deepState.animPos - seg);
+    const gNow = deepState.grads[seg];
+    const pRadius = Math.min(20, Math.max(3, Math.sqrt(gNow) * 10));
+    drawPulseDot(dCtx, xs[seg + 1], cy, xs[seg], cy, localT, info.color, pRadius);
+  }
+
+  // ノード描画
+  for (let i = 0; i < 6; i++) {
+    const reached = deepState.animPos <= i + 0.05;
+    const g = deepState.grads[i];
+    const valStr = reached ? (g >= 10 ? g.toFixed(1) : g.toFixed(4)) : '---';
+    const r = 34;
+    const stroke = reached ? info.color : '#94a3b8';
+    const fill = reached ? '#ffffff' : '#f8fafc';
+    drawNode(dCtx, xs[i], cy, r, fill, stroke, LAYER_NAMES[i], valStr, reached && Math.abs(deepState.animPos - i) < 0.6);
+
+    // 下部に視覚的な勾配サイズ円
+    if (reached) {
+      const visR = Math.min(28, Math.max(2, Math.sqrt(g) * 14));
+      dCtx.save();
+      dCtx.fillStyle = info.color + '33';
+      dCtx.strokeStyle = info.color;
+      dCtx.lineWidth = 2;
+      dCtx.beginPath();
+      dCtx.arc(xs[i], 290, visR, 0, Math.PI * 2);
+      dCtx.fill();
+      dCtx.stroke();
+      dCtx.restore();
+    }
+  }
+
+  dCtx.save();
+  dCtx.fillStyle = '#64748b';
+  dCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  dCtx.textAlign = 'center';
+  dCtx.fillText('▲ 各層に届いた勾配の大きさ（円の面積イメージ）', W / 2, 340);
+  dCtx.restore();
+}
+
+function renderDeepBars(reachedLayerIdx) {
+  const info = DEEP_PRESETS[deepState.preset];
+  const maxBar = deepState.preset === 'explode' ? deepState.grads[0] : 1.0;
+  const container = document.getElementById('deepBarList');
+
+  // 出力層(5)から入力層(0)の順に並べる
+  let html = '';
+  for (let i = 5; i >= 0; i--) {
+    const isReached = i >= reachedLayerIdx;
+    const g = deepState.grads[i];
+    const pct = isReached ? Math.min(100, (g / maxBar) * 100) : 0;
+    const valStr = isReached ? (g >= 10 ? g.toFixed(2) : g.toFixed(5)) : '待機中';
+    html += `
+      <div class="layer-bar-row">
+        <span>${LAYER_NAMES[i]}</span>
+        <div class="layer-bar-track">
+          <div class="layer-bar-fill" style="width:${pct}%; background:${info.color};"></div>
+        </div>
+        <span class="layer-val" style="color:${isReached ? info.color : '#94a3b8'};">${valStr}</span>
+      </div>
+    `;
+  }
+  container.innerHTML = html;
+}
+
+// =========================================================================
+// 初期化
+// =========================================================================
+window.onload = function() {
+  resetNetwork();
+  setVanishPreset('sigmoid');
+};
+</script>
+</body>
+</html>
