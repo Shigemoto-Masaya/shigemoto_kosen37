@@ -115,6 +115,10 @@
     margin-top: 0;
   }
 
+  h2.section-divider {
+    margin-top: 34px;
+  }
+
   h3 {
     font-size: 17px;
     margin-top: 22px;
@@ -234,6 +238,19 @@
     margin: 0 1px;
   }
 
+  /* トップページ下部のアクセス・連絡先 */
+  .top-access {
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid #cccccc;
+  }
+
+  .top-access h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+
   /* 交通案内・クロックエリア */
   .transit-col {
     flex-grow: 1;
@@ -302,20 +319,20 @@
 
   table.tt-table {
     width: 100%;
-    min-width: 680px;
+    min-width: 480px;
     border-collapse: collapse;
     table-layout: fixed;
     background-color: rgba(255, 255, 255, 0.92);
-    font-size: 12px;
+    font-size: 11px;
   }
 
   table.tt-table th,
   table.tt-table td {
     border: 1px solid #888888;
-    padding: 5px 4px;
+    padding: 4px 2px;
     text-align: center;
     vertical-align: middle;
-    line-height: 1.35;
+    line-height: 1.3;
     word-break: break-word;
   }
 
@@ -325,7 +342,7 @@
   }
 
   table.tt-table th.tt-class-col {
-    width: 48px;
+    width: 36px;
     background-color: #dcdcf5;
   }
 
@@ -352,7 +369,7 @@
   table.tt-table td.tt-hoko {
     background-color: #f7f7f7;
     color: #888888;
-    font-size: 11px;
+    font-size: 10px;
   }
 
   table.tt-table td.tt-empty {
@@ -366,13 +383,14 @@
 
   .tt-teacher {
     display: block;
-    font-size: 11px;
+    font-size: 10px;
     color: #444444;
     margin-top: 2px;
   }
 
   .tt-other-link {
-    margin-top: 20px;
+    margin-top: 12px;
+    margin-bottom: 12px;
     padding: 10px 14px;
     background-color: rgba(255, 255, 255, 0.88);
     border: 1px solid #888888;
@@ -612,7 +630,7 @@
   /* トップページ下部の注意書き */
   .top-footer-note {
     max-width: 850px;
-    margin: 30px auto 0;
+    margin: 24px auto 0;
     padding-top: 12px;
     border-top: 1px dashed #999999;
     font-size: 12px;
@@ -676,12 +694,38 @@
     .sidebar li {
       margin-bottom: 0;
     }
+    .main-content {
+      padding: 16px 10px;
+    }
     .profile-row {
       flex-direction: column;
       align-items: center;
     }
     .profile-info {
       width: 100%;
+    }
+    table.retro-table th {
+      width: 95px;
+      white-space: normal;
+    }
+    table.tt-table {
+      min-width: 320px;
+      font-size: 10px;
+    }
+    table.tt-table th,
+    table.tt-table td {
+      padding: 3px 1px;
+      line-height: 1.2;
+    }
+    table.tt-table th.tt-class-col {
+      width: 24px;
+    }
+    .tt-teacher {
+      font-size: 9px;
+      margin-top: 1px;
+    }
+    table.tt-table td.tt-hoko {
+      font-size: 9px;
     }
   }
 </style>
@@ -692,20 +736,11 @@
   <nav class="sidebar">
     <ul>
       <li><span class="dot" style="color: #ffcccc;">●</span><a onclick="showPage('top')">トップ</a></li>
-      <li><span class="dot" style="color: #33cccc;">●</span><a onclick="showPage('publications')">研究業績</a></li>
-      <li><span class="dot" style="color: #0099ff;">●</span><a onclick="showPage('classes')">担当授業</a></li>
+      <li><span class="dot" style="color: #33cccc;">●</span><a onclick="showPage('publications')">研究業績・コンテスト</a></li>
+      <li><span class="dot" style="color: #0099ff;">●</span><a onclick="showPage('classes')">担当授業・役職・担任</a></li>
       <li><span class="dot" style="color: #ff6699;">●</span><a onclick="showPage('support')">授業補足資料</a></li>
       <li><span class="dot" style="color: #3366ff;">●</span><a onclick="showPage('thesis')">卒業研究・創造演習・特別研究</a></li>
-      <li><span class="dot" style="color: #cc66ff;">●</span><a onclick="showPage('roles')">役職・担任</a></li>
       <li><span class="dot" style="color: #00cc66;">●</span><a onclick="showPage('lectures')">公開講座</a></li>
-      <li><span class="dot" style="color: #ff6600;">●</span><a onclick="showPage('contests')">コンテスト</a></li>
-      <li>
-        <span class="dot" style="color: #ff9900;">●</span>
-        <div>
-          <a href="https://researchmap.jp/m-shigemoto_oshima/research_blogs" target="_blank" rel="noopener">ブログ</a>
-          <span class="menu-note">(researchmapに移動)</span>
-        </div>
-      </li>
       <li>
         <span class="dot" style="color: #ff3333;">●</span>
         <div>
@@ -713,7 +748,13 @@
           <a onclick="showPage('timetable')">時間割</a>
         </div>
       </li>
-      <li><span class="dot" style="color: #99cc00;">●</span><a onclick="showPage('access')">アクセス・連絡先</a></li>
+      <li>
+        <span class="dot" style="color: #ff9900;">●</span>
+        <div>
+          <a href="https://researchmap.jp/m-shigemoto_oshima/research_blogs" target="_blank" rel="noopener">ブログ</a>
+          <span class="menu-note">(researchmapに移動)</span>
+        </div>
+      </li>
     </ul>
   </nav>
 
@@ -804,8 +845,7 @@
             専門分野：生体信号処理（脳波・EEG） / AI・機械学習 / 工学教育<br>
             <br>
             <a href="https://webclass.cc.oshima-k.ac.jp/webclass/login.php" target="_blank" rel="noopener">Webclass</a> /
-            <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> /
-            <a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">研究シーズ (PDF)</a> /
+            <a href="https://kosenjp.sharepoint.com/sites/37oshima-p/iec/Lists/List/calendar.aspx" target="_blank" rel="noopener">情報教育センターのカレンダー</a> /
             <a href="https://www.oshima-k.ac.jp" target="_blank" rel="noopener">大島商船高等専門学校</a> /
             <a href="https://oshima-k.jp" target="_blank" rel="noopener">大島商船同窓会</a>
           </div>
@@ -814,6 +854,17 @@
         <!-- 4. レトロなアクセスカウンター（訪問者数） -->
         <div class="counter-wrap">
           あなたは <span id="visitor-counter" class="counter-digits">------</span> 人目の訪問者です
+        </div>
+
+        <!-- 5. アクセス・連絡先 -->
+        <div class="top-access">
+          <h3>アクセス・連絡先</h3>
+          <table class="retro-table">
+            <tr><th>所在地</th><td>〒742-2193 山口県大島郡周防大島町小松1091-1<br>大島商船高等専門学校 情報工学科（情報工学科棟 ２階 人工知能実験室）</td></tr>
+            <tr><th>E-mail</th><td><span class="protected-email"></span><br><span style="font-size:12px; color:#555555;">※スパム対策のため、@マークは画像で表示しています。送信時は手動で入力してください。</span></td></tr>
+            <tr><th>researchmap</th><td><a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">https://researchmap.jp/m-shigemoto_oshima</a></td></tr>
+            <tr><th>研究シーズ</th><td><a href="https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf" target="_blank" rel="noopener">https://www.oshima-k.ac.jp/wp-content/uploads/2024/08/I_shigemoto.pdf</a></td></tr>
+          </table>
         </div>
       </div>
 
@@ -824,7 +875,7 @@
       </div>
     </section>
 
-    <!-- 研究業績（researchmap API 自動反映エリア） -->
+    <!-- 研究業績・コンテスト -->
     <section id="publications" class="page-section">
       <h2>研究業績</h2>
       <p>※この一覧は <a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">researchmap</a> から自動取得しています。</p>
@@ -873,9 +924,63 @@
       </table>
       <p style="font-size:12px; color:#555555;">最終自動更新：2026-12-14</p>
       <!-- RESEARCHMAP_AUTO_END -->
+
+      <h2 class="section-divider">コンテスト（指導履歴）</h2>
+      <p>※ 受賞作品のリンクは <a href="https://www.procon.gr.jp" target="_blank" rel="noopener">高専プロコン公式サイト</a> で公開されているページに移動します。</p>
+      <table class="retro-table">
+        <tr>
+          <th>期間</th>
+          <th>作品名・大会名</th>
+          <th style="width: 190px; white-space: normal;">結果</th>
+        </tr>
+        <tr>
+          <th>2026年3月8日 -<br>2026年3月9日</th>
+          <td>
+            <strong>KOKE MEME (NAPROCK第17回国際プログラミングコンテスト)</strong><br>
+            <span style="color:#444444; font-size:13px;">蛭子 莉愛, 藤井 凛, 山田 琉衣, 重本昌也</span>
+          </td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <th>2025年10月11日 -<br>2025年10月12日</th>
+          <td>
+            <strong>コケミーム（第36回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
+            <span style="color:#444444; font-size:13px;">蛭子 莉愛, 藤井 凛, 山田 琉衣, 倉本 悠雅, 樋口 聖人, 重本 昌也(指導教員)</span>
+          </td>
+          <td><strong>特別賞・インフォコムテクノロジーズ企業賞</strong><br>
+          <a href="https://www.procon.gr.jp/uploads/media/BbwoUrNwVAA" target="_blank" rel="noopener">予選資料</a> /
+          <a href="https://www.procon.gr.jp/uploads/media/BbwobsdQVAA" target="_blank" rel="noopener">パンフレット</a></td>
+        </tr>
+        <tr>
+          <th>2024年10月19日 -<br>2024年10月20日</th>
+          <td>
+            <strong>プラたべる（第35回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
+            <span style="color:#444444; font-size:13px;">倉本 悠雅, 車 優月, 縄田 嵐, 宮崎 蘭, 横道 玲旺, 重本昌也(指導教員)</span>
+          </td>
+          <td><strong>ピクシブ企業賞・敢闘賞</strong></td>
+        </tr>
+        <tr>
+          <th>2024年10月19日 -<br>2024年10月20日</th>
+          <td>
+            <strong>オトセパ－音によるゴミ分別システム－（第35回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
+            <span style="color:#444444; font-size:13px;">神崎 友希, 西川 陸, 岡本 羽琉夢, 小松 咲絵, 倉増 凪紗, 重本昌也(指導教員)</span>
+          </td>
+          <td><strong>敢闘賞</strong></td>
+        </tr>
+        <tr>
+          <th>2023年10月14日 -<br>2023年10月15日</th>
+          <td>
+            <strong>Brast of Brain（第34回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
+            <span style="color:#444444; font-size:13px;">清水 蒼馬, 中野 美乃夏, 平松 莉奈, 神崎 友希, 西川 陸, 重本 昌也(指導教員)</span>
+          </td>
+          <td><strong>特別賞</strong><br>
+          <a href="https://www.procon.gr.jp/uploads/media/Bbfd7W7AVAA" target="_blank" rel="noopener">予選資料</a> /
+          <a href="https://www.procon.gr.jp/uploads/media/BbfekNcwVAA" target="_blank" rel="noopener">パンフレット</a></td>
+        </tr>
+      </table>
     </section>
 
-    <!-- 担当授業 -->
+    <!-- 担当授業・役職・担任 -->
     <section id="classes" class="page-section">
       <h2>担当授業（担当経験のある科目）</h2>
       <table class="retro-table">
@@ -898,6 +1003,49 @@
         <tr><th>2022年4月 - 現在</th><td><strong>オペレーションシステム</strong> <a href="https://syllabus.kosen-k.go.jp/Pages/PublicSyllabus?school_id=37&amp;department_id=16&amp;subject_id=0070&amp;year=2023&amp;lang=ja" target="_blank" rel="noopener">[ｼﾗﾊﾞｽ]</a> <span style="color:#555555; font-size:12px;">（大島商船高等専門学校）</span></td></tr>
         <tr><th>2022年4月 - 現在</th><td><strong>プログラミング２</strong> <a href="https://syllabus.kosen-k.go.jp/Pages/PublicSyllabus?school_id=37&amp;department_id=16&amp;subject_id=0027&amp;year=2025&amp;lang=ja" target="_blank" rel="noopener">[ｼﾗﾊﾞｽ]</a> <span style="color:#555555; font-size:12px;">（大島商船高等専門学校）</span></td></tr>
         <tr><th>2024年4月 - 2026年3月</th><td><strong>プログラミング(留学生補習)</strong> <span style="color:#555555; font-size:12px;">（大島商船高等専門学校）</span></td></tr>
+      </table>
+
+      <h2 class="section-divider">役職・担任</h2>
+      <table class="retro-table">
+        <tr>
+          <th>2026年</th>
+          <td>
+            教務主事補<br>
+            情報工学科3年 副担任<br>
+            先端技術教育研究センター副センター長<br>
+            全国高等専門学校プログラミングコンテスト委員 (競技部会チーフ)
+          </td>
+        </tr>
+        <tr>
+          <th>2025年</th>
+          <td>
+            教務主事補<br>
+            情報工学科2年 副担任<br>
+            先端技術教育研究センター副センター長<br>
+            情報教育センター副センター長<br>
+            全国高等専門学校プログラミングコンテスト委員 (競技部会チーフ)
+          </td>
+        </tr>
+        <tr>
+          <th>2024年</th>
+          <td>
+            教務主事補<br>
+            情報工学科1年 副担任<br>
+            全国高等専門学校プログラミングコンテスト委員 (競技部会)
+          </td>
+        </tr>
+        <tr>
+          <th>2023年</th>
+          <td>
+            教務主事補<br>
+            情報工学科3年 副担任<br>
+            全国高等専門学校プログラミングコンテスト委員 (競技部会)
+          </td>
+        </tr>
+        <tr>
+          <th>2022年</th>
+          <td>着任</td>
+        </tr>
       </table>
     </section>
 
@@ -926,6 +1074,10 @@
         <h4>ソート</h4>
         <ul class="support-list">
           <li><a href="support/sort.html" target="_blank" rel="noopener">ソートの比較</a></li>
+        </ul>
+        <h4>文字列探索</h4>
+        <ul class="support-list">
+          <li><a href="support/string_search.html" target="_blank" rel="noopener">文字列探索</a></li>
         </ul>
         <h4>ミニゲーム</h4>
         <ul class="support-list">
@@ -1132,52 +1284,6 @@
       </table>
     </section>
 
-    <!-- 役職・担任 -->
-    <section id="roles" class="page-section">
-      <h2>役職・担任</h2>
-      <table class="retro-table">
-        <tr>
-          <th>2026年</th>
-          <td>
-            教務主事補<br>
-            情報工学科3年 副担任<br>
-            先端技術教育研究センター副センター長<br>
-            全国高等専門学校プログラミングコンテスト委員 (競技部会チーフ)
-          </td>
-        </tr>
-        <tr>
-          <th>2025年</th>
-          <td>
-            教務主事補<br>
-            情報工学科2年 副担任<br>
-            先端技術教育研究センター副センター長<br>
-            情報教育センター副センター長<br>
-            全国高等専門学校プログラミングコンテスト委員 (競技部会チーフ)
-          </td>
-        </tr>
-        <tr>
-          <th>2024年</th>
-          <td>
-            教務主事補<br>
-            情報工学科1年 副担任<br>
-            全国高等専門学校プログラミングコンテスト委員 (競技部会)
-          </td>
-        </tr>
-        <tr>
-          <th>2023年</th>
-          <td>
-            教務主事補<br>
-            情報工学科3年 副担任<br>
-            全国高等専門学校プログラミングコンテスト委員 (競技部会)
-          </td>
-        </tr>
-        <tr>
-          <th>2022年</th>
-          <td>着任</td>
-        </tr>
-      </table>
-    </section>
-
     <!-- 公開講座 -->
     <section id="lectures" class="page-section">
       <h2>公開講座</h2>
@@ -1226,63 +1332,6 @@
       </table>
     </section>
 
-    <!-- コンテスト -->
-    <section id="contests" class="page-section">
-      <h2>コンテスト（指導履歴）</h2>
-      <p>※ 受賞作品のリンクは <a href="https://www.procon.gr.jp" target="_blank" rel="noopener">高専プロコン公式サイト</a> で公開されているページに移動します。</p>
-      <table class="retro-table">
-        <tr>
-          <th>期間</th>
-          <th>作品名・大会名</th>
-          <th style="width: 190px; white-space: normal;">結果</th>
-        </tr>
-        <tr>
-          <th>2026年3月8日 -<br>2026年3月9日</th>
-          <td>
-            <strong>KOKE MEME (NAPROCK第17回国際プログラミングコンテスト)</strong><br>
-            <span style="color:#444444; font-size:13px;">蛭子 莉愛, 藤井 凛, 山田 琉衣, 重本昌也</span>
-          </td>
-          <td>-</td>
-        </tr>
-        <tr>
-          <th>2025年10月11日 -<br>2025年10月12日</th>
-          <td>
-            <strong>コケミーム（第36回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
-            <span style="color:#444444; font-size:13px;">蛭子 莉愛, 藤井 凛, 山田 琉衣, 倉本 悠雅, 樋口 聖人, 重本 昌也(指導教員)</span>
-          </td>
-          <td><strong>特別賞・インフォコムテクノロジーズ企業賞</strong><br>
-          <a href="https://www.procon.gr.jp/uploads/media/BbwoUrNwVAA" target="_blank" rel="noopener">予選資料</a> /
-          <a href="https://www.procon.gr.jp/uploads/media/BbwobsdQVAA" target="_blank" rel="noopener">パンフレット</a></td>
-        </tr>
-        <tr>
-          <th>2024年10月19日 -<br>2024年10月20日</th>
-          <td>
-            <strong>プラたべる（第35回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
-            <span style="color:#444444; font-size:13px;">倉本 悠雅, 車 優月, 縄田 嵐, 宮崎 蘭, 横道 玲旺, 重本昌也(指導教員)</span>
-          </td>
-          <td><strong>ピクシブ企業賞・敢闘賞</strong></td>
-        </tr>
-        <tr>
-          <th>2024年10月19日 -<br>2024年10月20日</th>
-          <td>
-            <strong>オトセパ－音によるゴミ分別システム－（第35回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
-            <span style="color:#444444; font-size:13px;">神崎 友希, 西川 陸, 岡本 羽琉夢, 小松 咲絵, 倉増 凪紗, 重本昌也(指導教員)</span>
-          </td>
-          <td><strong>敢闘賞</strong></td>
-        </tr>
-        <tr>
-          <th>2023年10月14日 -<br>2023年10月15日</th>
-          <td>
-            <strong>Brast of Brain（第34回全国高等専門学校プログラミングコンテスト 課題部門）</strong><br>
-            <span style="color:#444444; font-size:13px;">清水 蒼馬, 中野 美乃夏, 平松 莉奈, 神崎 友希, 西川 陸, 重本 昌也(指導教員)</span>
-          </td>
-          <td><strong>特別賞</strong><br>
-          <a href="https://www.procon.gr.jp/uploads/media/Bbfd7W7AVAA" target="_blank" rel="noopener">予選資料</a> /
-          <a href="https://www.procon.gr.jp/uploads/media/BbfekNcwVAA" target="_blank" rel="noopener">パンフレット</a></td>
-        </tr>
-      </table>
-    </section>
-
     <!-- カレンダー -->
     <section id="calendar" class="page-section">
       <h2>カレンダー</h2>
@@ -1300,16 +1349,6 @@
       <div class="tt-note">
         <span class="tt-color-sample"></span>※水色は重本担当科目
       </div>
-    </section>
-
-    <!-- アクセス・連絡先 -->
-    <section id="access" class="page-section">
-      <h2>アクセス・連絡先</h2>
-      <table class="retro-table">
-        <tr><th>所在地</th><td>〒742-2193 山口県大島郡周防大島町小松1091-1<br>大島商船高等専門学校 情報工学科（情報工学科棟 ２階 人工知能実験室）</td></tr>
-        <tr><th>E-mail</th><td><span class="protected-email"></span><br><span style="font-size:12px; color:#555555;">※スパム対策のため、@マークは画像で表示しています。送信時は手動で入力してください。</span></td></tr>
-        <tr><th>researchmap</th><td><a href="https://researchmap.jp/m-shigemoto_oshima" target="_blank" rel="noopener">https://researchmap.jp/m-shigemoto_oshima</a></td></tr>
-      </table>
     </section>
 
   </main>
@@ -1405,7 +1444,7 @@
     });
   })();
 
-  // 4. メールアドレスのスパム対策（アクセス・連絡先ページ用）
+  // 4. メールアドレスのスパム対策（トップページ下部の連絡先用）
   (function renderEmail() {
     const user = ['shigemoto', 'masaya'].join('.');
     const domain = ['oshima-k', 'ac', 'jp'].join('.');
@@ -1793,7 +1832,7 @@
       name: '木曜日',
       rows: [
         { cls: 'I1', cells: [[2,'【物理1】','渡邊暁',''], [2,'【体育1】','吉積',''], [2,'【英語C1】','池上',''], [1,'【総英1】','中原',''], [1,'補講','','hoko']] },
-        { cls: 'I2', cells: [[2,'【情演・創演1】','杉野・北風・高橋・末次',''], [2,'【日本史】','島田',''], [2,'【数学3】','鶴田',''], [2,'【化学2】','杉村','']] },
+        { cls: 'I2', cells: [[2,'【情演・創演1】','杉野・尾崎・高橋・末次',''], [2,'【日本史】','島田',''], [2,'【数学3】','鶴田',''], [2,'【化学2】','杉村','']] },
         { cls: 'I3', cells: [[2,'【電子・論理】','山田',''], [2,'【国語4】','牛見',''], [2,'【数学5】','四丸',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
         { cls: 'I4', cells: [[2,'【数計】','石原',''], [2,'【情理】','北風',''], [2,'【英語】','中原',''], [1,'補講','','hoko'], [1,'補講','','hoko']] },
         { cls: 'I5', cells: [[2,'【シス制】','岡野内',''], [1,'補講','','hoko'], [1,'補講','','hoko'], [4,'卒研','','']] },
