@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文字列探索アルゴリズム可視化教材（力まかせ法 / BMH法 / BM法）</title>
+  <style>
+    /* =========================================
+       デザイン変数（教室・プロジェクター向け高コントラスト）
+       ========================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      /* 状態カラー */
+      --c-compare-bg: #ffedd5;
+      --c-compare-bd: #f97316;
+      --c-compare-tx: #9a3412;
+
+      --c-match-bg: #dcfce7;
+      --c-match-bd: #16a34a;
+      --c-match-tx: #14532d;
+
+      --c-mismatch-bg: #fee2e2;
+      --c-mismatch-bd: #dc2626;
+      --c-mismatch-tx: #7f1d1d;
+
+      --c-found-bg: #fef3c7;
+      --c-found-bd: #d97706;
+      --c-found-tx: #78350f;
+
+      --c-ref-bg: #f3e8ff;
+      --c-ref-bd: #9333ea;
+      --c-ref-tx: #581c87;
+
+      --cell-w: 44px;
+      --cell-h: 46px;
+      --cell-gap: 4px;
+      --cell-step: 48px; /* cell-w + cell-gap */
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    /* =========================================
+       ヘッダー & アルゴリズムタブ
+       ========================================= */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-title h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    /* =========================================
+       3アルゴリズム比較サマリーバー
+       ========================================= */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .summary-item {
+      background: var(--bg-subtle);
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .summary-item:hover {
+      border-color: #94a3b8;
+      background: #f1f5f9;
+    }
+
+    .summary-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .summary-name {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .summary-metrics {
+      display: flex;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-metrics strong {
+      color: var(--text-main);
+      font-size: 1rem;
+      margin-left: 3px;
+    }
+
+    .summary-item.active .summary-metrics strong {
+      color: var(--primary);
+    }
+
+    /* =========================================
+       テキスト・パターン入力 & プリセット
+       ========================================= */
+    .input-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group.grow-text {
+      flex: 2 1 320px;
+    }
+
+    .field-group.grow-pattern {
+      flex: 1 1 180px;
+    }
+
+    .field-group label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .text-input:focus {
+      outline: 2px solid var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .preset-btn {
+      font-size: 0.8rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid #cbd5e1;
+      color: var(--text-main);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    .error-msg {
+      color: #dc2626;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    /* =========================================
+       凡例 & ライブメトリクス
+       ========================================= */
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-box {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      border: 2px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .live-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric-pill {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-pill span {
+      color: var(--text-main);
+      font-size: 0.98rem;
+      margin-left: 4px;
+    }
+
+    /* =========================================
+       メイン可視化ステージ（テキスト & パターン）
+       ========================================= */
+    .stage-scroll {
+      background: var(--bg-subtle);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 18px 16px 20px 16px;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .stage-inner {
+      display: inline-flex;
+      flex-direction: column;
+      min-width: 100%;
+    }
+
+    .row-wrap {
+      display: flex;
+      align-items: center;
+    }
+
+    .row-label {
+      width: 78px;
+      flex-shrink: 0;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding-right: 10px;
+      text-align: right;
+    }
+
+    .cells-track {
+      position: relative;
+      display: flex;
+      gap: var(--cell-gap);
+    }
+
+    .pattern-track-outer {
+      position: relative;
+      min-height: 82px;
+    }
+
+    .pattern-slider {
+      display: flex;
+      gap: var(--cell-gap);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .char-col {
+      width: var(--cell-w);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .idx-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #64748b;
+      height: 18px;
+      line-height: 18px;
+    }
+
+    .ptr-slot {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .ptr-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .ptr-i { background: #ea580c; }
+    .ptr-j { background: #2563eb; }
+    .ptr-ref { background: #9333ea; }
+
+    .char-cell {
+      width: var(--cell-w);
+      height: var(--cell-h);
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.28rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+      user-select: none;
+    }
+
+    .char-cell.is-space {
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .char-cell.st-compare {
+      background: var(--c-compare-bg);
+      border-color: var(--c-compare-bd);
+      color: var(--c-compare-tx);
+      transform: scale(1.06);
+      z-index: 2;
+    }
+
+    .char-cell.st-match {
+      background: var(--c-match-bg);
+      border-color: var(--c-match-bd);
+      color: var(--c-match-tx);
+    }
+
+    .char-cell.st-mismatch {
+      background: var(--c-mismatch-bg);
+      border-color: var(--c-mismatch-bd);
+      color: var(--c-mismatch-tx);
+      transform: scale(1.06);
+      z-index: 2;
+    }
+
+    .char-cell.st-found {
+      background: var(--c-found-bg);
+      border-color: var(--c-found-bd);
+      color: var(--c-found-tx);
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
+    }
+
+    .char-cell.st-ref {
+      background: var(--c-ref-bg);
+      border-color: var(--c-ref-bd);
+      color: var(--c-ref-tx);
+      box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.22);
+      z-index: 3;
+    }
+
+    /* シフト量バッジ */
+    .shift-indicator-row {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      margin: 4px 0;
+    }
+
+    .shift-badge-area {
+      position: relative;
+      height: 24px;
+      flex: 1;
+    }
+
+    .shift-badge {
+      position: absolute;
+      top: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #9333ea;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(147, 51, 234, 0.3);
+      transition: left 0.25s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .shift-badge.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       ステップ解説 & 再生コントロール
+       ========================================= */
+    .message-box {
+      margin-top: 14px;
+      background: var(--primary-soft);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .playback-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seek-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .step-counter {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-width: 130px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .speed-group input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .shortcut-hint {
+      font-size: 0.76rem;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    /* =========================================
+       事前計算テーブル（ずらし表）パネル
+       ========================================= */
+    .tables-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tables-header h2 {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .bm-decision-banner {
+      background: #f3e8ff;
+      border: 1px solid #d8b4fe;
+      color: #581c87;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .bm-decision-banner.show {
+      display: block;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .subtable-card {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .subtable-card.winner-card {
+      border-color: #9333ea;
+      box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.16);
+    }
+
+    .subtable-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .winner-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #9333ea;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .subtable-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .shift-table-wrap {
+      overflow-x: auto;
+    }
+
+    .shift-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      background: #ffffff;
+    }
+
+    .shift-table th,
+    .shift-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: center;
+      font-weight: 700;
+      min-width: 42px;
+    }
+
+    .shift-table th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    .shift-table td.hl-active {
+      background: #f3e8ff;
+      color: #581c87;
+      box-shadow: inset 0 0 0 2px #9333ea;
+      font-weight: 900;
+    }
+
+    .shift-table th.hl-active {
+      background: #e9d5ff;
+      color: #581c87;
+    }
+
+    /* =========================================
+       レスポンシブ対応
+       ========================================= */
+    @media (max-width: 860px) {
+      .summary-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 14px;
+      }
+      :root {
+        --cell-w: 36px;
+        --cell-h: 38px;
+        --cell-gap: 3px;
+        --cell-step: 39px;
+      }
+      .char-cell {
+        font-size: 1.05rem;
+      }
+      .row-label {
+        width: 58px;
+        font-size: 0.74rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー & アルゴリズム切り替えタブ -->
+    <header class="card header">
+      <div class="header-title">
+        <h1>文字列探索アルゴリズム可視化教材</h1>
+        <span class="badge">3手法リアルタイム比較</span>
+      </div>
+      <nav class="algo-tabs" aria-label="アルゴリズム選択">
+        <button class="tab-btn active" data-algo="bf">力まかせ法</button>
+        <button class="tab-btn" data-algo="bmh">BMH法 (Horspool)</button>
+        <button class="tab-btn" data-algo="bm">ボイヤームーア法 (BM)</button>
+      </nav>
+    </header>
+
+    <!-- 3アルゴリズム比較サマリーバー -->
+    <section class="summary-bar" aria-label="3アルゴリズムの性能比較">
+      <div class="summary-item active" data-algo="bf" id="sum-bf">
+        <div class="summary-name">力まかせ法</div>
+        <div class="summary-metrics">
+          <span>比較<strong id="sum-bf-cmp">0</strong></span>
+          <span>シフト<strong id="sum-bf-shf">0</strong></span>
+        </div>
+      </div>
+      <div class="summary-item" data-algo="bmh" id="sum-bmh">
+        <div class="summary-name">BMH法 (Horspool)</div>
+        <div class="summary-metrics">
+          <span>比較<strong id="sum-bmh-cmp">0</strong></span>
+          <span>シフト<strong id="sum-bmh-shf">0</strong></span>
+        </div>
+      </div>
+      <div class="summary-item" data-algo="bm" id="sum-bm">
+        <div class="summary-name">ボイヤームーア法 (BM)</div>
+        <div class="summary-metrics">
+          <span>比較<strong id="sum-bm-cmp">0</strong></span>
+          <span>シフト<strong id="sum-bm-shf">0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- テキスト & パターン入力・プリセット -->
+    <section class="card input-panel">
+      <div class="input-row">
+        <div class="field-group grow-text">
+          <label for="textInput">テキスト (Text)</label>
+          <input type="text" id="textInput" class="text-input" value="THIS IS A SIMPLE EXAMPLE OF STRING MATCHING">
+        </div>
+        <div class="field-group grow-pattern">
+          <label for="patternInput">パターン (Pattern)</label>
+          <input type="text" id="patternInput" class="text-input" value="EXAMPLE">
+        </div>
+        <button class="btn btn-primary" id="applyBtn">適用</button>
+      </div>
+      <div class="error-msg" id="errorMsg" role="alert"></div>
+      <div class="preset-row">
+        <span class="preset-label">プリセット例:</span>
+        <button class="preset-btn" data-preset="0">1. 基本例 (英語)</button>
+        <button class="preset-btn" data-preset="1">2. BM/BMHの威力</button>
+        <button class="preset-btn" data-preset="2">3. 一致接尾辞規則が効く例</button>
+        <button class="preset-btn" data-preset="3">4. 力まかせ法の最悪ケース寄り</button>
+      </div>
+    </section>
+
+    <!-- メイン可視化エリア -->
+    <section class="card">
+      <!-- 凡例 & ライブメトリクス -->
+      <div class="status-row">
+        <div class="legend" aria-label="色の凡例">
+          <div class="legend-item">
+            <span class="legend-box" style="background: var(--c-compare-bg); border-color: var(--c-compare-bd);"></span>比較中
+          </div>
+          <div class="legend-item">
+            <span class="legend-box" style="background: var(--c-match-bg); border-color: var(--c-match-bd);"></span>一致
+          </div>
+          <div class="legend-item">
+            <span class="legend-box" style="background: var(--c-mismatch-bg); border-color: var(--c-mismatch-bd);"></span>不一致
+          </div>
+          <div class="legend-item">
+            <span class="legend-box" style="background: var(--c-found-bg); border-color: var(--c-found-bd);"></span>完全一致
+          </div>
+          <div class="legend-item">
+            <span class="legend-box" style="background: var(--c-ref-bg); border-color: var(--c-ref-bd);"></span>ずらし参照文字
+          </div>
+        </div>
+        <div class="live-metrics">
+          <div class="metric-pill">現在の比較回数:<span id="liveCmp">0</span></div>
+          <div class="metric-pill">シフト回数:<span id="liveShf">0</span></div>
+          <div class="metric-pill">見つかった位置:<span id="liveFound">なし</span></div>
+        </div>
+      </div>
+
+      <!-- テキスト & パターン並列ステージ -->
+      <div class="stage-scroll" id="stageScroll">
+        <div class="stage-inner" id="stageInner">
+          <!-- テキスト行 -->
+          <div class="row-wrap">
+            <div class="row-label">テキスト</div>
+            <div class="cells-track" id="textTrack"></div>
+          </div>
+
+          <!-- シフト量インジケーター行 -->
+          <div class="shift-indicator-row">
+            <div class="row-label"></div>
+            <div class="shift-badge-area">
+              <div class="shift-badge hidden" id="shiftBadge">+1文字シフト</div>
+            </div>
+          </div>
+
+          <!-- パターン行 -->
+          <div class="row-wrap">
+            <div class="row-label">パターン</div>
+            <div class="pattern-track-outer">
+              <div class="pattern-slider" id="patternSlider"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日本語ステップ解説 -->
+      <div class="message-box" id="stepMessage">
+        「再生」または「進む」を押して、文字列探索の動きを確認しましょう。
+      </div>
+
+      <!-- 再生・ステップ操作パネル -->
+      <div class="playback-panel">
+        <div class="seek-row">
+          <input type="range" id="stepSlider" min="0" max="0" value="0" aria-label="ステップ移動スライダー">
+          <div class="step-counter" id="stepCounter">ステップ 0 / 0</div>
+        </div>
+        <div class="controls-row">
+          <div class="btn-group">
+            <button class="btn" id="firstBtn" title="最初へ">⏮ 最初</button>
+            <button class="btn" id="prevBtn" title="1ステップ戻る (←)">◀ 戻る</button>
+            <button class="btn btn-primary" id="playPauseBtn" title="再生 / 一時停止 (Space)">▶ 再生</button>
+            <button class="btn" id="nextBtn" title="1ステップ進む (→)">進む ▶</button>
+            <button class="btn" id="lastBtn" title="最後へ">最後 ⏭</button>
+          </div>
+          <div class="speed-group">
+            <label for="speedSlider">速度:</label>
+            <span>遅</span>
+            <input type="range" id="speedSlider" min="1" max="100" value="55">
+            <span>速</span>
+            <span class="shortcut-hint">（← / → / Space 対応）</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 事前計算テーブル（ずらし表）パネル -->
+    <section class="card">
+      <div class="tables-header">
+        <h2 id="tablesTitle">事前計算テーブル（ずらし表）</h2>
+      </div>
+      <div class="bm-decision-banner" id="bmDecisionBanner"></div>
+      <div class="tables-grid" id="tablesContainer"></div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================================
+       プリセットデータ
+       ========================================================================= */
+    const PRESETS = [
+      {
+        name: "基本例 (英語)",
+        text: "THIS IS A SIMPLE EXAMPLE OF STRING MATCHING",
+        pattern: "EXAMPLE"
+      },
+      {
+        name: "BM/BMHの威力",
+        text: "GCATCGCAGAGAGTATACAGTACG",
+        pattern: "GCAGAGAG"
+      },
+      {
+        name: "一致接尾辞規則が効く例",
+        text: "CABABABABACABABAC",
+        pattern: "ABABAC"
+      },
+      {
+        name: "力まかせ法の最悪ケース寄り",
+        text: "AAAAAAAAAAAAAAAB",
+        pattern: "AAAAB"
+      }
+    ];
+
+    /* =========================================================================
+       アプリケーション状態
+       ========================================================================= */
+    const state = {
+      algo: "bf", // 'bf' | 'bmh' | 'bm'
+      text: PRESETS[0].text,
+      pattern: PRESETS[0].pattern,
+      results: {
+        bf: null,
+        bmh: null,
+        bm: null
+      },
+      currentStep: 0,
+      isPlaying: false,
+      timerId: null
+    };
+
+    /* =========================================================================
+       DOM要素参照
+       ========================================================================= */
+    const el = {
+      tabs: document.querySelectorAll(".tab-btn"),
+      summaryItems: document.querySelectorAll(".summary-item"),
+      sumBfCmp: document.getElementById("sum-bf-cmp"),
+      sumBfShf: document.getElementById("sum-bf-shf"),
+      sumBmhCmp: document.getElementById("sum-bmh-cmp"),
+      sumBmhShf: document.getElementById("sum-bmh-shf"),
+      sumBmCmp: document.getElementById("sum-bm-cmp"),
+      sumBmShf: document.getElementById("sum-bm-shf"),
+      textInput: document.getElementById("textInput"),
+      patternInput: document.getElementById("patternInput"),
+      applyBtn: document.getElementById("applyBtn"),
+      errorMsg: document.getElementById("errorMsg"),
+      presetBtns: document.querySelectorAll(".preset-btn"),
+      liveCmp: document.getElementById("liveCmp"),
+      liveShf: document.getElementById("liveShf"),
+      liveFound: document.getElementById("liveFound"),
+      stageScroll: document.getElementById("stageScroll"),
+      textTrack: document.getElementById("textTrack"),
+      patternSlider: document.getElementById("patternSlider"),
+      shiftBadge: document.getElementById("shiftBadge"),
+      stepMessage: document.getElementById("stepMessage"),
+      stepSlider: document.getElementById("stepSlider"),
+      stepCounter: document.getElementById("stepCounter"),
+      firstBtn: document.getElementById("firstBtn"),
+      prevBtn: document.getElementById("prevBtn"),
+      playPauseBtn: document.getElementById("playPauseBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      lastBtn: document.getElementById("lastBtn"),
+      speedSlider: document.getElementById("speedSlider"),
+      tablesTitle: document.getElementById("tablesTitle"),
+      bmDecisionBanner: document.getElementById("bmDecisionBanner"),
+      tablesContainer: document.getElementById("tablesContainer")
+    };
+
+    /* =========================================================================
+       ヘルパー関数
+       ========================================================================= */
+    function formatCharDisplay(ch) {
+      return ch === " " ? "␣" : ch;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCellStepPx() {
+      const val = getComputedStyle(document.documentElement).getPropertyValue("--cell-step");
+      return parseFloat(val) || 48;
+    }
+
+    function makeSnap(opts) {
+      return {
+        s: opts.s ?? 0,
+        compareJ: opts.compareJ ?? null,          // 比較中のパターン位置 j
+        compareResult: opts.compareResult ?? null,// 'comparing' | 'match' | 'mismatch'
+        matchedJs: opts.matchedJs ? [...opts.matchedJs] : [],
+        foundRanges: opts.foundRanges ? opts.foundRanges.map(r => [...r]) : [],
+        foundIndices: opts.foundIndices ? [...opts.foundIndices] : [],
+        refTextIdx: opts.refTextIdx ?? null,      // ずらし参照文字のテキスト位置
+        shiftDelta: opts.shiftDelta ?? null,      // シフト量（表示用）
+        comparisons: opts.comparisons ?? 0,
+        shifts: opts.shifts ?? 0,
+        tableHL: opts.tableHL ?? null,            // テーブルハイライト情報
+        bmCalc: opts.bmCalc ?? null,              // BMのmax(BC, GS)計算情報
+        message: opts.message ?? ""
+      };
+    }
+
+    /* =========================================================================
+       1. 力まかせ法 (Brute-Force) ステップ生成
+       ========================================================================= */
+    function buildBruteForce(text, pattern) {
+      const n = text.length;
+      const m = pattern.length;
+      const steps = [];
+      const foundIndices = [];
+      const foundRanges = [];
+      let comparisons = 0;
+      let shifts = 0;
+
+      steps.push(makeSnap({
+        s: 0,
+        message: "力まかせ法を開始します。パターンを左から右へ1文字ずつ比較し、不一致または完全一致のたびに1文字右へずらします。"
+      }));
+
+      for (let s = 0; s <= n - m; s++) {
+        const matchedJs = [];
+        let fullMatch = true;
+
+        for (let j = 0; j < m; j++) {
+          const i = s + j;
+          comparisons++;
+          const isMatch = text[i] === pattern[j];
+
+          if (isMatch) {
+            matchedJs.push(j);
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "match",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' を比較 → 一致しました。`
+            }));
+          } else {
+            fullMatch = false;
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "mismatch",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' を比較 → 不一致です。`
+            }));
+            break;
+          }
+        }
+
+        if (fullMatch) {
+          foundIndices.push(s);
+          foundRanges.push([s, s + m - 1]);
+          steps.push(makeSnap({
+            s,
+            matchedJs,
+            foundRanges,
+            foundIndices,
+            comparisons,
+            shifts,
+            message: `🎉 位置 ${s} でパターンが完全一致しました！`
+          }));
+        }
+
+        if (s + 1 <= n - m) {
+          shifts++;
+          steps.push(makeSnap({
+            s: s + 1,
+            foundRanges,
+            foundIndices,
+            shiftDelta: 1,
+            comparisons,
+            shifts,
+            message: `パターンを右へ +1 文字シフトします（新しい位置 s=${s + 1}）。`
+          }));
+        }
+      }
+
+      steps.push(makeSnap({
+        s: Math.max(0, n - m),
+        foundRanges,
+        foundIndices,
+        comparisons,
+        shifts,
+        message: `探索終了！見つかった位置: ${foundIndices.length ? foundIndices.join(", ") : "なし"}（総比較回数: ${comparisons}回、シフト回数: ${shifts}回）`
+      }));
+
+      return { steps, tables: null, totalComparisons: comparisons, totalShifts: shifts, foundIndices };
+    }
+
+    /* =========================================================================
+       2. ボイヤームーア・ホールスプール法 (BMH) ステップ生成
+       ========================================================================= */
+    function buildBMH(text, pattern) {
+      const n = text.length;
+      const m = pattern.length;
+      const shiftTable = {};
+      const uniqueChars = [];
+
+      // 0 〜 m-2 までの文字に対して shift[c] = m - 1 - i を計算
+      for (let i = 0; i < m - 1; i++) {
+        const ch = pattern[i];
+        shiftTable[ch] = m - 1 - i;
+        if (!uniqueChars.includes(ch)) uniqueChars.push(ch);
+      }
+      // 末尾文字もパターン内に出現していなければ表に載せて分かりやすくする（値は m）
+      const lastCh = pattern[m - 1];
+      if (!uniqueChars.includes(lastCh)) {
+        uniqueChars.push(lastCh);
+      }
+
+      const getShift = (ch) => (ch in shiftTable ? shiftTable[ch] : m);
+
+      const steps = [];
+      const foundIndices = [];
+      const foundRanges = [];
+      let comparisons = 0;
+      let shifts = 0;
+
+      steps.push(makeSnap({
+        s: 0,
+        message: "BMH法（Horspool法）を開始します。パターンを右から左へ比較し、ずらす際は常にパターンの末尾に対応するテキスト文字 Text[s + m - 1] でシフト表を参照します。"
+      }));
+
+      let s = 0;
+      while (s <= n - m) {
+        const matchedJs = [];
+        let j = m - 1;
+
+        while (j >= 0) {
+          const i = s + j;
+          comparisons++;
+          const isMatch = text[i] === pattern[j];
+
+          if (isMatch) {
+            matchedJs.push(j);
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "match",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：右から比較 Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' → 一致しました。`
+            }));
+            j--;
+          } else {
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "mismatch",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' → 不一致です。`
+            }));
+            break;
+          }
+        }
+
+        if (j < 0) {
+          foundIndices.push(s);
+          foundRanges.push([s, s + m - 1]);
+          steps.push(makeSnap({
+            s,
+            matchedJs,
+            foundRanges,
+            foundIndices,
+            comparisons,
+            shifts,
+            message: `🎉 位置 ${s} でパターンが完全一致しました！`
+          }));
+        }
+
+        // 常に末尾参照文字 Text[s + m - 1] でシフト量を決定
+        const refIdx = s + m - 1;
+        const refChar = text[refIdx];
+        const delta = getShift(refChar);
+        const tableKey = (refChar in shiftTable) ? refChar : "*";
+
+        if (s + delta <= n - m) {
+          shifts++;
+          steps.push(makeSnap({
+            s: s + delta,
+            foundRanges,
+            foundIndices,
+            refTextIdx: refIdx,
+            shiftDelta: delta,
+            comparisons,
+            shifts,
+            tableHL: { bmhKey: tableKey },
+            message: `末尾参照文字 Text[${refIdx}]='${formatCharDisplay(refChar)}' のシフト表より shift['${formatCharDisplay(tableKey)}'] = ${delta}。右へ +${delta} 文字シフトします（s=${s + delta}）。`
+          }));
+        } else {
+          steps.push(makeSnap({
+            s,
+            foundRanges,
+            foundIndices,
+            refTextIdx: refIdx,
+            comparisons,
+            shifts,
+            tableHL: { bmhKey: tableKey },
+            message: `末尾参照文字 Text[${refIdx}]='${formatCharDisplay(refChar)}' より +${delta} 文字シフトするとテキスト末尾を超えるため、探索を終了します。`
+          }));
+        }
+        s += delta;
+      }
+
+      steps.push(makeSnap({
+        s: Math.min(Math.max(0, n - m), Math.max(0, s)),
+        foundRanges,
+        foundIndices,
+        comparisons,
+        shifts,
+        message: `探索終了！見つかった位置: ${foundIndices.length ? foundIndices.join(", ") : "なし"}（総比較回数: ${comparisons}回、シフト回数: ${shifts}回）`
+      }));
+
+      return {
+        steps,
+        tables: { shiftTable, uniqueChars, m },
+        totalComparisons: comparisons,
+        totalShifts: shifts,
+        foundIndices
+      };
+    }
+
+    /* =========================================================================
+       3. ボイヤームーア法 (BM) ステップ生成
+          - 不一致文字規則 (Bad Character Rule): last[c]
+          - 一致接尾辞規則 (Good Suffix Rule): gsShift[j] & gsShiftFull
+       ========================================================================= */
+    function buildBoyerMoore(text, pattern) {
+      const n = text.length;
+      const m = pattern.length;
+
+      // 1) 不一致文字規則テーブル: last[c] = パターン内で c が最後に出現するインデックス (-1 if absent)
+      const lastTable = {};
+      const uniqueChars = [];
+      for (let i = 0; i < m; i++) {
+        const ch = pattern[i];
+        lastTable[ch] = i;
+        if (!uniqueChars.includes(ch)) uniqueChars.push(ch);
+      }
+
+      // 2) 一致接尾辞規則テーブル (標準 Boyer-Moore アルゴリズム)
+      const shift = new Array(m + 1).fill(0);
+      const bpos = new Array(m + 1).fill(0);
+      let bi = m;
+      let bj = m + 1;
+      bpos[bi] = bj;
+      while (bi > 0) {
+        while (bj <= m && pattern[bi - 1] !== pattern[bj - 1]) {
+          if (shift[bj] === 0) {
+            shift[bj] = bj - bi;
+          }
+          bj = bpos[bj];
+        }
+        bi--;
+        bj--;
+        bpos[bi] = bj;
+      }
+      bj = bpos[0];
+      for (bi = 0; bi <= m; bi++) {
+        if (shift[bi] === 0) {
+          shift[bi] = bj;
+        }
+        if (bi === bj) {
+          bj = bpos[bj];
+        }
+      }
+      // gsShift[j] = 位置 j で不一致になったときのシフト量 (0 <= j <= m-1)
+      const gsShift = [];
+      for (let j = 0; j < m; j++) {
+        gsShift[j] = shift[j + 1];
+      }
+      const gsShiftFull = shift[0]; // 完全一致時のシフト量（常に >= 1）
+
+      const steps = [];
+      const foundIndices = [];
+      const foundRanges = [];
+      let comparisons = 0;
+      let shifts = 0;
+
+      steps.push(makeSnap({
+        s: 0,
+        message: "ボイヤームーア法（BM法）を開始します。右から左へ比較し、不一致時は「不一致文字規則」と「一致接尾辞規則」の大きい方を採用してシフトします。"
+      }));
+
+      let s = 0;
+      while (s <= n - m) {
+        const matchedJs = [];
+        let j = m - 1;
+
+        while (j >= 0) {
+          const i = s + j;
+          comparisons++;
+          const isMatch = text[i] === pattern[j];
+
+          if (isMatch) {
+            matchedJs.push(j);
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "match",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：右から比較 Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' → 一致しました。`
+            }));
+            j--;
+          } else {
+            steps.push(makeSnap({
+              s,
+              compareJ: j,
+              compareResult: "mismatch",
+              matchedJs,
+              foundRanges,
+              foundIndices,
+              comparisons,
+              shifts,
+              message: `位置 s=${s}：Text[${i}]='${formatCharDisplay(text[i])}' と Pattern[${j}]='${formatCharDisplay(pattern[j])}' → 不一致です。`
+            }));
+            break;
+          }
+        }
+
+        let delta = 1;
+        let bmCalc = null;
+        let tableHL = null;
+        let refIdx = null;
+        let shiftMsg = "";
+
+        if (j < 0) {
+          // 完全一致
+          foundIndices.push(s);
+          foundRanges.push([s, s + m - 1]);
+          steps.push(makeSnap({
+            s,
+            matchedJs,
+            foundRanges,
+            foundIndices,
+            comparisons,
+            shifts,
+            message: `🎉 位置 ${s} でパターンが完全一致しました！`
+          }));
+
+          delta = gsShiftFull;
+          tableHL = { bmGsIdx: "full" };
+          bmCalc = {
+            isFull: true,
+            gsVal: gsShiftFull,
+            delta,
+            winner: "gs"
+          };
+          shiftMsg = `完全一致後のシフト：一致接尾辞規則（周期シフト）より +${delta} 文字シフトします。`;
+        } else {
+          // 不一致時の2規則比較
+          refIdx = s + j;
+          const badChar = text[refIdx];
+          const lastPos = (badChar in lastTable) ? lastTable[badChar] : -1;
+          const bcShift = j - lastPos;
+          const gsVal = gsShift[j];
+          delta = Math.max(bcShift, gsVal);
+          const winner = bcShift > gsVal ? "bc" : (gsVal > bcShift ? "gs" : "tie");
+          const bcKey = (badChar in lastTable) ? badChar : "*";
+
+          tableHL = { bmBcKey: bcKey, bmGsIdx: j, winner };
+          bmCalc = {
+            isFull: false,
+            badChar,
+            j,
+            lastPos,
+            bcShift,
+            gsVal,
+            delta,
+            winner
+          };
+          const winLabel = winner === "bc" ? "不一致文字規則を採用" : (winner === "gs" ? "一致接尾辞規則を採用" : "同値のためどちらでも可");
+          shiftMsg = `max(不一致文字規則: ${j} - (${lastPos}) = ${bcShift}, 一致接尾辞規則: ${gsVal}) = ${delta}（${winLabel}）。`;
+        }
+
+        if (s + delta <= n - m) {
+          shifts++;
+          steps.push(makeSnap({
+            s: s + delta,
+            foundRanges,
+            foundIndices,
+            refTextIdx: refIdx,
+            shiftDelta: delta,
+            comparisons,
+            shifts,
+            tableHL,
+            bmCalc,
+            message: `${shiftMsg} 右へ +${delta} 文字シフトします（s=${s + delta}）。`
+          }));
+        } else {
+          steps.push(makeSnap({
+            s,
+            foundRanges,
+            foundIndices,
+            refTextIdx: refIdx,
+            comparisons,
+            shifts,
+            tableHL,
+            bmCalc,
+            message: `${shiftMsg} +${delta} 文字シフトするとテキスト末尾を超えるため、探索を終了します。`
+          }));
+        }
+        s += delta;
+      }
+
+      steps.push(makeSnap({
+        s: Math.min(Math.max(0, n - m), Math.max(0, s)),
+        foundRanges,
+        foundIndices,
+        comparisons,
+        shifts,
+        message: `探索終了！見つかった位置: ${foundIndices.length ? foundIndices.join(", ") : "なし"}（総比較回数: ${comparisons}回、シフト回数: ${shifts}回）`
+      }));
+
+      return {
+        steps,
+        tables: { lastTable, uniqueChars, gsShift, gsShiftFull, m },
+        totalComparisons: comparisons,
+        totalShifts: shifts,
+        foundIndices
+      };
+    }
+
+    /* =========================================================================
+       全アルゴリズムの再計算 & サマリー更新
+       ========================================================================= */
+    function recomputeAll() {
+      stopPlayback();
+      state.results.bf = buildBruteForce(state.text, state.pattern);
+      state.results.bmh = buildBMH(state.text, state.pattern);
+      state.results.bm = buildBoyerMoore(state.text, state.pattern);
+
+      // サマリーバー更新
+      el.sumBfCmp.textContent = state.results.bf.totalComparisons;
+      el.sumBfShf.textContent = state.results.bf.totalShifts;
+      el.sumBmhCmp.textContent = state.results.bmh.totalComparisons;
+      el.sumBmhShf.textContent = state.results.bmh.totalShifts;
+      el.sumBmCmp.textContent = state.results.bm.totalComparisons;
+      el.sumBmShf.textContent = state.results.bm.totalShifts;
+
+      state.currentStep = 0;
+      buildStaticCells();
+      syncStepSlider();
+      renderCurrentStep();
+    }
+
+    function syncStepSlider() {
+      const steps = state.results[state.algo].steps;
+      el.stepSlider.max = Math.max(0, steps.length - 1);
+      el.stepSlider.value = state.currentStep;
+    }
+
+    /* =========================================================================
+       テキスト・パターンのDOMセル構築
+       ========================================================================= */
+    function buildStaticCells() {
+      // テキストセル
+      el.textTrack.innerHTML = "";
+      for (let i = 0; i < state.text.length; i++) {
+        const col = document.createElement("div");
+        col.className = "char-col";
+        const ch = state.text[i];
+        col.innerHTML = `
+          <div class="idx-label">${i}</div>
+          <div class="ptr-slot" id="t-ptr-${i}"></div>
+          <div class="char-cell ${ch === " " ? "is-space" : ""}" id="t-cell-${i}">${escapeHtml(formatCharDisplay(ch))}</div>
+        `;
+        el.textTrack.appendChild(col);
+      }
+
+      // パターンセル
+      el.patternSlider.innerHTML = "";
+      for (let j = 0; j < state.pattern.length; j++) {
+        const col = document.createElement("div");
+        col.className = "char-col";
+        const ch = state.pattern[j];
+        col.innerHTML = `
+          <div class="char-cell ${ch === " " ? "is-space" : ""}" id="p-cell-${j}">${escapeHtml(formatCharDisplay(ch))}</div>
+          <div class="ptr-slot" id="p-ptr-${j}"></div>
+          <div class="idx-label">${j}</div>
+        `;
+        el.patternSlider.appendChild(col);
+      }
+    }
+
+    /* =========================================================================
+       事前計算テーブル（ずらし表）の描画
+       ========================================================================= */
+    function renderTables(snap) {
+      const algo = state.algo;
+      const hl = snap.tableHL || {};
+      el.bmDecisionBanner.classList.remove("show");
+
+      if (algo === "bf") {
+        el.tablesTitle.textContent = "事前計算テーブル（力まかせ法）";
+        el.tablesContainer.innerHTML = `
+          <div class="subtable-card">
+            <div class="subtable-title">事前計算は不要です</div>
+            <div class="subtable-desc">
+              力まかせ法（ナイーブ法）はずらし表を作成せず、パターンの先頭（j = 0）から右へ1文字ずつ比較します。不一致または完全一致のたびに、常に <strong>+1 文字</strong> だけ右へシフトします（最悪計算量 O(n × m)）。
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (algo === "bmh") {
+        el.tablesTitle.textContent = "事前計算テーブル（BMH法：Horspool シフト表）";
+        const { shiftTable, uniqueChars, m } = state.results.bmh.tables;
+        const activeKey = hl.bmhKey;
+
+        let thHtml = "<th>文字 c</th>";
+        let tdHtml = "<td>shift[c]</td>";
+
+        uniqueChars.forEach(ch => {
+          const val = (ch in shiftTable) ? shiftTable[ch] : m;
+          const isHl = activeKey === ch;
+          thHtml += `<th class="${isHl ? "hl-active" : ""}">${escapeHtml(formatCharDisplay(ch))}</th>`;
+          tdHtml += `<td class="${isHl ? "hl-active" : ""}">${val}</td>`;
+        });
+        const isOtherHl = activeKey === "*";
+        thHtml += `<th class="${isOtherHl ? "hl-active" : ""}">その他 (*)</th>`;
+        tdHtml += `<td class="${isOtherHl ? "hl-active" : ""}">${m}</td>`;
+
+        el.tablesContainer.innerHTML = `
+          <div class="subtable-card ${activeKey ? "winner-card" : ""}">
+            <div class="subtable-title">
+              <span>シフト表 shift[c]（パターン長 m = ${m}）</span>
+              ${activeKey ? '<span class="winner-pill">参照中</span>' : ""}
+            </div>
+            <div class="subtable-desc">
+              パターンの先頭から末尾の1つ前（i = 0 〜 ${m - 2}）について <code>shift[c] = m - 1 - i</code> を計算します（それ以外の文字は <code>m = ${m}</code>）。シフト時は常に <strong>Text[s + m - 1]</strong> の文字で表を引きます。
+            </div>
+            <div class="shift-table-wrap">
+              <table class="shift-table">
+                <thead><tr>${thHtml}</tr></thead>
+                <tbody><tr>${tdHtml}</tr></tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (algo === "bm") {
+        el.tablesTitle.textContent = "事前計算テーブル（ボイヤームーア法：2つの規則）";
+        const { lastTable, uniqueChars, gsShift, gsShiftFull, m } = state.results.bm.tables;
+
+        // BMの判定バナー更新
+        if (snap.bmCalc) {
+          const c = snap.bmCalc;
+          if (c.isFull) {
+            el.bmDecisionBanner.textContent = `【完全一致後のシフト】一致接尾辞規則（周期シフト）を採用 → +${c.delta} 文字シフト`;
+          } else {
+            const winText = c.winner === "bc" ? "不一致文字規則が勝利" : (c.winner === "gs" ? "一致接尾辞規則が勝利" : "両規則が同値");
+            el.bmDecisionBanner.textContent = `【シフト量決定】max( 不一致文字規則: ${c.j} - (${c.lastPos}) = ${c.bcShift},  一致接尾辞規則: ${c.gsVal} ) = ${c.delta}  ⇒  ${winText}（+${c.delta}文字）`;
+          }
+          el.bmDecisionBanner.classList.add("show");
+        }
+
+        // 1) 不一致文字規則テーブル
+        let bcTh = "<th>文字 c</th>";
+        let bcTd = "<td>last[c]</td>";
+        uniqueChars.forEach(ch => {
+          const isHl = hl.bmBcKey === ch;
+          bcTh += `<th class="${isHl ? "hl-active" : ""}">${escapeHtml(formatCharDisplay(ch))}</th>`;
+          bcTd += `<td class="${isHl ? "hl-active" : ""}">${lastTable[ch]}</td>`;
+        });
+        const isBcOther = hl.bmBcKey === "*";
+        bcTh += `<th class="${isBcOther ? "hl-active" : ""}">その他 (*)</th>`;
+        bcTd += `<td class="${isBcOther ? "hl-active" : ""}">-1</td>`;
+
+        // 2) 一致接尾辞規則テーブル
+        let gsTh = "<th>不一致位置 j</th>";
+        let gsChar = "<td>Pattern[j]</td>";
+        let gsTd = "<td>gsShift[j]</td>";
+        for (let j = 0; j < m; j++) {
+          const isHl = hl.bmGsIdx === j;
+          gsTh += `<th class="${isHl ? "hl-active" : ""}">${j}</th>`;
+          gsChar += `<td class="${isHl ? "hl-active" : ""}">${escapeHtml(formatCharDisplay(patternChar(j)))}</td>`;
+          gsTd += `<td class="${isHl ? "hl-active" : ""}">${gsShift[j]}</td>`;
+        }
+        const isFullHl = hl.bmGsIdx === "full";
+        gsTh += `<th class="${isFullHl ? "hl-active" : ""}">完全一致</th>`;
+        gsChar += `<td class="${isFullHl ? "hl-active" : ""}">-</td>`;
+        gsTd += `<td class="${isFullHl ? "hl-active" : ""}">${gsShiftFull}</td>`;
+
+        const bcWin = hl.winner === "bc" || hl.winner === "tie";
+        const gsWin = hl.winner === "gs" || hl.winner === "tie" || hl.bmGsIdx === "full";
+
+        el.tablesContainer.innerHTML = `
+          <div class="subtable-card ${bcWin ? "winner-card" : ""}">
+            <div class="subtable-title">
+              <span>① 不一致文字規則 (Bad Character Rule)</span>
+              ${hl.winner === "bc" ? '<span class="winner-pill">採用</span>' : ""}
+            </div>
+            <div class="subtable-desc">
+              パターン内で文字 c が最後に出現する位置 <code>last[c]</code>（なければ -1）。位置 j で不一致のとき <code>bcShift = j - last[Text[s+j]]</code> を計算します。
+            </div>
+            <div class="shift-table-wrap">
+              <table class="shift-table">
+                <thead><tr>${bcTh}</tr></thead>
+                <tbody><tr>${bcTd}</tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="subtable-card ${gsWin ? "winner-card" : ""}">
+            <div class="subtable-title">
+              <span>② 一致接尾辞規則 (Good Suffix Rule)</span>
+              ${(hl.winner === "gs" || hl.bmGsIdx === "full") ? '<span class="winner-pill">採用</span>' : ""}
+            </div>
+            <div class="subtable-desc">
+              位置 j で不一致になったとき、すでに一致した接尾辞 <code>Pattern[j+1..m-1]</code> が再び揃う最小シフト量 <code>gsShift[j]</code> です。
+            </div>
+            <div class="shift-table-wrap">
+              <table class="shift-table">
+                <thead><tr>${gsTh}</tr></thead>
+                <tbody>
+                  <tr>${gsChar}</tr>
+                  <tr>${gsTd}</tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function patternChar(j) {
+      return state.pattern[j] ?? "";
+    }
+
+    /* =========================================================================
+       現在ステップの描画
+       ========================================================================= */
+    function renderCurrentStep() {
+      const steps = state.results[state.algo].steps;
+      const snap = steps[state.currentStep];
+      if (!snap) return;
+
+      const n = state.text.length;
+      const m = state.pattern.length;
+      const cellStep = getCellStepPx();
+
+      // パターン位置のスライド移動
+      el.patternSlider.style.transform = `translateX(${snap.s * cellStep}px)`;
+
+      // シフトバッジ表示
+      if (snap.shiftDelta !== null) {
+        el.shiftBadge.textContent = `➡ +${snap.shiftDelta}文字シフト`;
+        el.shiftBadge.style.left = `${snap.s * cellStep}px`;
+        el.shiftBadge.classList.remove("hidden");
+      } else {
+        el.shiftBadge.classList.add("hidden");
+      }
+
+      // テキストセルの状態リセット＆更新
+      const foundTextSet = new Set();
+      snap.foundRanges.forEach(([start, end]) => {
+        for (let k = start; k <= end; k++) foundTextSet.add(k);
+      });
+
+      for (let i = 0; i < n; i++) {
+        const cell = document.getElementById(`t-cell-${i}`);
+        const ptr = document.getElementById(`t-ptr-${i}`);
+        if (!cell || !ptr) continue;
+
+        cell.className = "char-cell" + (state.text[i] === " " ? " is-space" : "");
+        ptr.innerHTML = "";
+
+        if (foundTextSet.has(i)) {
+          cell.classList.add("st-found");
+        }
+      }
+
+      // パターンセルの状態リセット＆更新
+      const matchedSet = new Set(snap.matchedJs);
+      const isCurrentFullMatch = snap.matchedJs.length === m && snap.compareJ === null;
+
+      for (let j = 0; j < m; j++) {
+        const cell = document.getElementById(`p-cell-${j}`);
+        const ptr = document.getElementById(`p-ptr-${j}`);
+        if (!cell || !ptr) continue;
+
+        cell.className = "char-cell" + (state.pattern[j] === " " ? " is-space" : "");
+        ptr.innerHTML = "";
+
+        if (isCurrentFullMatch) {
+          cell.classList.add("st-found");
+        } else if (matchedSet.has(j)) {
+          cell.classList.add("st-match");
+          const ti = snap.s + j;
+          const tCell = document.getElementById(`t-cell-${ti}`);
+          if (tCell && !foundTextSet.has(ti)) {
+            tCell.classList.add("st-match");
+          }
+        }
+      }
+
+      // 現在比較中のセルとポインタ (i, j)
+      if (snap.compareJ !== null) {
+        const j = snap.compareJ;
+        const i = snap.s + j;
+        const tCell = document.getElementById(`t-cell-${i}`);
+        const pCell = document.getElementById(`p-cell-${j}`);
+        const tPtr = document.getElementById(`t-ptr-${i}`);
+        const pPtr = document.getElementById(`p-ptr-${j}`);
+
+        const cls = snap.compareResult === "mismatch"
+          ? "st-mismatch"
+          : (snap.compareResult === "match" ? "st-match" : "st-compare");
+
+        if (tCell) {
+          tCell.classList.remove("st-found", "st-match");
+          tCell.classList.add(cls);
+        }
+        if (pCell) {
+          pCell.classList.remove("st-found", "st-match");
+          pCell.classList.add(cls);
+        }
+        if (tPtr) tPtr.innerHTML = `<span class="ptr-tag ptr-i">i=${i}</span>`;
+        if (pPtr) pPtr.innerHTML = `<span class="ptr-tag ptr-j">j=${j}</span>`;
+      }
+
+      // ずらし参照文字のハイライト (BMH / BM)
+      if (snap.refTextIdx !== null) {
+        const rCell = document.getElementById(`t-cell-${snap.refTextIdx}`);
+        const rPtr = document.getElementById(`t-ptr-${snap.refTextIdx}`);
+        if (rCell) {
+          rCell.classList.add("st-ref");
+        }
+        if (rPtr) {
+          rPtr.innerHTML = `<span class="ptr-tag ptr-ref">参照</span>`;
+        }
+      }
+
+      // メトリクス & メッセージ更新
+      el.liveCmp.textContent = snap.comparisons;
+      el.liveShf.textContent = snap.shifts;
+      el.liveFound.textContent = snap.foundIndices.length > 0 ? snap.foundIndices.join(", ") : "なし";
+      el.stepMessage.textContent = snap.message;
+
+      // スライダー & ボタン状態更新
+      el.stepSlider.value = state.currentStep;
+      el.stepCounter.textContent = `ステップ ${state.currentStep} / ${steps.length - 1}`;
+
+      const atStart = state.currentStep === 0;
+      const atEnd = state.currentStep >= steps.length - 1;
+      el.firstBtn.disabled = atStart;
+      el.prevBtn.disabled = atStart;
+      el.nextBtn.disabled = atEnd;
+      el.lastBtn.disabled = atEnd;
+
+      // 事前計算テーブル更新
+      renderTables(snap);
+    }
+
+    /* =========================================================================
+       再生制御ロジック
+       ========================================================================= */
+    function getDelayMs() {
+      const val = Number(el.speedSlider.value);
+      return Math.round(1050 - val * 10);
+    }
+
+    function startPlayback() {
+      const steps = state.results[state.algo].steps;
+      if (state.currentStep >= steps.length - 1) {
+        state.currentStep = 0;
+        renderCurrentStep();
+      }
+      state.isPlaying = true;
+      el.playPauseBtn.textContent = "⏸ 一時停止";
+      scheduleNext();
+    }
+
+    function scheduleNext() {
+      if (!state.isPlaying) return;
+      const steps = state.results[state.algo].steps;
+      state.timerId = setTimeout(() => {
+        if (state.currentStep < steps.length - 1) {
+          state.currentStep++;
+          renderCurrentStep();
+          scheduleNext();
+        } else {
+          stopPlayback();
+        }
+      }, getDelayMs());
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      if (state.timerId !== null) {
+        clearTimeout(state.timerId);
+        state.timerId = null;
+      }
+      el.playPauseBtn.textContent = "▶ 再生";
+    }
+
+    function switchAlgorithm(algo) {
+      stopPlayback();
+      state.algo = algo;
+      state.currentStep = 0;
+
+      el.tabs.forEach(btn => btn.classList.toggle("active", btn.dataset.algo === algo));
+      el.summaryItems.forEach(item => item.classList.toggle("active", item.dataset.algo === algo));
+
+      syncStepSlider();
+      renderCurrentStep();
+    }
+
+    function applyInputs() {
+      const t = el.textInput.value;
+      const p = el.patternInput.value;
+
+      if (!t || !p) {
+        el.errorMsg.textContent = "テキストとパターンの両方を1文字以上入力してください。";
+        el.errorMsg.style.display = "block";
+        return;
+      }
+      if (p.length > t.length) {
+        el.errorMsg.textContent = "パターンの長さはテキストの長さ以下にしてください。";
+        el.errorMsg.style.display = "block";
+        return;
+      }
+
+      el.errorMsg.style.display = "none";
+      state.text = t;
+      state.pattern = p;
+      recomputeAll();
+    }
+
+    /* =========================================================================
+       イベントリスナー登録
+       ========================================================================= */
+    el.tabs.forEach(btn => {
+      btn.addEventListener("click", () => switchAlgorithm(btn.dataset.algo));
+    });
+
+    el.summaryItems.forEach(item => {
+      item.addEventListener("click", () => switchAlgorithm(item.dataset.algo));
+    });
+
+    el.applyBtn.addEventListener("click", applyInputs);
+
+    [el.textInput, el.patternInput].forEach(input => {
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") applyInputs();
+      });
+    });
+
+    el.presetBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const preset = PRESETS[Number(btn.dataset.preset)];
+        if (!preset) return;
+        el.textInput.value = preset.text;
+        el.patternInput.value = preset.pattern;
+        applyInputs();
+      });
+    });
+
+    el.firstBtn.addEventListener("click", () => {
+      stopPlayback();
+      state.currentStep = 0;
+      renderCurrentStep();
+    });
+
+    el.prevBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        renderCurrentStep();
+      }
+    });
+
+    el.playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    el.nextBtn.addEventListener("click", () => {
+      stopPlayback();
+      const maxStep = state.results[state.algo].steps.length - 1;
+      if (state.currentStep < maxStep) {
+        state.currentStep++;
+        renderCurrentStep();
+      }
+    });
+
+    el.lastBtn.addEventListener("click", () => {
+      stopPlayback();
+      state.currentStep = state.results[state.algo].steps.length - 1;
+      renderCurrentStep();
+    });
+
+    el.stepSlider.addEventListener("input", () => {
+      stopPlayback();
+      state.currentStep = Number(el.stepSlider.value);
+      renderCurrentStep();
+    });
+
+    // キーボードショートカット（入力欄フォーカス時は無効）
+    window.addEventListener("keydown", e => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        el.nextBtn.click();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        el.prevBtn.click();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        el.playPauseBtn.click();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      renderCurrentStep();
+    });
+
+    /* =========================================================================
+       初期化
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      recomputeAll();
+    });
+  </script>
+</body>
+</html>
