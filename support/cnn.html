@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CNN（畳み込みニューラルネットワーク）各層インタラクティブ解説</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --orange: #ea580c;
+    --orange-hover: #c2410c;
+    --orange-soft: #fff7ed;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px 20px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ヘッダー */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px solid var(--orange);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  header h1 .hl { color: var(--orange); }
+
+  .header-sub {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 上部5タブ */
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    margin-bottom: 18px;
+  }
+
+  .tab-btn {
+    flex: 1 1 auto;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .tab-btn:hover { color: var(--text); background: #e2e8f066; }
+
+  .tab-btn.active {
+    background: var(--orange);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* 共通カード・ボタン */
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+
+  .card-white {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .badge-orange { background: var(--orange-soft); color: var(--orange); border: 1px solid #fed7aa; }
+  .badge-blue   { background: var(--blue-soft);   color: var(--blue);   border: 1px solid #bfdbfe; }
+  .badge-green  { background: var(--green-soft);  color: var(--green);  border: 1px solid #a7f3d0; }
+  .badge-red    { background: var(--red-soft);    color: var(--red);    border: 1px solid #fecaca; }
+  .badge-purple { background: var(--purple-soft); color: var(--purple); border: 1px solid #ddd6fe; }
+
+  .btn {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    user-select: none;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--orange);
+    color: var(--orange);
+    transform: translateY(-1px);
+  }
+
+  .btn.active-opt {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+    color: var(--orange);
+  }
+
+  .btn-primary {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--orange-hover);
+    border-color: var(--orange-hover);
+    color: #ffffff;
+  }
+
+  .btn-blue {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+
+  .btn-blue:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+
+  .btn-green {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+  }
+
+  .btn-green:hover:not(:disabled) {
+    background: #047857;
+    border-color: #047857;
+    color: #ffffff;
+  }
+
+  .btn-sm { font-size: 0.82rem; padding: 6px 11px; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .toolbar-lbl {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  /* ==================== タブ1：畳み込み層 ==================== */
+  .conv-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.72fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 1050px) {
+    .conv-layout { grid-template-columns: 1fr; }
+  }
+
+  .grid-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+  }
+
+  .matrix-grid {
+    display: grid;
+    gap: 3px;
+    background: #cbd5e1;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .cell-in {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    border-radius: 5px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s;
+    position: relative;
+  }
+
+  .cell-in.v0 { background: #ffffff; color: #94a3b8; }
+  .cell-in.v1 { background: #1e293b; color: #ffffff; }
+  .cell-in.pad {
+    background: #f1f5f9;
+    color: #94a3b8;
+    border: 1.5px dashed #94a3b8;
+    cursor: default;
+  }
+
+  .cell-in.rf-box {
+    box-shadow: inset 0 0 0 2.5px #fb923c;
+  }
+
+  .cell-in.rf-hit {
+    box-shadow: inset 0 0 0 3.5px var(--orange);
+    transform: scale(1.06);
+    z-index: 2;
+  }
+
+  .cell-in.rf-hit.v0 { background: #ffedd5; color: var(--orange); }
+  .cell-in.rf-hit.v1 { background: var(--orange); color: #ffffff; }
+  .cell-in.rf-hit.pad { background: #fed7aa; color: #9a3412; }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 6px;
+    margin: 8px auto;
+    justify-content: center;
+  }
+
+  .filter-input {
+    width: 56px;
+    height: 48px;
+    text-align: center;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border: 2px solid var(--orange);
+    border-radius: 8px;
+    background: var(--orange-soft);
+    color: var(--text);
+  }
+
+  .cell-out {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.92rem;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #94a3b8;
+    transition: all 0.15s;
+  }
+
+  .cell-out.filled { color: #0f172a; }
+  .cell-out.active-out {
+    box-shadow: 0 0 0 3px var(--orange);
+    background: var(--orange) !important;
+    color: #ffffff !important;
+    transform: scale(1.08);
+    z-index: 2;
+  }
+
+  .formula-panel {
+    margin-top: 14px;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-left: 5px solid var(--orange);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  @media (max-width: 820px) {
+    .formula-panel { grid-template-columns: 1fr; }
+  }
+
+  .calc-expr {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  .calc-expr strong { color: var(--orange); font-size: 1.08rem; }
+
+  .size-formula {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .size-formula b { color: var(--blue); }
+
+  /* ==================== タブ2：Depthwise Separable ==================== */
+  .dw-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .dw-grid { grid-template-columns: 1fr; }
+  }
+
+  .canvas-box {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  canvas { display: block; width: 100%; height: auto; }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 125px 1fr 56px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--orange);
+    cursor: pointer;
+  }
+
+  .val-chip {
+    text-align: right;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .param-compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .param-stat {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .param-stat .p-lbl { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+  .param-stat .p-num { font-size: 1.45rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .reduction-banner {
+    background: var(--green-soft);
+    border: 1.5px solid #6ee7b7;
+    color: #065f46;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  /* ==================== タブ3：プーリング層 ==================== */
+  .pool-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .pool-layout { grid-template-columns: 1fr; }
+  }
+
+  .pool-cell {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s;
+  }
+
+  .pool-cell.in-win {
+    background: #dbeafe;
+    box-shadow: inset 0 0 0 2.5px var(--blue);
+  }
+
+  .pool-cell.is-max {
+    background: var(--orange) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2.5px #9a3412;
+    transform: scale(1.08);
+    z-index: 2;
+  }
+
+  /* ==================== タブ4：FC/GAP ＆ スキップ結合 ==================== */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 960px) {
+    .split-2 { grid-template-columns: 1fr; }
+  }
+
+  /* ==================== タブ5：正規化層 ==================== */
+  .norm-layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .norm-layout { grid-template-columns: 1fr; }
+  }
+
+  .tensor-matrix {
+    display: grid;
+    grid-template-columns: 90px repeat(4, 1fr);
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+  }
+
+  .tensor-hdr {
+    text-align: center;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .tensor-row-lbl {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text);
+    text-align: right;
+    padding-right: 6px;
+  }
+
+  .spatial-block {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3px;
+    padding: 7px;
+    border-radius: 10px;
+    border: 2.5px solid var(--border);
+    background: #ffffff;
+    transition: all 0.25s ease;
+  }
+
+  .spatial-px {
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+    background: #e2e8f0;
+    transition: background 0.25s ease;
+  }
+
+  .norm-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 600px) {
+    .norm-cards { grid-template-columns: 1fr; }
+  }
+
+  .norm-info-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    transition: all 0.2s;
+  }
+
+  .norm-info-card.active-norm {
+    border-color: var(--orange);
+    background: var(--orange-soft);
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.14);
+  }
+
+  .norm-info-card h4 {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--orange);
+    margin-bottom: 4px;
+  }
+
+  .norm-info-card p {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .norm-info-card .axis-tag {
+    display: inline-block;
+    margin-bottom: 5px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span class="hl">CNN</span>（畳み込みニューラルネットワーク）各層インタラクティブ解説</h1>
+    <div class="header-sub">G検定 第5章「ネットワークの構成要素」— 畳み込み・プーリング・全結合・スキップ結合・正規化を動かして理解しよう</div>
+  </div>
+</header>
+
+<!-- 上部タブナビゲーション -->
+<nav class="tab-bar" role="tablist">
+  <button class="tab-btn active" id="tabBtn1" onclick="switchTab(1)">① 畳み込み層（P / S / Atrous）</button>
+  <button class="tab-btn" id="tabBtn2" onclick="switchTab(2)">② Depthwise Separable</button>
+  <button class="tab-btn" id="tabBtn3" onclick="switchTab(3)">③ プーリング層（Max / Avg）</button>
+  <button class="tab-btn" id="tabBtn4" onclick="switchTab(4)">④ 全結合・GAP ＆ スキップ結合</button>
+  <button class="tab-btn" id="tabBtn5" onclick="switchTab(5)">⑤ 正規化層（BN / LN / IN / GN）</button>
+</nav>
+
+<!-- ========================================================================= -->
+<!-- タブ1：畳み込み層（パディング・ストライド・Atrous） -->
+<!-- ========================================================================= -->
+<section id="tabPanel1" class="tab-panel active">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-lbl">入力プリセット:</span>
+      <button class="btn btn-sm active-opt" id="inPre-vline" onclick="setConvInputPreset('vline')">縦線</button>
+      <button class="btn btn-sm" id="inPre-hline" onclick="setConvInputPreset('hline')">横線</button>
+      <button class="btn btn-sm" id="inPre-cross" onclick="setConvInputPreset('cross')">クロス</button>
+      <button class="btn btn-sm" id="inPre-diag" onclick="setConvInputPreset('diag')">斜め</button>
+      <button class="btn btn-sm" id="inPre-zero" onclick="setConvInputPreset('zero')">数字の0</button>
+
+      <span class="toolbar-lbl" style="margin-left:10px;">パディング P:</span>
+      <button class="btn btn-sm active-opt" id="pad-0" onclick="setConvPad(0)">0</button>
+      <button class="btn btn-sm" id="pad-1" onclick="setConvPad(1)">1</button>
+      <button class="btn btn-sm" id="pad-2" onclick="setConvPad(2)">2</button>
+
+      <span class="toolbar-lbl" style="margin-left:10px;">ストライド S:</span>
+      <button class="btn btn-sm active-opt" id="str-1" onclick="setConvStride(1)">1</button>
+      <button class="btn btn-sm" id="str-2" onclick="setConvStride(2)">2</button>
+
+      <span class="toolbar-lbl" style="margin-left:10px;">Atrous (膨張率 d):</span>
+      <button class="btn btn-sm active-opt" id="dil-1" onclick="setConvDilation(1)">d=1（通常）</button>
+      <button class="btn btn-sm" id="dil-2" onclick="setConvDilation(2)">d=2（Atrous）</button>
+    </div>
+
+    <div class="conv-layout">
+      <!-- 左：入力グリッド -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>入力画像（6×6）＋ パディング</span>
+          <span class="badge badge-blue" id="convInSizeBadge">6 × 6</span>
+        </div>
+        <div class="grid-wrap">
+          <div id="convInputGrid" class="matrix-grid"></div>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); text-align:center; margin-top:8px;">
+          💡 白/黒マスをクリックすると 0 / 1 を自由に編集できます（破線枠はパディング 0）
+        </p>
+      </div>
+
+      <!-- 中央：3×3フィルタ -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>3×3 フィルタ</span>
+          <span class="badge badge-orange" id="convDilBadge">通常 3×3</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+          <button class="btn btn-sm active-opt" id="fPre-vedge" onclick="setFilterPreset('vedge')">縦エッジ</button>
+          <button class="btn btn-sm" id="fPre-hedge" onclick="setFilterPreset('hedge')">横エッジ</button>
+          <button class="btn btn-sm" id="fPre-sharp" onclick="setFilterPreset('sharp')">輪郭強調</button>
+          <button class="btn btn-sm" id="fPre-blur" onclick="setFilterPreset('blur')">平滑化</button>
+        </div>
+        <div id="convFilterGrid" class="filter-grid"></div>
+        <p style="font-size:0.78rem; color:var(--muted); text-align:center; margin-top:6px;">
+          各マスの数値は直接編集できます
+        </p>
+
+        <!-- 再生コントロール -->
+        <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <button class="btn btn-primary btn-sm" id="btnConvPlay" onclick="toggleConvPlay()">▶ 再生</button>
+          <button class="btn btn-blue btn-sm" onclick="stepConv()">⏭ 1ステップ</button>
+          <button class="btn btn-sm" onclick="resetConvAnim()">↺ リセット</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.82rem; font-weight:700;">
+          <span>速度</span>
+          <input type="range" id="convSpeed" min="1" max="5" value="3" style="flex:1; accent-color:var(--orange);">
+        </div>
+      </div>
+
+      <!-- 右：出力特徴マップ -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>出力：特徴マップ</span>
+          <span class="badge badge-green" id="convOutSizeBadge">4 × 4</span>
+        </div>
+        <div class="grid-wrap">
+          <div id="convOutputGrid" class="matrix-grid"></div>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); text-align:center; margin-top:8px;">
+          値が大きいほど濃い緑、負の値は赤系で表示されます
+        </p>
+      </div>
+    </div>
+
+    <!-- 下部：リアルタイム積和計算式 & 出力サイズ公式 -->
+    <div class="formula-panel">
+      <div class="calc-expr" id="convCalcExpr">
+        「▶ 再生」または「⏭ 1ステップ」を押すと、現在の積和計算式が表示されます。
+      </div>
+      <div class="size-formula" id="convSizeFormula">
+        出力サイズ = ⌊(H + 2P − k_eff) / S⌋ + 1
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- タブ2：Depthwise Separable Convolution -->
+<!-- ========================================================================= -->
+<section id="tabPanel2" class="tab-panel">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-lbl">表示モード:</span>
+      <button class="btn active-opt" id="dwMode-std" onclick="setDwMode('std')">① 通常の3次元畳み込み</button>
+      <button class="btn" id="dwMode-sep" onclick="setDwMode('sep')">② Depthwise Separable Convolution</button>
+      <button class="btn btn-primary" id="btnDwPlay" onclick="toggleDwPlay()" style="margin-left:auto;">▶ アニメーション再生</button>
+      <button class="btn btn-blue" onclick="stepDw()">⏭ 1ステップ</button>
+      <button class="btn" onclick="resetDw()">↺ リセット</button>
+    </div>
+
+    <div class="dw-grid">
+      <div class="canvas-box">
+        <canvas id="dwCanvas" width="760" height="420"></canvas>
+      </div>
+
+      <div class="card-white">
+        <div class="card-title">
+          <span>パラメータ数・計算量の比較</span>
+          <span class="badge badge-green">軽量化の仕組み</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+          3×3フィルタで <b>C_in</b> チャネルから <b>C_out</b> チャネルへ変換するときのパラメータ数を比較します。
+        </p>
+
+        <div class="slider-row">
+          <span>入力チャネル C_in</span>
+          <input type="range" id="slCin" min="3" max="128" step="1" value="32" oninput="updateDwParams()">
+          <span class="val-chip" id="valCin">32</span>
+        </div>
+        <div class="slider-row">
+          <span>出力チャネル C_out</span>
+          <input type="range" id="slCout" min="4" max="256" step="4" value="64" oninput="updateDwParams()">
+          <span class="val-chip" id="valCout">64</span>
+        </div>
+
+        <div class="param-compare-box">
+          <div class="param-stat">
+            <div class="p-lbl">通常の畳み込み<br>(3×3×C_in×C_out)</div>
+            <div class="p-num" id="numStdParam" style="color:var(--blue);">18,432</div>
+          </div>
+          <div class="param-stat" style="border-color:#fed7aa; background:var(--orange-soft);">
+            <div class="p-lbl">Depthwise Separable<br>(3×3×C_in + 1×1×C_in×C_out)</div>
+            <div class="p-num" id="numSepParam" style="color:var(--orange);">2,336</div>
+          </div>
+        </div>
+
+        <div class="reduction-banner" id="dwReductionBanner">
+          パラメータ数を 約 87.3% 削減！（約 7.9 分の 1）
+        </div>
+
+        <div style="margin-top:12px; font-size:0.84rem; color:var(--muted); line-height:1.55;">
+          <b style="color:var(--orange);">Step 1（Depthwise）：</b>空間方向（3×3）を各チャネル独立に畳み込み。<br>
+          <b style="color:var(--green);">Step 2（Pointwise）：</b>1×1フィルタでチャネル方向を統合。<br>
+          MobileNet などの軽量CNNで標準的に使われます。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- タブ3：プーリング層（Max / Average） -->
+<!-- ========================================================================= -->
+<section id="tabPanel3" class="tab-panel">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-lbl">ウィンドウ設定:</span>
+      <button class="btn btn-sm active-opt" id="poolOpt-2-2" onclick="setPoolConfig(2, 2)">2×2（ストライド2）</button>
+      <button class="btn btn-sm" id="poolOpt-3-3" onclick="setPoolConfig(3, 3)">3×3（ストライド3）</button>
+      <button class="btn btn-sm" id="poolOpt-3-2" onclick="setPoolConfig(3, 2)">3×3（ストライド2）</button>
+
+      <button class="btn btn-primary btn-sm" id="btnPoolPlay" onclick="togglePoolPlay()" style="margin-left:auto;">▶ 再生</button>
+      <button class="btn btn-blue btn-sm" onclick="stepPool()">⏭ 1ステップ</button>
+      <button class="btn btn-sm" onclick="resetPoolAnim()">↺ リセット</button>
+      <button class="btn btn-sm" onclick="randomizePoolInput()">🎲 数値ランダム生成</button>
+    </div>
+
+    <div class="pool-layout">
+      <!-- 入力特徴マップ -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>入力特徴マップ（6×6）</span>
+          <span class="badge badge-blue">クリックで値+1</span>
+        </div>
+        <div class="grid-wrap">
+          <div id="poolInputGrid" class="matrix-grid"></div>
+        </div>
+      </div>
+
+      <!-- Max Pooling -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>最大値プーリング（Max）</span>
+          <span class="badge badge-orange" id="poolOutBadgeMax">3 × 3</span>
+        </div>
+        <div class="grid-wrap">
+          <div id="poolMaxGrid" class="matrix-grid"></div>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted); text-align:center; margin-top:8px;">
+          ウィンドウ内の最大値（橙色）を抽出
+        </p>
+      </div>
+
+      <!-- Average Pooling -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>平均値プーリング（Average）</span>
+          <span class="badge badge-green" id="poolOutBadgeAvg">3 × 3</span>
+        </div>
+        <div class="grid-wrap">
+          <div id="poolAvgGrid" class="matrix-grid"></div>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted); text-align:center; margin-top:8px;">
+          ウィンドウ内の全マスの平均値を算出
+        </p>
+      </div>
+    </div>
+
+    <div class="formula-panel" style="grid-template-columns: 1fr 1fr;">
+      <div class="calc-expr" id="poolMaxExpr">Max Pooling：ウィンドウ内の最大値を選択します</div>
+      <div class="calc-expr" id="poolAvgExpr">Average Pooling：ウィンドウ内の平均を計算します</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- タブ4：全結合層（Flatten / GAP）＆ スキップ結合 -->
+<!-- ========================================================================= -->
+<section id="tabPanel4" class="tab-panel">
+  <!-- 上段：Flatten vs GAP -->
+  <div class="card">
+    <div class="card-title">
+      <span>① 全結合層（Flatten） vs Global Average Pooling（GAP）</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm active-opt" id="fcMode-flatten" onclick="setFcMode('flatten')">Flatten ＋ 全結合層</button>
+        <button class="btn btn-sm" id="fcMode-gap" onclick="setFcMode('gap')">Global Average Pooling（GAP）</button>
+        <button class="btn btn-primary btn-sm" onclick="playFcAnim()">▶ データ流動を再生</button>
+      </div>
+    </div>
+
+    <div class="split-2">
+      <div class="canvas-box">
+        <canvas id="fcCanvas" width="660" height="280"></canvas>
+      </div>
+      <div class="card-white" style="display:flex; flex-direction:column; justify-content:center; gap:10px;">
+        <div id="fcCompareTitle" style="font-size:1.05rem; font-weight:800; color:var(--orange);">
+          Flatten（1列に並べる）＋ 全結合層
+        </div>
+        <p id="fcCompareDesc" style="font-size:0.9rem; color:var(--text);">
+          3×3×3 = <b>27個</b>の特徴を1列に並べ、出力3クラスと全結合します。重みパラメータ数は <b>27 × 3 = 81個</b> となり、層が大きくなると過学習の原因になりやすいです。
+        </p>
+        <div class="param-compare-box" style="margin:4px 0;">
+          <div class="param-stat">
+            <div class="p-lbl">Flatten → 全結合</div>
+            <div class="p-num" style="color:var(--blue);">81 個</div>
+          </div>
+          <div class="param-stat" style="background:var(--green-soft); border-color:#6ee7b7;">
+            <div class="p-lbl">GAP → 出力（3×3）</div>
+            <div class="p-num" style="color:var(--green);">9 個（89%減）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下段：スキップ結合（ResNet） -->
+  <div class="card">
+    <div class="card-title">
+      <span>② スキップ結合（ResNetの残差ブロック：H(x) = F(x) + x）</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-blue btn-sm" onclick="playSkipAnim('forward')">▶ 順伝播（F(x) + x）を再生</button>
+        <button class="btn btn-primary btn-sm" onclick="playSkipAnim('backward')">◀ 逆伝播（勾配の伝わり方）を再生</button>
+      </div>
+    </div>
+
+    <div class="split-2">
+      <div class="canvas-box">
+        <canvas id="skipCanvas" width="660" height="270"></canvas>
+      </div>
+      <div class="card-white" style="display:flex; flex-direction:column; justify-content:center; gap:10px;">
+        <div id="skipDescTitle" style="font-size:1.02rem; font-weight:800; color:var(--blue);">
+          超深層ネットワークでも学習できる理由
+        </div>
+        <p id="skipDescBody" style="font-size:0.88rem; color:var(--muted); line-height:1.6;">
+          ・<b style="color:var(--text);">順伝播：</b>入力 x をそのまま層を飛び越えて出力に加算（<b>H(x) = F(x) + x</b>）。<br>
+          ・<b style="color:var(--orange);">逆伝播：</b>勾配がスキップ経路（微分 = 1）を通って減衰せず浅い層まで直接届くため、<b>勾配消失を防げる</b>。<br>
+          ・<b style="color:var(--green);">アンサンブル効果：</b>複数の深さの経路が組み合わさったアンサンブル学習として機能する。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- タブ5：正規化層（BN / LN / IN / GN） -->
+<!-- ========================================================================= -->
+<section id="tabPanel5" class="tab-panel">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-lbl">正規化手法を選択:</span>
+      <button class="btn active-opt" id="normBtn-bn" onclick="setNormMode('bn')">バッチ正規化（BN）</button>
+      <button class="btn" id="normBtn-ln" onclick="setNormMode('ln')">レイヤー正規化（LN）</button>
+      <button class="btn" id="normBtn-in" onclick="setNormMode('in')">インスタンス正規化（IN）</button>
+      <button class="btn" id="normBtn-gn" onclick="setNormMode('gn')">グループ正規化（GN：2分割）</button>
+    </div>
+
+    <div class="norm-layout">
+      <!-- 左：4次元テンソル（N=3, C=4, H×W=2×2）可視化 -->
+      <div class="card-white">
+        <div class="card-title">
+          <span>4次元テンソル（N=3, C=4, H×W=2×2）の正規化範囲</span>
+          <span class="badge badge-orange" id="normAxisBadge">正規化軸：N, H, W（チャネルごと）</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted);">
+          <b>同じ色で囲まれた塊</b>ごとに「平均 0・分散 1」へ正規化されます（各枠内の2×2マスは空間 H×W）。
+        </p>
+
+        <div id="tensorMatrix" class="tensor-matrix">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+
+      <!-- 右：4手法の比較カード -->
+      <div>
+        <div class="card-white" style="margin-bottom:12px;">
+          <div style="font-size:0.95rem; font-weight:800; color:var(--text); margin-bottom:4px;">
+            正規化の基本式（平均 μ → 0、分散 σ² → 1）
+          </div>
+          <div style="background:var(--card); border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center; font-family:'Times New Roman',serif; font-weight:700; font-size:0.98rem;">
+            x̂ = (x − μ) / √(σ² + ε)　→　y = γ x̂ + β
+          </div>
+        </div>
+
+        <div class="norm-cards">
+          <div class="norm-info-card active-norm" id="ncard-bn">
+            <h4>バッチ正規化（BN）</h4>
+            <span class="axis-tag">軸：N, H, W（Cごと）</span>
+            <p>ミニバッチ全体でチャネルごとに正規化。CNNの画像認識の定番だが、バッチサイズが小さいと不安定。</p>
+          </div>
+          <div class="norm-info-card" id="ncard-ln">
+            <h4>レイヤー正規化（LN）</h4>
+            <span class="axis-tag">軸：C, H, W（Nごと）</span>
+            <p>1データ内の全チャネルを一括正規化。バッチサイズに依存せず、RNN・Transformerで標準採用。</p>
+          </div>
+          <div class="norm-info-card" id="ncard-in">
+            <h4>インスタンス正規化（IN）</h4>
+            <span class="axis-tag">軸：H, W（N・Cごと）</span>
+            <p>1データの1チャネルごとに個別正規化。画像のコントラスト調整に強く、スタイル変換やGANで活用。</p>
+          </div>
+          <div class="norm-info-card" id="ncard-gn">
+            <h4>グループ正規化（GN）</h4>
+            <span class="axis-tag">軸：グループ内C, H, W</span>
+            <p>チャネルを複数グループに分割して正規化。LNとINの中間で、小バッチ学習でも高精度を維持。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// =========================================================================
+// 共通：タブ切替
+// =========================================================================
+function switchTab(n) {
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById('tabBtn' + i).classList.toggle('active', i === n);
+    document.getElementById('tabPanel' + i).classList.toggle('active', i === n);
+  }
+  if (n === 2) drawDwCanvas();
+  if (n === 4) { drawFcCanvas(); drawSkipCanvas(); }
+}
+
+// =========================================================================
+// タブ1：畳み込み層（パディング・ストライド・Atrous）
+// =========================================================================
+const CONV_PRESETS = {
+  vline: [
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0]
+  ],
+  hline: [
+    [0,0,0,0,0,0],
+    [0,0,0,0,0,0],
+    [1,1,1,1,1,1],
+    [1,1,1,1,1,1],
+    [0,0,0,0,0,0],
+    [0,0,0,0,0,0]
+  ],
+  cross: [
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0],
+    [1,1,1,1,1,1],
+    [1,1,1,1,1,1],
+    [0,0,1,1,0,0],
+    [0,0,1,1,0,0]
+  ],
+  diag: [
+    [1,1,0,0,0,0],
+    [0,1,1,0,0,0],
+    [0,0,1,1,0,0],
+    [0,0,0,1,1,0],
+    [0,0,0,0,1,1],
+    [0,0,0,0,0,1]
+  ],
+  zero: [
+    [0,1,1,1,1,0],
+    [1,1,0,0,1,1],
+    [1,0,0,0,0,1],
+    [1,0,0,0,0,1],
+    [1,1,0,0,1,1],
+    [0,1,1,1,1,0]
+  ]
+};
+
+const FILTER_PRESETS = {
+  vedge: [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+  hedge: [[-1, -1, -1], [0, 0, 0], [1, 1, 1]],
+  sharp: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
+  blur:  [[1, 1, 1], [1, 1, 1], [1, 1, 1]]
+};
+
+const conv = {
+  input: CONV_PRESETS.vline.map(r => [...r]),
+  filter: FILTER_PRESETS.vedge.map(r => [...r]),
+  pad: 0,
+  stride: 1,
+  dilation: 1,
+  stepIdx: -1,
+  playing: false,
+  timerId: null,
+  outVals: []
+};
+
+function getConvDims() {
+  const H = 6;
+  const P = conv.pad;
+  const S = conv.stride;
+  const d = conv.dilation;
+  const kEff = 3 + (3 - 1) * (d - 1); // 3 (d=1) or 5 (d=2)
+  const paddedH = H + 2 * P;
+  const outH = Math.floor((paddedH - kEff) / S) + 1;
+  return { H, P, S, d, kEff, paddedH, outH };
+}
+
+function getPaddedVal(r, c) {
+  const ir = r - conv.pad;
+  const ic = c - conv.pad;
+  if (ir < 0 || ir >= 6 || ic < 0 || ic >= 6) return 0;
+  return conv.input[ir][ic];
+}
+
+function buildConvFilterUI() {
+  const el = document.getElementById('convFilterGrid');
+  el.innerHTML = '';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.className = 'filter-input';
+      inp.value = conv.filter[r][c];
+      inp.onchange = () => {
+        conv.filter[r][c] = parseFloat(inp.value) || 0;
+        resetConvAnim();
+      };
+      el.appendChild(inp);
+    }
+  }
+}
+
+function renderConvAll() {
+  const { H, P, S, d, kEff, paddedH, outH } = getConvDims();
+  document.getElementById('convInSizeBadge').textContent = `${paddedH} × ${paddedH} (P=${P})`;
+  document.getElementById('convOutSizeBadge').textContent = `${outH} × ${outH}`;
+  document.getElementById('convDilBadge').textContent = d === 1 ? '通常 3×3' : 'Atrous 実質5×5';
+
+  // 出力サイズ公式
+  document.getElementById('convSizeFormula').innerHTML =
+    `出力サイズ = ⌊(<b>${H}</b> + 2×<b>${P}</b> − <b>${kEff}</b>) / <b>${S}</b>⌋ + 1 = <b>${outH} × ${outH}</b>`;
+
+  // 現在のステップ位置 (or, oc)
+  let curOR = -1, curOC = -1;
+  const hitSet = new Set();
+  const boxSet = new Set();
+  if (conv.stepIdx >= 0 && conv.stepIdx < outH * outH) {
+    curOR = Math.floor(conv.stepIdx / outH);
+    curOC = conv.stepIdx % outH;
+    const baseR = curOR * S;
+    const baseC = curOC * S;
+    for (let rr = baseR; rr < baseR + kEff; rr++) {
+      for (let cc = baseC; cc < baseC + kEff; cc++) {
+        boxSet.add(`${rr},${cc}`);
+      }
+    }
+    for (let fr = 0; fr < 3; fr++) {
+      for (let fc = 0; fc < 3; fc++) {
+        hitSet.add(`${baseR + fr * d},${baseC + fc * d}`);
+      }
+    }
+  }
+
+  // 入力グリッド描画
+  const inEl = document.getElementById('convInputGrid');
+  const cellPx = paddedH >= 10 ? 30 : (paddedH >= 8 ? 34 : 40);
+  inEl.style.gridTemplateColumns = `repeat(${paddedH}, ${cellPx}px)`;
+  inEl.innerHTML = '';
+
+  for (let r = 0; r < paddedH; r++) {
+    for (let c = 0; c < paddedH; c++) {
+      const ir = r - P;
+      const ic = c - P;
+      const isPad = (ir < 0 || ir >= 6 || ic < 0 || ic >= 6);
+      const val = isPad ? 0 : conv.input[ir][ic];
+      const div = document.createElement('div');
+      div.className = 'cell-in ' + (isPad ? 'pad' : (val ? 'v1' : 'v0'));
+      div.style.width = cellPx + 'px';
+      div.style.height = cellPx + 'px';
+      div.textContent = val;
+
+      const key = `${r},${c}`;
+      if (boxSet.has(key)) div.classList.add('rf-box');
+      if (hitSet.has(key)) div.classList.add('rf-hit');
+
+      if (!isPad) {
+        div.onclick = () => {
+          conv.input[ir][ic] = conv.input[ir][ic] ? 0 : 1;
+          resetConvAnim();
+        };
+      }
+      inEl.appendChild(div);
+    }
+  }
+
+  // 出力グリッド描画
+  const outEl = document.getElementById('convOutputGrid');
+  const outPx = outH >= 7 ? 32 : (outH >= 5 ? 40 : 48);
+  outEl.style.gridTemplateColumns = `repeat(${outH}, ${outPx}px)`;
+  outEl.innerHTML = '';
+
+  let maxAbs = 1;
+  conv.outVals.forEach(v => { if (v !== null) maxAbs = Math.max(maxAbs, Math.abs(v)); });
+
+  for (let r = 0; r < outH; r++) {
+    for (let c = 0; c < outH; c++) {
+      const idx = r * outH + c;
+      const v = conv.outVals[idx];
+      const div = document.createElement('div');
+      div.className = 'cell-out';
+      div.style.width = outPx + 'px';
+      div.style.height = outPx + 'px';
+
+      if (v !== null && v !== undefined) {
+        div.classList.add('filled');
+        div.textContent = Number.isInteger(v) ? v : v.toFixed(1);
+        const norm = Math.min(1, Math.abs(v) / maxAbs);
+        if (v > 0) div.style.background = `rgba(5, 150, 105, ${0.12 + norm * 0.55})`;
+        else if (v < 0) div.style.background = `rgba(220, 38, 38, ${0.12 + norm * 0.45})`;
+        else div.style.background = '#f1f5f9';
+      } else {
+        div.textContent = '·';
+      }
+
+      if (r === curOR && c === curOC) div.classList.add('active-out');
+      outEl.appendChild(div);
+    }
+  }
+
+  // 積和計算式の表示
+  const exprEl = document.getElementById('convCalcExpr');
+  if (curOR >= 0) {
+    const baseR = curOR * S;
+    const baseC = curOC * S;
+    const terms = [];
+    let sum = 0;
+    for (let fr = 0; fr < 3; fr++) {
+      for (let fc = 0; fc < 3; fc++) {
+        const iv = getPaddedVal(baseR + fr * d, baseC + fc * d);
+        const fv = conv.filter[fr][fc];
+        sum += iv * fv;
+        terms.push(`${iv}×(${fv})`);
+      }
+    }
+    exprEl.innerHTML = `出力(${curOR},${curOC}) の積和計算：<br>${terms.join(' + ')} = <strong>${sum}</strong>`;
+  } else {
+    exprEl.innerHTML = '「▶ 再生」または「⏭ 1ステップ」を押すと、現在の積和計算式が表示されます。';
+  }
+}
+
+function stepConv() {
+  const { S, d, outH } = getConvDims();
+  if (conv.stepIdx >= outH * outH - 1) {
+    stopConvPlay();
+    return;
+  }
+  conv.stepIdx++;
+  const r = Math.floor(conv.stepIdx / outH);
+  const c = conv.stepIdx % outH;
+  let sum = 0;
+  for (let fr = 0; fr < 3; fr++) {
+    for (let fc = 0; fc < 3; fc++) {
+      sum += getPaddedVal(r * S + fr * d, c * S + fc * d) * conv.filter[fr][fc];
+    }
+  }
+  conv.outVals[conv.stepIdx] = sum;
+  renderConvAll();
+}
+
+function toggleConvPlay() {
+  if (conv.playing) {
+    stopConvPlay();
+  } else {
+    const { outH } = getConvDims();
+    if (conv.stepIdx >= outH * outH - 1) resetConvAnim();
+    conv.playing = true;
+    document.getElementById('btnConvPlay').textContent = '⏸ 一時停止';
+    const tick = () => {
+      if (!conv.playing) return;
+      stepConv();
+      if (conv.stepIdx < getConvDims().outH ** 2 - 1) {
+        const sp = parseInt(document.getElementById('convSpeed').value, 10);
+        const delay = [900, 620, 400, 220, 100][sp - 1];
+        conv.timerId = setTimeout(tick, delay);
+      } else {
+        stopConvPlay();
+      }
+    };
+    tick();
+  }
+}
+
+function stopConvPlay() {
+  conv.playing = false;
+  if (conv.timerId) { clearTimeout(conv.timerId); conv.timerId = null; }
+  document.getElementById('btnConvPlay').textContent = '▶ 再生';
+}
+
+function resetConvAnim() {
+  stopConvPlay();
+  const { outH } = getConvDims();
+  conv.stepIdx = -1;
+  conv.outVals = Array(outH * outH).fill(null);
+  renderConvAll();
+}
+
+function setConvInputPreset(key) {
+  conv.input = CONV_PRESETS[key].map(r => [...r]);
+  ['vline','hline','cross','diag','zero'].forEach(k => {
+    document.getElementById('inPre-' + k).classList.toggle('active-opt', k === key);
+  });
+  resetConvAnim();
+}
+
+function setFilterPreset(key) {
+  conv.filter = FILTER_PRESETS[key].map(r => [...r]);
+  ['vedge','hedge','sharp','blur'].forEach(k => {
+    document.getElementById('fPre-' + k).classList.toggle('active-opt', k === key);
+  });
+  buildConvFilterUI();
+  resetConvAnim();
+}
+
+function setConvPad(p) {
+  conv.pad = p;
+  [0,1,2].forEach(v => document.getElementById('pad-' + v).classList.toggle('active-opt', v === p));
+  resetConvAnim();
+}
+
+function setConvStride(s) {
+  conv.stride = s;
+  [1,2].forEach(v => document.getElementById('str-' + v).classList.toggle('active-opt', v === s));
+  resetConvAnim();
+}
+
+function setConvDilation(d) {
+  conv.dilation = d;
+  [1,2].forEach(v => document.getElementById('dil-' + v).classList.toggle('active-opt', v === d));
+  resetConvAnim();
+}
+
+// =========================================================================
+// タブ2：Depthwise Separable Convolution
+// =========================================================================
+const dw = {
+  mode: 'std', // 'std' | 'sep'
+  step: 0,     // std: 0..3, sep: 0..3 (Depthwise) + 4..7 (Pointwise)
+  playing: false,
+  timerId: null
+};
+
+const dwCanvas = document.getElementById('dwCanvas');
+const dwCtx = dwCanvas.getContext('2d');
+
+function setDwMode(m) {
+  stopDwPlay();
+  dw.mode = m;
+  dw.step = 0;
+  document.getElementById('dwMode-std').classList.toggle('active-opt', m === 'std');
+  document.getElementById('dwMode-sep').classList.toggle('active-opt', m === 'sep');
+  drawDwCanvas();
+}
+
+function updateDwParams() {
+  const cin = parseInt(document.getElementById('slCin').value, 10);
+  const cout = parseInt(document.getElementById('slCout').value, 10);
+  document.getElementById('valCin').textContent = cin;
+  document.getElementById('valCout').textContent = cout;
+
+  const stdP = 3 * 3 * cin * cout;
+  const sepP = 3 * 3 * cin + 1 * 1 * cin * cout;
+  const redPct = (1 - sepP / stdP) * 100;
+  const ratio = (stdP / sepP).toFixed(1);
+
+  document.getElementById('numStdParam').textContent = stdP.toLocaleString();
+  document.getElementById('numSepParam').textContent = sepP.toLocaleString();
+  document.getElementById('dwReductionBanner').textContent =
+    `パラメータ数を 約 ${redPct.toFixed(1)}% 削減！（約 ${ratio} 分の 1）`;
+}
+
+function drawMiniGrid(ctx, x, y, n, cell, stroke, fill, hlRect = null, hlColor = '#ea580c') {
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.fillRect(x, y, n * cell, n * cell);
+  ctx.strokeRect(x, y, n * cell, n * cell);
+
+  ctx.strokeStyle = stroke + '66';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < n; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * cell, y); ctx.lineTo(x + i * cell, y + n * cell);
+    ctx.moveTo(x, y + i * cell); ctx.lineTo(x + n * cell, y + i * cell);
+    ctx.stroke();
+  }
+  if (hlRect) {
+    ctx.fillStyle = hlColor + '44';
+    ctx.strokeStyle = hlColor;
+    ctx.lineWidth = 3;
+    ctx.fillRect(x + hlRect.c * cell, y + hlRect.r * cell, hlRect.w * cell, hlRect.h * cell);
+    ctx.strokeRect(x + hlRect.c * cell, y + hlRect.r * cell, hlRect.w * cell, hlRect.h * cell);
+  }
+  ctx.restore();
+}
+
+function drawDwCanvas() {
+  const W = dwCanvas.width, H = dwCanvas.height;
+  dwCtx.clearRect(0, 0, W, H);
+
+  const chColors = [
+    { name: 'R', stroke: '#dc2626', fill: '#fef2f2' },
+    { name: 'G', stroke: '#16a34a', fill: '#f0fdf4' },
+    { name: 'B', stroke: '#2563eb', fill: '#eff6ff' }
+  ];
+
+  // タイトル
+  dwCtx.save();
+  dwCtx.font = 'bold 17px "Hiragino Sans", sans-serif';
+  dwCtx.fillStyle = '#0f172a';
+  dwCtx.textAlign = 'center';
+  if (dw.mode === 'std') {
+    dwCtx.fillText('通常の3次元畳み込み：3×3×3フィルタで空間とチャネルを同時に計算', W / 2, 30);
+  } else {
+    const phaseTxt = dw.step < 4 ? 'Step 1：Depthwise（空間方向 3×3 をチャネル独立で計算）'
+                                 : 'Step 2：Pointwise（1×1×3 フィルタでチャネル方向を統合）';
+    dwCtx.fillStyle = dw.step < 4 ? '#ea580c' : '#059669';
+    dwCtx.fillText(phaseTxt, W / 2, 30);
+  }
+  dwCtx.restore();
+
+  const posIdx = dw.step % 4;
+  const rPos = Math.floor(posIdx / 2);
+  const cPos = posIdx % 2;
+
+  if (dw.mode === 'std') {
+    // 入力 4x4x3
+    chColors.forEach((ch, i) => {
+      const y0 = 65 + i * 112;
+      drawMiniGrid(dwCtx, 55, y0, 4, 22, ch.stroke, ch.fill, { r: rPos, c: cPos, w: 3, h: 3 }, '#ea580c');
+      dwCtx.fillStyle = ch.stroke;
+      dwCtx.font = 'bold 14px sans-serif';
+      dwCtx.fillText(ch.name, 30, y0 + 48);
+    });
+
+    // 3x3x3 フィルタ（一体化）
+    dwCtx.fillStyle = '#fff7ed';
+    dwCtx.strokeStyle = '#ea580c';
+    dwCtx.lineWidth = 3;
+    dwCtx.beginPath();
+    dwCtx.roundRect(245, 95, 145, 225, 12);
+    dwCtx.fill();
+    dwCtx.stroke();
+    dwCtx.fillStyle = '#ea580c';
+    dwCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+    dwCtx.textAlign = 'center';
+    dwCtx.fillText('3×3×3 フィルタ', 317, 120);
+    dwCtx.fillText('(27パラメータ)', 317, 305);
+    chColors.forEach((ch, i) => {
+      drawMiniGrid(dwCtx, 285, 134 + i * 50, 3, 14, ch.stroke, ch.fill);
+    });
+
+    // 矢印
+    dwCtx.strokeStyle = '#ea580c';
+    dwCtx.lineWidth = 4;
+    dwCtx.beginPath();
+    dwCtx.moveTo(165, 205); dwCtx.lineTo(235, 205);
+    dwCtx.moveTo(400, 205); dwCtx.lineTo(505, 205);
+    dwCtx.stroke();
+
+    // 出力 2x2
+    drawMiniGrid(dwCtx, 535, 155, 2, 50, '#0f766e', '#ecfdf5', { r: rPos, c: cPos, w: 1, h: 1 }, '#ea580c');
+    dwCtx.fillStyle = '#0f766e';
+    dwCtx.font = 'bold 15px "Hiragino Sans", sans-serif';
+    dwCtx.textAlign = 'center';
+    dwCtx.fillText('出力特徴マップ (2×2)', 585, 285);
+  } else {
+    const isDW = dw.step < 4;
+    // 入力 4x4x3
+    chColors.forEach((ch, i) => {
+      const y0 = 65 + i * 112;
+      drawMiniGrid(dwCtx, 40, y0, 4, 22, ch.stroke, ch.fill, isDW ? { r: rPos, c: cPos, w: 3, h: 3 } : null, ch.stroke);
+      dwCtx.fillStyle = ch.stroke;
+      dwCtx.font = 'bold 14px sans-serif';
+      dwCtx.fillText(ch.name, 18, y0 + 48);
+    });
+
+    // 中間出力 2x2x3 (Depthwise結果)
+    chColors.forEach((ch, i) => {
+      const y0 = 80 + i * 112;
+      const hl = { r: rPos, c: cPos, w: 1, h: 1 };
+      drawMiniGrid(dwCtx, 280, y0, 2, 32, ch.stroke, ch.fill, hl, isDW ? ch.stroke : '#059669');
+      // 矢印 Input -> DW
+      dwCtx.strokeStyle = isDW ? ch.stroke : '#cbd5e1';
+      dwCtx.lineWidth = isDW ? 3.5 : 2;
+      dwCtx.beginPath();
+      dwCtx.moveTo(140, y0 + 32); dwCtx.lineTo(265, y0 + 32);
+      dwCtx.stroke();
+    });
+
+    dwCtx.fillStyle = '#ea580c';
+    dwCtx.font = 'bold 13px "Hiragino Sans", sans-serif';
+    dwCtx.textAlign = 'center';
+    dwCtx.fillText('Depthwise', 202, 62);
+    dwCtx.fillText('(各ch 3×3)', 202, 80);
+
+    // Pointwise (1x1x3)
+    dwCtx.fillStyle = isDW ? '#f8fafc' : '#ecfdf5';
+    dwCtx.strokeStyle = isDW ? '#cbd5e1' : '#059669';
+    dwCtx.lineWidth = isDW ? 2 : 3.5;
+    dwCtx.beginPath();
+    dwCtx.roundRect(415, 115, 115, 185, 12);
+    dwCtx.fill();
+    dwCtx.stroke();
+    dwCtx.fillStyle = isDW ? '#94a3b8' : '#059669';
+    dwCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+    dwCtx.fillText('Pointwise', 472, 145);
+    dwCtx.fillText('1×1×3', 472, 168);
+    chColors.forEach((ch, i) => {
+      dwCtx.fillStyle = ch.stroke;
+      dwCtx.fillRect(460, 188 + i * 32, 24, 24);
+    });
+
+    // 矢印 DW -> PW -> Output
+    dwCtx.strokeStyle = isDW ? '#cbd5e1' : '#059669';
+    dwCtx.lineWidth = isDW ? 2 : 4;
+    dwCtx.beginPath();
+    dwCtx.moveTo(355, 208); dwCtx.lineTo(408, 208);
+    dwCtx.moveTo(538, 208); dwCtx.lineTo(592, 208);
+    dwCtx.stroke();
+
+    // 最終出力 2x2
+    drawMiniGrid(dwCtx, 605, 158, 2, 48, '#059669', '#ecfdf5', !isDW ? { r: rPos, c: cPos, w: 1, h: 1 } : null, '#059669');
+    dwCtx.fillStyle = '#059669';
+    dwCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+    dwCtx.fillText('最終出力 (2×2)', 653, 278);
+  }
+}
+
+function stepDw() {
+  const maxStep = dw.mode === 'std' ? 3 : 7;
+  dw.step = (dw.step + 1) % (maxStep + 1);
+  drawDwCanvas();
+}
+
+function toggleDwPlay() {
+  if (dw.playing) {
+    stopDwPlay();
+  } else {
+    dw.playing = true;
+    document.getElementById('btnDwPlay').textContent = '⏸ 一時停止';
+    const tick = () => {
+      if (!dw.playing) return;
+      stepDw();
+      dw.timerId = setTimeout(tick, 750);
+    };
+    tick();
+  }
+}
+
+function stopDwPlay() {
+  dw.playing = false;
+  if (dw.timerId) { clearTimeout(dw.timerId); dw.timerId = null; }
+  document.getElementById('btnDwPlay').textContent = '▶ アニメーション再生';
+}
+
+function resetDw() {
+  stopDwPlay();
+  dw.step = 0;
+  drawDwCanvas();
+}
+
+// =========================================================================
+// タブ3：プーリング層（Max / Average）
+// =========================================================================
+const pool = {
+  input: [
+    [3, 8, 2, 1, 5, 4],
+    [1, 6, 4, 9, 2, 3],
+    [7, 2, 5, 3, 8, 1],
+    [4, 9, 1, 2, 6, 7],
+    [2, 3, 8, 4, 1, 9],
+    [5, 1, 6, 7, 3, 2]
+  ],
+  k: 2,
+  s: 2,
+  stepIdx: -1,
+  maxOut: [],
+  avgOut: [],
+  playing: false,
+  timerId: null
+};
+
+function getPoolOutSize() {
+  return Math.floor((6 - pool.k) / pool.s) + 1;
+}
+
+function renderPoolAll() {
+  const outN = getPoolOutSize();
+  document.getElementById('poolOutBadgeMax').textContent = `${outN} × ${outN}`;
+  document.getElementById('poolOutBadgeAvg').textContent = `${outN} × ${outN}`;
+
+  let curR = -1, curC = -1, maxR = -1, maxC = -1;
+  const winVals = [];
+  if (pool.stepIdx >= 0 && pool.stepIdx < outN * outN) {
+    curR = Math.floor(pool.stepIdx / outN);
+    curC = pool.stepIdx % outN;
+    let best = -Infinity;
+    for (let dr = 0; dr < pool.k; dr++) {
+      for (let dc = 0; dc < pool.k; dc++) {
+        const rr = curR * pool.s + dr;
+        const cc = curC * pool.s + dc;
+        const v = pool.input[rr][cc];
+        winVals.push(v);
+        if (v > best) { best = v; maxR = rr; maxC = cc; }
+      }
+    }
+  }
+
+  // 入力グリッド
+  const inEl = document.getElementById('poolInputGrid');
+  inEl.style.gridTemplateColumns = 'repeat(6, 44px)';
+  inEl.innerHTML = '';
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      const div = document.createElement('div');
+      div.className = 'pool-cell';
+      div.textContent = pool.input[r][c];
+      if (curR >= 0 && r >= curR * pool.s && r < curR * pool.s + pool.k &&
+          c >= curC * pool.s && c < curC * pool.s + pool.k) {
+        div.classList.add('in-win');
+        if (r === maxR && c === maxC) div.classList.add('is-max');
+      }
+      div.onclick = () => {
+        pool.input[r][c] = (pool.input[r][c] + 1) % 10;
+        resetPoolAnim();
+      };
+      inEl.appendChild(div);
+    }
+  }
+
+  // Max & Avg 出力グリッド
+  const renderOut = (elId, arr, activeColor) => {
+    const el = document.getElementById(elId);
+    el.style.gridTemplateColumns = `repeat(${outN}, 54px)`;
+    el.innerHTML = '';
+    for (let r = 0; r < outN; r++) {
+      for (let c = 0; c < outN; c++) {
+        const idx = r * outN + c;
+        const v = arr[idx];
+        const div = document.createElement('div');
+        div.className = 'cell-out';
+        div.style.width = '54px';
+        div.style.height = '54px';
+        if (v !== null && v !== undefined) {
+          div.classList.add('filled');
+          div.textContent = v;
+          div.style.background = activeColor === 'orange' ? '#ffedd5' : '#d1fae5';
+        } else {
+          div.textContent = '·';
+        }
+        if (r === curR && c === curC) div.classList.add('active-out');
+        el.appendChild(div);
+      }
+    }
+  };
+
+  renderOut('poolMaxGrid', pool.maxOut, 'orange');
+  renderOut('poolAvgGrid', pool.avgOut, 'green');
+
+  // 計算式
+  if (curR >= 0) {
+    const mx = Math.max(...winVals);
+    const sum = winVals.reduce((a, b) => a + b, 0);
+    const avg = (sum / winVals.length).toFixed(1);
+    document.getElementById('poolMaxExpr').innerHTML =
+      `Max Pooling：max(${winVals.join(', ')}) = <strong>${mx}</strong>`;
+    document.getElementById('poolAvgExpr').innerHTML =
+      `Average Pooling：(${winVals.join(' + ')}) / ${winVals.length} = <strong style="color:var(--green);">${avg}</strong>`;
+  } else {
+    document.getElementById('poolMaxExpr').textContent = 'Max Pooling：ウィンドウ内の最大値を選択します';
+    document.getElementById('poolAvgExpr').textContent = 'Average Pooling：ウィンドウ内の平均を計算します';
+  }
+}
+
+function stepPool() {
+  const outN = getPoolOutSize();
+  if (pool.stepIdx >= outN * outN - 1) { stopPoolPlay(); return; }
+  pool.stepIdx++;
+  const r = Math.floor(pool.stepIdx / outN);
+  const c = pool.stepIdx % outN;
+  const vals = [];
+  for (let dr = 0; dr < pool.k; dr++) {
+    for (let dc = 0; dc < pool.k; dc++) {
+      vals.push(pool.input[r * pool.s + dr][c * pool.s + dc]);
+    }
+  }
+  pool.maxOut[pool.stepIdx] = Math.max(...vals);
+  pool.avgOut[pool.stepIdx] = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+  renderPoolAll();
+}
+
+function togglePoolPlay() {
+  if (pool.playing) {
+    stopPoolPlay();
+  } else {
+    const outN = getPoolOutSize();
+    if (pool.stepIdx >= outN * outN - 1) resetPoolAnim();
+    pool.playing = true;
+    document.getElementById('btnPoolPlay').textContent = '⏸ 一時停止';
+    const tick = () => {
+      if (!pool.playing) return;
+      stepPool();
+      if (pool.stepIdx < getPoolOutSize() ** 2 - 1) {
+        pool.timerId = setTimeout(tick, 550);
+      } else {
+        stopPoolPlay();
+      }
+    };
+    tick();
+  }
+}
+
+function stopPoolPlay() {
+  pool.playing = false;
+  if (pool.timerId) { clearTimeout(pool.timerId); pool.timerId = null; }
+  document.getElementById('btnPoolPlay').textContent = '▶ 再生';
+}
+
+function resetPoolAnim() {
+  stopPoolPlay();
+  const outN = getPoolOutSize();
+  pool.stepIdx = -1;
+  pool.maxOut = Array(outN * outN).fill(null);
+  pool.avgOut = Array(outN * outN).fill(null);
+  renderPoolAll();
+}
+
+function setPoolConfig(k, s) {
+  pool.k = k; pool.s = s;
+  ['2-2','3-3','3-2'].forEach(id => {
+    document.getElementById('poolOpt-' + id).classList.toggle('active-opt', id === `${k}-${s}`);
+  });
+  resetPoolAnim();
+}
+
+function randomizePoolInput() {
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      pool.input[r][c] = Math.floor(Math.random() * 10);
+    }
+  }
+  resetPoolAnim();
+}
+
+// =========================================================================
+// タブ4：全結合層（Flatten / GAP）＆ スキップ結合
+// =========================================================================
+const fcState = { mode: 'flatten', t: 1.0, rafId: null };
+const fcCanvas = document.getElementById('fcCanvas');
+const fcCtx = fcCanvas.getContext('2d');
+
+function setFcMode(m) {
+  fcState.mode = m;
+  document.getElementById('fcMode-flatten').classList.toggle('active-opt', m === 'flatten');
+  document.getElementById('fcMode-gap').classList.toggle('active-opt', m === 'gap');
+  if (m === 'flatten') {
+    document.getElementById('fcCompareTitle').textContent = 'Flatten（1列に並べる）＋ 全結合層';
+    document.getElementById('fcCompareDesc').innerHTML =
+      '3×3×3 = <b>27個</b>の特徴を1列に並べ、出力3クラスと全結合します。重みパラメータ数は <b>27 × 3 = 81個</b> となり、層が大きくなると過学習の原因になりやすいです。';
+  } else {
+    document.getElementById('fcCompareTitle').textContent = 'Global Average Pooling（GAP）';
+    document.getElementById('fcCompareDesc').innerHTML =
+      '各チャネル（3×3）の<b>平均値を1つのユニット</b>に集約するため、特徴数はわずか <b>3個</b> に圧縮されます。パラメータ数を大幅に削減し、過学習を強く抑制できます。';
+  }
+  playFcAnim();
+}
+
+function playFcAnim() {
+  if (fcState.rafId) cancelAnimationFrame(fcState.rafId);
+  const start = performance.now();
+  const dur = 1200;
+  function tick(now) {
+    fcState.t = Math.min(1, (now - start) / dur);
+    drawFcCanvas();
+    if (fcState.t < 1) fcState.rafId = requestAnimationFrame(tick);
+  }
+  fcState.rafId = requestAnimationFrame(tick);
+}
+
+function drawFcCanvas() {
+  const W = fcCanvas.width, H = fcCanvas.height;
+  fcCtx.clearRect(0, 0, W, H);
+  const chs = [
+    { c: '#dc2626', f: '#fee2e2', y: 38 },
+    { c: '#16a34a', f: '#dcfce7', y: 112 },
+    { c: '#2563eb', f: '#dbeafe', y: 186 }
+  ];
+
+  // 左：3×3×3特徴マップ
+  chs.forEach((ch) => {
+    drawMiniGrid(fcCtx, 42, ch.y, 3, 20, ch.c, ch.f);
+  });
+  fcCtx.fillStyle = '#475569';
+  fcCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  fcCtx.textAlign = 'center';
+  fcCtx.fillText('特徴マップ (3×3×3)', 72, 265);
+
+  const outYs = [70, 140, 210];
+  const outX = 560;
+
+  if (fcState.mode === 'flatten') {
+    // 中央：Flatten 1列（視覚的に9点×3色で表現）
+    const midX = 310;
+    for (let i = 0; i < 15; i++) {
+      const y = 30 + i * 15.5;
+      const chIdx = Math.floor(i / 5);
+      // 入力->Flatten線
+      fcCtx.strokeStyle = chs[chIdx].c + '44';
+      fcCtx.lineWidth = 1.2;
+      fcCtx.beginPath();
+      fcCtx.moveTo(106, chs[chIdx].y + 30);
+      fcCtx.lineTo(midX - 8, y);
+      fcCtx.stroke();
+
+      // Flatten->出力 全結合線
+      outYs.forEach(oy => {
+        fcCtx.strokeStyle = '#cbd5e1';
+        fcCtx.beginPath();
+        fcCtx.moveTo(midX + 8, y);
+        fcCtx.lineTo(outX - 18, oy);
+        fcCtx.stroke();
+      });
+
+      fcCtx.fillStyle = chs[chIdx].c;
+      fcCtx.beginPath();
+      fcCtx.arc(midX, y, 5.5, 0, Math.PI * 2);
+      fcCtx.fill();
+    }
+    fcCtx.fillStyle = '#ea580c';
+    fcCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    fcCtx.fillText('Flatten（1列・27個）', midX, 268);
+
+    // 流動パルス
+    const t = fcState.t;
+    chs.forEach((ch, idx) => {
+      const px = t < 0.5 ? 106 + (midX - 106) * (t * 2) : midX + (outX - midX) * ((t - 0.5) * 2);
+      const py = t < 0.5 ? (ch.y + 30) : (60 + idx * 80) + (outYs[idx] - (60 + idx * 80)) * ((t - 0.5) * 2);
+      fcCtx.fillStyle = '#ea580c';
+      fcCtx.beginPath();
+      fcCtx.arc(px, py, 6, 0, Math.PI * 2);
+      fcCtx.fill();
+    });
+  } else {
+    // GAP：各チャネルの平均 → 3ユニット
+    const midX = 325;
+    chs.forEach((ch, idx) => {
+      const my = outYs[idx];
+      fcCtx.strokeStyle = ch.c;
+      fcCtx.lineWidth = 3;
+      fcCtx.beginPath();
+      fcCtx.moveTo(106, ch.y + 30);
+      fcCtx.lineTo(midX - 22, my);
+      fcCtx.stroke();
+
+      // GAP -> 出力
+      outYs.forEach(oy => {
+        fcCtx.strokeStyle = '#cbd5e1';
+        fcCtx.lineWidth = 1.8;
+        fcCtx.beginPath();
+        fcCtx.moveTo(midX + 22, my);
+        fcCtx.lineTo(outX - 20, oy);
+        fcCtx.stroke();
+      });
+
+      fcCtx.fillStyle = ch.f;
+      fcCtx.strokeStyle = ch.c;
+      fcCtx.lineWidth = 3;
+      fcCtx.beginPath();
+      fcCtx.arc(midX, my, 18, 0, Math.PI * 2);
+      fcCtx.fill();
+      fcCtx.stroke();
+      fcCtx.fillStyle = ch.c;
+      fcCtx.font = 'bold 11px sans-serif';
+      fcCtx.fillText('平均', midX, my + 4);
+    });
+    fcCtx.fillStyle = '#059669';
+    fcCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+    fcCtx.fillText('GAP（各chの平均・3個）', midX, 265);
+
+    const t = fcState.t;
+    chs.forEach((ch, idx) => {
+      const px = t < 0.5 ? 106 + (midX - 106) * (t * 2) : midX + (outX - midX) * ((t - 0.5) * 2);
+      const py = t < 0.5 ? (ch.y + 30) + (outYs[idx] - (ch.y + 30)) * (t * 2) : outYs[idx];
+      fcCtx.fillStyle = '#059669';
+      fcCtx.beginPath();
+      fcCtx.arc(px, py, 6.5, 0, Math.PI * 2);
+      fcCtx.fill();
+    });
+  }
+
+  // 出力層3ユニット
+  outYs.forEach((oy, i) => {
+    fcCtx.fillStyle = '#0f172a';
+    fcCtx.beginPath();
+    fcCtx.arc(outX, oy, 18, 0, Math.PI * 2);
+    fcCtx.fill();
+    fcCtx.fillStyle = '#ffffff';
+    fcCtx.font = 'bold 12px sans-serif';
+    fcCtx.fillText(`y${i+1}`, outX, oy + 4);
+  });
+  fcCtx.fillStyle = '#0f172a';
+  fcCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  fcCtx.fillText('出力層', outX, 265);
+}
+
+// スキップ結合アニメーション
+const skipState = { dir: 'forward', t: 1.0, rafId: null };
+const skipCanvas = document.getElementById('skipCanvas');
+const sCtx = skipCanvas.getContext('2d');
+
+function playSkipAnim(dir) {
+  if (skipState.rafId) cancelAnimationFrame(skipState.rafId);
+  skipState.dir = dir;
+  const start = performance.now();
+  const dur = 1400;
+  function tick(now) {
+    skipState.t = Math.min(1, (now - start) / dur);
+    drawSkipCanvas();
+    if (skipState.t < 1) skipState.rafId = requestAnimationFrame(tick);
+  }
+  skipState.rafId = requestAnimationFrame(tick);
+}
+
+function drawSkipCanvas() {
+  const W = skipCanvas.width, H = skipCanvas.height;
+  sCtx.clearRect(0, 0, W, H);
+  const cy = 165;
+
+  // メイン経路：入力 -> Conv1 -> Conv2 -> (+) -> 出力
+  sCtx.strokeStyle = '#64748b';
+  sCtx.lineWidth = 3.5;
+  sCtx.beginPath();
+  sCtx.moveTo(45, cy); sCtx.lineTo(595, cy);
+  sCtx.stroke();
+
+  // スキップ経路（上部アーチ）
+  const isBack = skipState.dir === 'backward';
+  sCtx.strokeStyle = '#ea580c';
+  sCtx.lineWidth = isBack ? 5 : 4;
+  sCtx.beginPath();
+  sCtx.moveTo(115, cy);
+  sCtx.bezierCurveTo(115, 42, 515, 42, 515, cy - 22);
+  sCtx.stroke();
+
+  // Convブロック
+  const drawBox = (x, label) => {
+    sCtx.fillStyle = '#eff6ff';
+    sCtx.strokeStyle = '#2563eb';
+    sCtx.lineWidth = 2.5;
+    sCtx.beginPath();
+    sCtx.roundRect(x, cy - 28, 115, 56, 10);
+    sCtx.fill();
+    sCtx.stroke();
+    sCtx.fillStyle = '#1e3a8a';
+    sCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+    sCtx.textAlign = 'center';
+    sCtx.fillText(label, x + 57, cy + 5);
+  };
+  drawBox(175, '畳み込み層 1');
+  drawBox(340, '畳み込み層 2');
+
+  // 加算ノード (+)
+  sCtx.fillStyle = '#fff7ed';
+  sCtx.strokeStyle = '#ea580c';
+  sCtx.lineWidth = 3.5;
+  sCtx.beginPath();
+  sCtx.arc(515, cy, 22, 0, Math.PI * 2);
+  sCtx.fill();
+  sCtx.stroke();
+  sCtx.fillStyle = '#ea580c';
+  sCtx.font = 'bold 24px sans-serif';
+  sCtx.textAlign = 'center';
+  sCtx.fillText('+', 515, cy + 8);
+
+  // ラベル
+  sCtx.fillStyle = '#0f172a';
+  sCtx.font = 'bold 14px "Hiragino Sans", sans-serif';
+  sCtx.fillText('入力 x', 55, cy - 16);
+  sCtx.fillText('出力 F(x)+x', 605, cy - 16);
+  sCtx.fillStyle = '#ea580c';
+  sCtx.fillText(isBack ? '◀ 勾配がそのまま（減衰せず）逆伝播！' : 'スキップ結合（x をそのまま加算） ▶', 315, 50);
+  sCtx.fillStyle = '#475569';
+  sCtx.font = 'bold 12px "Hiragino Sans", sans-serif';
+  sCtx.fillText(isBack ? '◀ 畳み込みルートは層を通るほど勾配が減衰しやすい' : '畳み込みルート F(x)', 315, cy + 52);
+
+  // パルス描画
+  const t = skipState.t;
+  const u = isBack ? (1 - t) : t;
+  const pColor = isBack ? '#ea580c' : '#2563eb';
+
+  // メインルートパルス（逆伝播時は徐々に小さくなる演出）
+  const mx = 65 + (515 - 65) * u;
+  const mr = isBack ? (4 + u * 6) : 8;
+  sCtx.fillStyle = pColor;
+  sCtx.beginPath();
+  sCtx.arc(mx, cy, mr, 0, Math.PI * 2);
+  sCtx.fill();
+
+  // スキップルートパルス（逆伝播時も大きいまま！）
+  const bx = (1 - u) ** 3 * 115 + 3 * (1 - u) ** 2 * u * 115 + 3 * (1 - u) * u ** 2 * 515 + u ** 3 * 515;
+  const by = (1 - u) ** 3 * cy + 3 * (1 - u) ** 2 * u * 42 + 3 * (1 - u) * u ** 2 * 42 + u ** 3 * (cy - 22);
+  sCtx.fillStyle = '#ea580c';
+  sCtx.beginPath();
+  sCtx.arc(bx, by, 10, 0, Math.PI * 2);
+  sCtx.fill();
+  sCtx.fillStyle = '#ffffff';
+  sCtx.beginPath();
+  sCtx.arc(bx, by, 4, 0, Math.PI * 2);
+  sCtx.fill();
+}
+
+// =========================================================================
+// タブ5：正規化層（BN / LN / IN / GN）
+// =========================================================================
+const NORM_PALETTE = [
+  { bg: '#fff7ed', border: '#ea580c', px: '#fb923c' },
+  { bg: '#eff6ff', border: '#2563eb', px: '#60a5fa' },
+  { bg: '#ecfdf5', border: '#059669', px: '#34d399' },
+  { bg: '#f5f3ff', border: '#7c3aed', px: '#a78bfa' },
+  { bg: '#fef2f2', border: '#dc2626', px: '#f87171' },
+  { bg: '#fefce8', border: '#ca8a04', px: '#facc15' }
+];
+
+function setNormMode(mode) {
+  ['bn','ln','in','gn'].forEach(k => {
+    document.getElementById('normBtn-' + k).classList.toggle('active-opt', k === mode);
+    document.getElementById('ncard-' + k).classList.toggle('active-norm', k === mode);
+  });
+
+  const badges = {
+    bn: '正規化軸：N, H, W（同じチャネルのバッチ全体）',
+    ln: '正規化軸：C, H, W（1データの全チャネル）',
+    in: '正規化軸：H, W（1データの1チャネルごと）',
+    gn: '正規化軸：グループ内 C, H, W（2チャネルずつ）'
+  };
+  document.getElementById('normAxisBadge').textContent = badges[mode];
+
+  const mat = document.getElementById('tensorMatrix');
+  mat.innerHTML = '';
+
+  // ヘッダー行
+  mat.appendChild(document.createElement('div'));
+  for (let c = 0; c < 4; c++) {
+    const h = document.createElement('div');
+    h.className = 'tensor-hdr';
+    h.textContent = `チャネル C${c + 1}`;
+    mat.appendChild(h);
+  }
+
+  // N=3 行 × C=4 列
+  for (let n = 0; n < 3; n++) {
+    const rl = document.createElement('div');
+    rl.className = 'tensor-row-lbl';
+    rl.textContent = `データ N${n + 1}`;
+    mat.appendChild(rl);
+
+    for (let c = 0; c < 4; c++) {
+      let groupIdx = 0;
+      if (mode === 'bn') groupIdx = c;
+      else if (mode === 'ln') groupIdx = n;
+      else if (mode === 'in') groupIdx = (n * 4 + c) % NORM_PALETTE.length;
+      else if (mode === 'gn') groupIdx = (n * 2 + Math.floor(c / 2)) % NORM_PALETTE.length;
+
+      const pal = NORM_PALETTE[groupIdx];
+      const blk = document.createElement('div');
+      blk.className = 'spatial-block';
+      blk.style.background = pal.bg;
+      blk.style.borderColor = pal.border;
+
+      for (let p = 0; p < 4; p++) {
+        const px = document.createElement('div');
+        px.className = 'spatial-px';
+        px.style.background = pal.px;
+        blk.appendChild(px);
+      }
+      mat.appendChild(blk);
+    }
+  }
+}
+
+// =========================================================================
+// 初期化
+// =========================================================================
+window.onload = function() {
+  buildConvFilterUI();
+  resetConvAnim();
+  updateDwParams();
+  drawDwCanvas();
+  resetPoolAnim();
+  drawFcCanvas();
+  drawSkipCanvas();
+  setNormMode('bn');
+};
+</script>
+</body>
+</html>
