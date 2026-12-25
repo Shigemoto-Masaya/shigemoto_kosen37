@@ -115,6 +115,18 @@
     color: #fff;
   }
 
+  .btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #fff;
+  }
+
   .btn-sm {
     font-size: 0.8rem;
     padding: 5px 10px;
@@ -525,6 +537,18 @@
     gap: 8px;
   }
 
+  .ranking-msg {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: #9a3412;
+    border: 1px solid #fdba74;
+    display: none;
+  }
+
   /* 見つけた解コレクション */
   .progress-bar-wrap {
     width: 100%;
@@ -556,7 +580,29 @@
     color: var(--accent);
   }
 
-  /* クリア登録モーダル */
+  /* フッター（重本研究室のホームページへのリンク） */
+  .site-footer {
+    margin-top: 32px;
+    padding: 18px 16px;
+    border-top: 2px solid var(--border);
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+
+  .site-footer a {
+    color: var(--accent);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: color 0.15s;
+  }
+
+  .site-footer a:hover {
+    color: var(--accent-hover);
+  }
+
+  /* モーダル共通 */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -716,7 +762,7 @@
         <div class="card-title">🏆 クリアタイム ランキング</div>
         <div style="display:flex; gap:6px;">
           <button class="btn btn-sm" onclick="exportRankingCSV()" title="CSV形式で保存">📥 CSV出力</button>
-          <button class="btn btn-sm" onclick="clearRanking()" title="ランキングを初期化">🗑 初期化</button>
+          <button class="btn btn-sm" onclick="openClearRankingModal()" title="ランキングを初期化">🗑 初期化</button>
         </div>
       </div>
 
@@ -736,6 +782,8 @@
           </tbody>
         </table>
       </div>
+
+      <div id="rankingMsg" class="ranking-msg"></div>
 
       <div class="ranking-note">
         <span>※ 記録はこのブラウザ（localStorage）に保存されます</span>
@@ -770,6 +818,12 @@
   </div>
 </div>
 
+<!-- ▼ 追加したフッター（重本研究室のホームページへのリンク） ▼ -->
+<footer class="site-footer">
+  <a href="https://shigemoto-masaya.github.io/shigemoto_kosen37/">重本研究室のホームページ</a>
+</footer>
+<!-- ▲ 追加したフッターここまで ▲ -->
+
 <!-- クリア登録モーダル -->
 <div class="modal-backdrop" id="clearModal">
   <div class="modal-box">
@@ -801,27 +855,21 @@
     </div>
   </div>
 </div>
-<footer style="
-  margin-top: 32px;
-  padding: 18px 16px;
-  border-top: 2px solid #e2e8f0;
-  text-align: center;
-  font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', sans-serif;
-  font-size: 0.95rem;
-  color: #475569;
-">
-  <a
-    href="https://shigemoto-masaya.github.io/shigemoto_kosen37/"
-    style="
-      color: #ea580c;
-      font-weight: 800;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    "
-  >
-    重本研究室のホームページ
-  </a>
-</footer>
+
+<!-- ランキング初期化確認モーダル -->
+<div class="modal-backdrop" id="confirmClearModal">
+  <div class="modal-box" style="border-top-color: var(--danger);">
+    <div class="modal-title" style="color: var(--danger); font-size: 1.25rem;">ランキングの初期化</div>
+    <p style="font-size: 0.92rem; color: var(--muted); margin: 12px 0 18px;">
+      保存されているランキング記録をすべて削除しますか？この操作は元に戻せません。
+    </p>
+    <div class="modal-btns">
+      <button class="btn btn-danger" onclick="executeClearRanking()">削除する</button>
+      <button class="btn" onclick="closeClearRankingModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ===== 定数・ストレージキー =====
 const STORAGE_RANKING = 'eight_queens_ranking_v1';
@@ -857,16 +905,16 @@ const ALL_SOLUTIONS = [];
 // ===== ゲーム状態 =====
 const state = {
   board: Array.from({ length: 8 }, () => Array(8).fill(false)),
-  history: [],          // Undo用の盤面操作履歴 [{r, c, placed}]
+  history: [],
   moves: 0,
   startTime: null,
   elapsedMs: 0,
   timerId: null,
   cleared: false,
   soundOn: true,
-  usedAssist: true,     // 途中で1回でも利きマス表示ONにしていたか
+  usedAssist: true,
   usedHint: false,
-  hintCell: null,       // {r, c}
+  hintCell: null,
   lastSolIndex: -1,
   lastRecordId: null
 };
@@ -885,19 +933,23 @@ function ensureAudio() {
 
 function playTone(freq, duration, type = 'sine', gainVal = 0.12, delay = 0) {
   if (!state.soundOn) return;
-  ensureAudio();
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime + delay;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(gainVal, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now + duration);
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  } catch (e) {
+    // 音声再生不可環境では無視
+  }
 }
 
 function sfxPlace()    { playTone(520, 0.08, 'triangle', 0.14); }
@@ -1056,7 +1108,6 @@ function onCellClick(r, c) {
   const currentlyHas = state.board[r][c];
   const queens = getQueens();
 
-  // 8個すでに置いてあるときに新規配置しようとしたら止める
   if (!currentlyHas && queens.length >= 8) {
     const banner = document.getElementById('statusBanner');
     banner.className = 'status-banner error';
@@ -1065,7 +1116,6 @@ function onCellClick(r, c) {
     return;
   }
 
-  // 初手ならタイマー開始
   if (state.startTime === null) {
     startTimer();
     state.usedAssist = document.getElementById('chkAssist').checked;
@@ -1105,7 +1155,7 @@ function onAssistToggle() {
   renderBoard();
 }
 
-// ===== ヒント機能（全92解から現在の盤面と整合する解を探索） =====
+// ===== ヒント機能 =====
 function showHint() {
   if (state.cleared) return;
   const queens = getQueens();
@@ -1119,7 +1169,6 @@ function showHint() {
     return;
   }
 
-  // 現在のクイーン配置をすべて含む解を探す
   const matchingSols = ALL_SOLUTIONS.filter(sol =>
     queens.every(q => sol[q.r] === q.c)
   );
@@ -1138,7 +1187,6 @@ function showHint() {
   }
   state.usedHint = true;
 
-  // ランダムに1つ解を選び、まだ置いていない行のマスをハイライト
   const picked = matchingSols[Math.floor(Math.random() * matchingSols.length)];
   const emptyRows = [];
   for (let r = 0; r < 8; r++) {
@@ -1201,19 +1249,19 @@ function handleClear(queens) {
   state.cleared = true;
   state.lastSolIndex = findSolutionIndex(queens);
 
-  // 見つけた解をコレクションに保存
   const found = loadFoundSolutions();
   const isNewSol = (state.lastSolIndex >= 0 && !found.includes(state.lastSolIndex));
   if (isNewSol) {
     found.push(state.lastSolIndex);
-    localStorage.setItem(STORAGE_SOLUTIONS, JSON.stringify(found));
+    try {
+      localStorage.setItem(STORAGE_SOLUTIONS, JSON.stringify(found));
+    } catch (e) {}
   }
   renderSolutionProgress();
   renderBoard();
   sfxWin();
   launchConfetti();
 
-  // モーダル表示
   const cond = getConditionInfo();
   const solNum = state.lastSolIndex >= 0 ? `#${state.lastSolIndex + 1}` : '';
   document.getElementById('modalSolInfo').textContent =
@@ -1222,7 +1270,10 @@ function handleClear(queens) {
   document.getElementById('modalMoves').textContent = `${state.moves} 手`;
   document.getElementById('modalBadge').innerHTML = `<span class="badge ${cond.cls}">${cond.label}</span>`;
 
-  const lastName = localStorage.getItem(STORAGE_LAST_NAME) || '';
+  let lastName = '';
+  try {
+    lastName = localStorage.getItem(STORAGE_LAST_NAME) || '';
+  } catch (e) {}
   const input = document.getElementById('playerNameInput');
   input.value = lastName;
 
@@ -1238,6 +1289,14 @@ function closeModal() {
 }
 
 // ===== ランキング保存・表示 =====
+function showRankingMessage(msg) {
+  const el = document.getElementById('rankingMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
 function loadRanking() {
   try {
     const raw = localStorage.getItem(STORAGE_RANKING);
@@ -1250,7 +1309,9 @@ function loadRanking() {
 function saveRecord() {
   const input = document.getElementById('playerNameInput');
   const name = input.value.trim() || 'ななし';
-  localStorage.setItem(STORAGE_LAST_NAME, name);
+  try {
+    localStorage.setItem(STORAGE_LAST_NAME, name);
+  } catch (e) {}
 
   const cond = getConditionInfo();
   const rec = {
@@ -1265,11 +1326,11 @@ function saveRecord() {
 
   const list = loadRanking();
   list.push(rec);
-  // タイム昇順 → 手数昇順でソート
   list.sort((a, b) => (a.timeMs - b.timeMs) || (a.moves - b.moves));
-  // 上位50件まで保持
   const trimmed = list.slice(0, 50);
-  localStorage.setItem(STORAGE_RANKING, JSON.stringify(trimmed));
+  try {
+    localStorage.setItem(STORAGE_RANKING, JSON.stringify(trimmed));
+  } catch (e) {}
 
   state.lastRecordId = rec.id;
   renderRanking();
@@ -1316,17 +1377,32 @@ function escapeHtml(str) {
   }[s]));
 }
 
-function clearRanking() {
-  if (!confirm('保存されているランキング記録をすべて削除しますか？')) return;
-  localStorage.removeItem(STORAGE_RANKING);
+function openClearRankingModal() {
+  if (loadRanking().length === 0) {
+    showRankingMessage('削除するランキング記録はありません。');
+    return;
+  }
+  document.getElementById('confirmClearModal').classList.add('open');
+}
+
+function closeClearRankingModal() {
+  document.getElementById('confirmClearModal').classList.remove('open');
+}
+
+function executeClearRanking() {
+  try {
+    localStorage.removeItem(STORAGE_RANKING);
+  } catch (e) {}
   state.lastRecordId = null;
   renderRanking();
+  closeClearRankingModal();
+  showRankingMessage('ランキングを初期化しました。');
 }
 
 function exportRankingCSV() {
   const list = loadRanking();
   if (list.length === 0) {
-    alert('出力するランキングデータがありません。');
+    showRankingMessage('出力するランキングデータがありません。');
     return;
   }
   const header = '順位,名前,タイム(秒),手数,条件,日時\n';
@@ -1426,10 +1502,12 @@ function launchConfetti() {
 }
 
 // ===== 初期化 =====
-initBoardDOM();
-renderBoard();
-renderRanking();
-renderSolutionProgress();
+window.onload = function () {
+  initBoardDOM();
+  renderBoard();
+  renderRanking();
+  renderSolutionProgress();
+};
 </script>
 </body>
 </html>
