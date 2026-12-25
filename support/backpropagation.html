@@ -206,6 +206,27 @@
     gap: 18px;
     align-items: start;
   }
+  /* フッター（重本研究室のホームページへのリンク） */
+  .site-footer {
+    margin-top: 32px;
+    padding: 18px 16px;
+    border-top: 2px solid var(--border);
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+
+  .site-footer a {
+    color: var(--accent);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: color 0.15s;
+  }
+
+  .site-footer a:hover {
+    color: var(--accent-hover);
+  }
 
   @media (max-width: 1024px) {
     .main-grid {
@@ -767,7 +788,9 @@
     </div>
   </div>
 </section>
-
+<footer class="site-footer">
+  <a href="https://shigemoto-masaya.github.io/shigemoto_kosen37/">重本研究室のホームページ</a>
+</footer>
 <script>
 // =========================================================================
 // ユーティリティ：活性化関数と微分
