@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第5章 5-2 RNN・Transformer・オートエンコーダ インタラクティブ解説</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    input[type="range"] {
+      accent-color: #ea580c;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    /* パルスアニメーション */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+    .animate-flow {
+      stroke-dasharray: 8 6;
+      animation: flowDash 0.8s linear infinite;
+    }
+    @keyframes flowReverse {
+      to { stroke-dashoffset: 28; }
+    }
+    .animate-flow-rev {
+      stroke-dasharray: 8 6;
+      animation: flowReverse 0.8s linear infinite;
+    }
+    /* ドット絵グリッド */
+    .ae-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+    .ae-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      transition: background-color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900">
+
+  <!-- ヘッダー -->
+  <header class="border-b-4 border-orange-600 bg-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div>
+        <p class="text-xs font-extrabold tracking-wider text-orange-600">G検定対策 ｜ 第5章 5-2 体験型Web教材</p>
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <span class="text-orange-600">RNN</span>・<span class="text-orange-600">LSTM</span>・<span class="text-orange-600">Transformer</span>・<span class="text-orange-600">オートエンコーダ</span> 体験シミュレーター
+        </h1>
+      </div>
+      <div class="text-xs sm:text-sm font-bold text-slate-500">
+        タブを選んで動かしながら仕組みを理解しよう
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテナ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- 5タブナビゲーション -->
+    <nav class="flex flex-wrap gap-1.5 bg-slate-100 border border-slate-200 rounded-2xl p-1.5 mb-6" role="tablist">
+      <button id="tabBtn1" onclick="switchTab(1)" class="flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all bg-orange-600 text-white shadow-sm">
+        ① RNN・BPTT・露出バイアス
+      </button>
+      <button id="tabBtn2" onclick="switchTab(2)" class="flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-white/70">
+        ② LSTM・GRU・BiRNN
+      </button>
+      <button id="tabBtn3" onclick="switchTab(3)" class="flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-white/70">
+        ③ Seq2Seq・Attention
+      </button>
+      <button id="tabBtn4" onclick="switchTab(4)" class="flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-white/70">
+        ④ Transformer・Self-Attention
+      </button>
+      <button id="tabBtn5" onclick="switchTab(5)" class="flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-white/70">
+        ⑤ オートエンコーダ・VAE
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- タブ1：RNNの基本（Elman vs Jordan）・BPTT・教師強制 vs 露出バイアス -->
+    <!-- ===================================================================== -->
+    <section id="tabPanel1" class="tab-panel active space-y-6">
+
+      <!-- セクション1-A：Elman vs Jordan -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">1-A. 回帰結合層の構造：エルマン vs ジョルダン</h2>
+            <p class="text-sm text-slate-600 font-medium">「どの層の出力を次の時刻へ戻すか」の違いを確認しましょう。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnElman" onclick="setRnnArch('elman')" class="px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700 transition-all">
+              エルマンネットワーク（Elman）
+            </button>
+            <button id="btnJordan" onclick="setRnnArch('jordan')" class="px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600 hover:border-teal-600 transition-all">
+              ジョルダンネットワーク（Jordan）
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4">
+            <svg id="rnnArchSvg" viewBox="0 0 600 220" class="w-full h-auto block"></svg>
+          </div>
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div id="rnnArchTitle" class="text-lg font-extrabold text-orange-600">エルマンネットワーク（Elman Network）</div>
+            <p id="rnnArchDesc" class="text-sm text-slate-700 leading-relaxed">
+              <strong class="text-slate-900">隠れ層の出力</strong>を文脈層に一時保存し、次の時刻の隠れ層への入力として再利用します。現代の基本RNN（Simple RNN）のベースになっている構造です。
+            </p>
+            <div class="bg-orange-50 border-l-4 border-orange-600 p-3 rounded-r-lg text-xs sm:text-sm font-bold text-orange-900">
+              💡 覚え方：<span class="underline">エ</span>ルマン ＝ 隠<span class="underline">れ</span>層から帰還 ／ <span class="underline">ジ</span>ョルダン ＝ 出<span class="underline">力</span>層から帰還
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- セクション1-B：BPTT・教師強制 vs 露出バイアス -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">1-B. RNNの学習（BPTT）と「教師強制 vs 露出バイアス」</h2>
+            <p class="text-sm text-slate-600 font-medium">訓練時とテスト時の「次の入力」の違いが、なぜ文章生成のエラーを生むのか体感しよう。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnModeTF" onclick="setBiasMode('tf')" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800">
+              訓練時：教師強制（Teacher Forcing）
+            </button>
+            <button id="btnModeEB" onclick="setBiasMode('eb')" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">
+              テスト時：露出バイアス（Exposure Bias）
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-sm font-extrabold text-slate-700">目標の文章：「かもぞうは → 大島商船で → 手旗踊りを → 披露した」</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="stepBiasSim()" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold transition">
+                ⏭ 1時刻進める
+              </button>
+              <button id="btnBpttAnim" onclick="toggleBptt()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold transition">
+                ◀ BPTT（誤差逆伝播）を表示
+              </button>
+              <button onclick="resetBiasSim()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                ↺ リセット
+              </button>
+            </div>
+          </div>
+
+          <svg id="bpttSvg" viewBox="0 0 820 250" class="w-full h-auto block"></svg>
+        </div>
+
+        <div id="biasExplainBox" class="bg-white border-l-4 border-teal-600 border-y border-r border-slate-200 rounded-r-xl p-4 text-sm text-slate-700 leading-relaxed">
+          <!-- JSで更新 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- タブ2：LSTM・GRU・BiRNN -->
+    <!-- ===================================================================== -->
+    <section id="tabPanel2" class="tab-panel space-y-6">
+
+      <!-- セクション2-A：LSTM ＆ GRU ゲートシミュレーター -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">2-A. LSTM（CECと3ゲート）＆ GRU（2ゲート）体験</h2>
+            <p class="text-sm text-slate-600 font-medium">ゲートの開き具合（0.0〜1.0）を動かして、長期記憶（セル）がどう保たれるか確認しよう。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnGateLstm" onclick="setGateModel('lstm')" class="px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700">
+              LSTM（3ゲート＋CEC）
+            </button>
+            <button id="btnGateGru" onclick="setGateModel('gru')" class="px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">
+              GRU（2ゲート・軽量版）
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- 左：ゲートスライダー -->
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div class="text-sm font-extrabold text-slate-800 border-b border-slate-100 pb-2">
+              シナリオ：前の記憶 <span class="text-orange-600">「主語＝かもぞう(0.80)」</span> ／ 新しい入力 <span class="text-teal-700">「大島丸(1.00)」</span>
+            </div>
+
+            <!-- LSTM用スライダー -->
+            <div id="lstmSliders" class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span class="text-orange-600">① 忘却ゲート（古い記憶を残す率）</span>
+                  <span id="valForget" class="font-mono text-slate-900">0.80</span>
+                </div>
+                <input id="slForget" type="range" min="0" max="1" step="0.05" value="0.80" oninput="updateGateSim()" class="w-full">
+                <p class="text-xs text-slate-500">0に近いほどリセット（誤差の過剰停留を防ぐ）</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span class="text-teal-700">② 入力ゲート（新情報を書き込む率）</span>
+                  <span id="valInput" class="font-mono text-slate-900">0.20</span>
+                </div>
+                <input id="slInput" type="range" min="0" max="1" step="0.05" value="0.20" oninput="updateGateSim()" class="w-full">
+                <p class="text-xs text-slate-500">「入力重み衝突」を解決（不要な入力は0で遮断）</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span class="text-slate-800">③ 出力ゲート（今出力する率）</span>
+                  <span id="valOutput" class="font-mono text-slate-900">0.90</span>
+                </div>
+                <input id="slOutput" type="range" min="0" max="1" step="0.05" value="0.90" oninput="updateGateSim()" class="w-full">
+                <p class="text-xs text-slate-500">「出力重み衝突」を解決（将来使う記憶は内部に保持）</p>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                <button onclick="applyLstmPreset(0.95, 0.05, 0.1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">長期保持（出力オフ）</button>
+                <button onclick="applyLstmPreset(0.05, 0.95, 0.95)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">主語を切り替え（リセット）</button>
+              </div>
+            </div>
+
+            <!-- GRU用スライダー -->
+            <div id="gruSliders" class="space-y-3.5 hidden">
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span class="text-orange-600">① リセットゲート r（過去を忘れる度合い）</span>
+                  <span id="valReset" class="font-mono text-slate-900">0.30</span>
+                </div>
+                <input id="slReset" type="range" min="0" max="1" step="0.05" value="0.30" oninput="updateGateSim()" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span class="text-teal-700">② 更新ゲート z（新情報へ置き換える率）</span>
+                  <span id="valUpdate" class="font-mono text-slate-900">0.70</span>
+                </div>
+                <input id="slUpdate" type="range" min="0" max="1" step="0.05" value="0.70" oninput="updateGateSim()" class="w-full">
+                <p class="text-xs text-slate-500">LSTMの「忘却」と「入力」を1つの更新ゲートで兼用し簡略化</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：ブロック図と数値ゲージ -->
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4">
+            <svg id="gateSvg" viewBox="0 0 580 265" class="w-full h-auto block"></svg>
+            <div id="gateResultText" class="mt-3 p-3 rounded-xl bg-orange-50 border border-orange-200 text-sm font-bold text-slate-800">
+              <!-- JSで更新 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- セクション2-B：BiRNN（双方向RNN）穴埋め体験 -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">2-B. Bidirectional RNN（BiRNN）：過去と未来の両方から予測</h2>
+            <p class="text-sm text-slate-600 font-medium">後ろの言葉（未来の文脈）が分かると、穴埋めの精度が一気に上がることを体感しよう。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="biSent0" onclick="setBiSentence(0)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700">例1：「…に乗船した」</button>
+            <button id="biSent1" onclick="setBiSentence(1)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">例2：「…を食べた」</button>
+            <button id="biSent2" onclick="setBiSentence(2)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">例3：「…を踊った」</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <!-- 左：一方向 vs 双方向切替 -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div class="flex gap-2">
+              <button id="btnUniDir" onclick="setBiMode(false)" class="flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">
+                通常のRNN（過去→未来のみ）
+              </button>
+              <button id="btnBiDir" onclick="setBiMode(true)" class="flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800">
+                BiRNN（双方向：未来も参照）
+              </button>
+            </div>
+
+            <div class="flex items-center justify-around py-3 px-2 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="px-3 sm:px-4 py-2 bg-white border-2 border-orange-500 rounded-lg font-extrabold text-slate-900 text-sm sm:text-base">かもぞうは</div>
+              <span class="text-orange-600 font-black text-xl">→</span>
+              <div class="px-4 sm:px-5 py-2 bg-orange-100 border-2 border-orange-600 rounded-lg font-black text-orange-700 text-base sm:text-lg">[ ？ ]</div>
+              <span id="biRevArrow" class="text-teal-600 font-black text-xl transition-opacity">←</span>
+              <div id="biFutureWord" class="px-3 sm:px-4 py-2 bg-white border-2 border-teal-600 rounded-lg font-extrabold text-slate-900 text-sm sm:text-base transition-opacity">に乗船した</div>
+            </div>
+            <p id="biExplain" class="text-xs sm:text-sm text-slate-600 font-medium"></p>
+          </div>
+
+          <!-- 右：予測確率バー -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="text-sm font-extrabold text-slate-800">[ ？ ] に入る単語の予測確率</div>
+            <div id="biProbBars" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- タブ3：Seq2Seq ＆ Attention -->
+    <!-- ===================================================================== -->
+    <section id="tabPanel3" class="tab-panel space-y-6">
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">3. Seq2Seq（エンコーダ・デコーダ）と Attention（注意機構）</h2>
+            <p class="text-sm text-slate-600 font-medium">出力の英単語をクリックすると、日本語のどの単語に「時間の重み（Attention）」を置いているか可視化されます。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnAttOff" onclick="setAttMode(false)" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">
+              Attentionなし（1ベクトル圧縮）
+            </button>
+            <button id="btnAttOn" onclick="setAttMode(true)" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700">
+              Attentionあり（各単語を重み付け参照）
+            </button>
+          </div>
+        </div>
+
+        <!-- 出力単語セレクター -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-sm font-extrabold text-slate-700">デコーダの出力単語を選択（クリックして注目先を確認）：</span>
+            <button onclick="playAttCycle()" class="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold">
+              ▶ 順番に翻訳を再生
+            </button>
+          </div>
+          <div id="attTargetBtns" class="flex flex-wrap gap-2 mb-4"></div>
+
+          <!-- Attention可視化SVG -->
+          <svg id="attSvg" viewBox="0 0 820 260" class="w-full h-auto block bg-slate-50/50 rounded-xl border border-slate-100"></svg>
+
+          <div id="attExplain" class="mt-3 p-3 rounded-xl bg-orange-50 border-l-4 border-orange-600 text-sm font-bold text-slate-800"></div>
+        </div>
+
+        <!-- Image Captioning 補足カード -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center text-2xl font-black shrink-0">🖼</div>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">発展：RNNに限らないエンコーダ・デコーダ（Image Captioning）</h3>
+              <p class="text-xs sm:text-sm text-slate-600">
+                画像から説明文を作るタスクでは、エンコーダに <strong class="text-orange-600">CNN</strong>（画像特徴抽出）、デコーダに <strong class="text-orange-600">RNN</strong>（文章生成）を組み合わせます。
+              </p>
+            </div>
+          </div>
+          <div class="text-xs font-extrabold bg-slate-100 px-3 py-2 rounded-lg text-slate-700 whitespace-nowrap">
+            画像 → [CNNエンコーダ] → [RNNデコーダ] → 「大島丸が周防大島の海を走る」
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- タブ4：Transformer ＆ Self-Attention（Q/K/V・位置エンコーディング） -->
+    <!-- ===================================================================== -->
+    <section id="tabPanel4" class="tab-panel space-y-6">
+
+      <!-- セクション4-A：Self-Attention ＆ Multi-Head Attention -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">4-A. Self-Attention（Q・K・V）と Multi-Head Attention</h2>
+            <p class="text-sm text-slate-600 font-medium">文中の単語（Query）をクリックすると、全単語（Key）との関連度を1ステップで直接計算します。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="saHead1" onclick="setSaHead(0)" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700">
+              Head 1：代名詞・主語の関連
+            </button>
+            <button id="saHead2" onclick="setSaHead(1)" class="px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600">
+              Head 2：動作・理由の関連
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs sm:text-sm font-bold text-slate-600">注目元の単語（<span class="text-orange-600 font-extrabold">Query</span>）をクリックしてください（おすすめ：「それは」）：</span>
+            <div class="flex flex-wrap gap-2">
+              <button id="saVer0" onclick="setSaVersion(0)" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white">文A：「…疲れていたからだ」</button>
+              <button id="saVer1" onclick="setSaVersion(1)" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-700">文B：「…長すぎたからだ」</button>
+            </div>
+          </div>
+
+          <div id="saWordBtns" class="flex flex-wrap gap-2 justify-center mb-3"></div>
+          <svg id="saSvg" viewBox="0 0 820 200" class="w-full h-auto block"></svg>
+
+          <!-- Q・K・V 計算イメージ -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div class="p-3 rounded-xl bg-orange-50 border border-orange-200">
+              <div class="text-xs font-extrabold text-orange-600">Query（クエリ：検索する側）</div>
+              <div id="qkvQ" class="text-sm font-black text-slate-900 mt-1">「それは」</div>
+            </div>
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+              <div class="text-xs font-extrabold text-teal-700">Key（キー：照合される見出し）</div>
+              <div id="qkvK" class="text-sm font-black text-slate-900 mt-1">全単語と内積で類似度計算</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+              <div class="text-xs font-extrabold text-slate-700">Value（バリュー：取り出す情報）</div>
+              <div id="qkvV" class="text-sm font-black text-slate-900 mt-1">重み付け和で文脈ベクトル生成</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- セクション4-B：位置エンコーディング（Positional Encoding） -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">4-B. なぜ「位置エンコーディング（Positional Encoding）」が必要か？</h2>
+            <p class="text-sm text-slate-600 font-medium">Self-Attentionは全単語を並列処理するため語順の情報が失われます。位置情報を付加する効果を比べよう。</p>
+          </div>
+          <label class="inline-flex items-center gap-2 bg-white border-2 border-orange-500 px-4 py-2 rounded-xl cursor-pointer font-extrabold text-sm text-orange-700">
+            <input id="chkPosEnc" type="checkbox" checked onchange="renderPosEnc()" class="w-4 h-4 accent-orange-600">
+            位置エンコーディング ON
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-extrabold text-slate-500 mb-2">文1：「かもぞうが　学生を　応援した」</div>
+            <div id="posSent1" class="flex justify-around gap-2"></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-extrabold text-slate-500 mb-2">文2：「学生が　かもぞうを　応援した」</div>
+            <div id="posSent2" class="flex justify-around gap-2"></div>
+          </div>
+        </div>
+        <div id="posEncStatus" class="mt-3 p-3 rounded-xl text-sm font-bold text-center"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- タブ5：オートエンコーダ（次元圧縮・復元・VAE潜在空間） -->
+    <!-- ===================================================================== -->
+    <section id="tabPanel5" class="tab-panel space-y-6">
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">5. オートエンコーダ（次元圧縮→復元）＆ 変分オートエンコーダ（VAE）</h2>
+            <p class="text-sm text-slate-600 font-medium">25次元の画像を「2次元の隠れ層」へギュッと圧縮（エンコード）し、元の画像へ復元（デコード）する仕組みを体感しよう。</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="text-xs font-extrabold text-slate-500 self-center mr-1">入力パターン:</span>
+            <button onclick="setAePreset('plus')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-extrabold">＋（十字）</button>
+            <button onclick="setAePreset('box')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-extrabold">□（枠）</button>
+            <button onclick="setAePreset('x')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-extrabold">×（バツ）</button>
+            <button onclick="setAePreset('dot')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-extrabold">●（中央）</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- 左：入力層（可視層 25次元） -->
+          <div class="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 text-center">
+            <div class="text-sm font-extrabold text-teal-700 mb-2">入力層（可視層：25次元）</div>
+            <div id="aeInputGrid" class="ae-grid max-w-[180px] mx-auto"></div>
+            <p class="text-xs text-slate-500 mt-2">クリックで白黒を編集できます</p>
+          </div>
+
+          <!-- 中央：隠れ層（2次元ボトルネック / VAE潜在空間） -->
+          <div class="lg:col-span-6 bg-white border-2 border-orange-300 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-orange-600">隠れ層（ボトルネック：2次元へ圧縮）</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700">エンコード → デコード</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <!-- 潜在空間マップ -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                <svg id="aeLatentSvg" viewBox="0 0 220 190" class="w-full h-auto block"></svg>
+                <div class="text-[11px] font-bold text-slate-500 text-center">潜在空間（z₁, z₂）上の座標</div>
+              </div>
+
+              <!-- 潜在変数スライダー（VAE生成体験） -->
+              <div class="space-y-3">
+                <p class="text-xs font-bold text-slate-600">スライダーで隠れ層の値（z₁, z₂）を直接動かすと、新しい画像を生成（デコード）できます：</p>
+                <div>
+                  <div class="flex justify-between text-xs font-extrabold mb-1">
+                    <span class="text-orange-600">潜在変数 z₁（枠 ↔ 十字）</span>
+                    <span id="valZ1" class="font-mono">0.00</span>
+                  </div>
+                  <input id="slZ1" type="range" min="-1" max="1" step="0.05" value="0" oninput="onLatentSlider()" class="w-full">
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-extrabold mb-1">
+                    <span class="text-teal-700">潜在変数 z₂（× ↔ ●）</span>
+                    <span id="valZ2" class="font-mono">0.00</span>
+                  </div>
+                  <input id="slZ2" type="range" min="-1" max="1" step="0.05" value="0" oninput="onLatentSlider()" class="w-full">
+                </div>
+                <button onclick="randomizeLatent()" class="w-full py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold">
+                  🎲 確率分布からサンプリング（VAE風生成）
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：出力層（可視層 25次元 復元） -->
+          <div class="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 text-center">
+            <div class="text-sm font-extrabold text-teal-700 mb-2">出力層（復元：25次元）</div>
+            <div id="aeOutputGrid" class="ae-grid max-w-[180px] mx-auto"></div>
+            <p id="aeReconErr" class="text-xs font-bold text-slate-600 mt-2">復元誤差：0.00</p>
+          </div>
+        </div>
+
+        <!-- 発展モデル比較カード -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h3 class="text-base font-extrabold text-orange-600 mb-1">積層オートエンコーダ（Stacked Autoencoder）</h3>
+            <p class="text-sm text-slate-700">オートエンコーダを何層にも積み重ねて学習する手法。深層学習の初期には、ラベルなしデータから特徴を学ぶ「事前学習」として活躍しました。</p>
+          </div>
+          <div class="bg-orange-50/70 border border-orange-200 rounded-xl p-4">
+            <h3 class="text-base font-extrabold text-orange-600 mb-1">変分オートエンコーダ（VAE）</h3>
+            <p class="text-sm text-slate-700">隠れ層を単なる点ではなく<strong class="text-orange-700">確率分布（正規分布）</strong>として学習する生成モデル。上のスライダーのように潜在空間を滑らかに動かして未知のデータを生成できます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 重本研究室のホームページへのフッターリンク -->
+  <footer class="mt-8 py-5 px-4 border-t-2 border-slate-200 text-center text-sm text-slate-600 bg-slate-50/60">
+    <a href="https://shigemoto-masaya.github.io/shigemoto_kosen37/" class="text-orange-600 hover:text-orange-700 font-extrabold underline underline-offset-4 transition-colors">
+      重本研究室のホームページ
+    </a>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 共通：タブ切替
+    // =========================================================================
+    function switchTab(n) {
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById('tabBtn' + i);
+        const pnl = document.getElementById('tabPanel' + i);
+        const active = (i === n);
+        pnl.classList.toggle('active', active);
+        btn.className = active
+          ? 'flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all bg-orange-600 text-white shadow-sm'
+          : 'flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-white/70';
+      }
+    }
+
+    // =========================================================================
+    // タブ1-A：Elman vs Jordan
+    // =========================================================================
+    let rnnArch = 'elman';
+    function setRnnArch(type) {
+      rnnArch = type;
+      const isElman = (type === 'elman');
+      document.getElementById('btnElman').className = isElman
+        ? 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700 transition-all'
+        : 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600 hover:border-orange-500 transition-all';
+      document.getElementById('btnJordan').className = !isElman
+        ? 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800 transition-all'
+        : 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600 hover:border-teal-600 transition-all';
+
+      const svg = document.getElementById('rnnArchSvg');
+      if (isElman) {
+        document.getElementById('rnnArchTitle').textContent = 'エルマンネットワーク（Elman Network）';
+        document.getElementById('rnnArchTitle').className = 'text-lg font-extrabold text-orange-600';
+        document.getElementById('rnnArchDesc').innerHTML =
+          '<strong class="text-slate-900">隠れ層の出力</strong>を文脈層にコピーし、次の時刻の隠れ層へ帰還させます。過去の内部状態を保持する最も標準的なRNNの形です。';
+        svg.innerHTML = `
+          <rect x="40" y="135" width="110" height="52" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>
+          <text x="95" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">入力層 x(t)</text>
+
+          <line x1="150" y1="161" x2="228" y2="161" stroke="#475569" stroke-width="3.5"/>
+          <polygon points="226,153 240,161 226,169" fill="#475569"/>
+
+          <rect x="240" y="135" width="120" height="52" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="3.5"/>
+          <text x="300" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#ea580c">隠れ層 h(t)</text>
+
+          <line x1="360" y1="161" x2="438" y2="161" stroke="#475569" stroke-width="3.5"/>
+          <polygon points="436,153 450,161 436,169" fill="#475569"/>
+
+          <rect x="450" y="135" width="110" height="52" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>
+          <text x="505" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">出力層 y(t)</text>
+
+          <!-- 文脈層 -->
+          <rect x="235" y="24" width="130" height="48" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/>
+          <text x="300" y="53" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">文脈層 h(t-1)</text>
+
+          <!-- 帰還ループ -->
+          <path d="M 332 135 L 332 82" fill="none" stroke="#ea580c" stroke-width="4" class="animate-flow"/>
+          <polygon points="324,86 332,72 340,86" fill="#ea580c"/>
+          <text x="392" y="108" font-size="13" font-weight="800" fill="#ea580c">隠れ層から保存</text>
+
+          <path d="M 268 72 L 268 125" fill="none" stroke="#ea580c" stroke-width="4" class="animate-flow"/>
+          <polygon points="260,121 268,135 276,121" fill="#ea580c"/>
+          <text x="160" y="108" font-size="13" font-weight="800" fill="#ea580c">次時刻へ入力</text>
+        `;
+      } else {
+        document.getElementById('rnnArchTitle').textContent = 'ジョルダンネットワーク（Jordan Network）';
+        document.getElementById('rnnArchTitle').className = 'text-lg font-extrabold text-teal-700';
+        document.getElementById('rnnArchDesc').innerHTML =
+          '<strong class="text-slate-900">出力層の出力</strong>を状態層に保存し、次の時刻の隠れ層へ帰還させます。直前の予測結果そのものを次の判断に活かす構造です。';
+        svg.innerHTML = `
+          <rect x="40" y="135" width="110" height="52" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>
+          <text x="95" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">入力層 x(t)</text>
+
+          <line x1="150" y1="161" x2="228" y2="161" stroke="#475569" stroke-width="3.5"/>
+          <polygon points="226,153 240,161 226,169" fill="#475569"/>
+
+          <rect x="240" y="135" width="120" height="52" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>
+          <text x="300" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">隠れ層 h(t)</text>
+
+          <line x1="360" y1="161" x2="438" y2="161" stroke="#475569" stroke-width="3.5"/>
+          <polygon points="436,153 450,161 436,169" fill="#475569"/>
+
+          <rect x="450" y="135" width="110" height="52" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="3.5"/>
+          <text x="505" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#0f766e">出力層 y(t)</text>
+
+          <!-- 状態層 -->
+          <rect x="335" y="24" width="130" height="48" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.5"/>
+          <text x="400" y="53" text-anchor="middle" font-size="15" font-weight="800" fill="#115e59">状態層 y(t-1)</text>
+
+          <!-- 出力層からの帰還ループ -->
+          <path d="M 505 135 L 505 48 L 475 48" fill="none" stroke="#0f766e" stroke-width="4" class="animate-flow"/>
+          <polygon points="479,40 465,48 479,56" fill="#0f766e"/>
+          <text x="514" y="102" font-size="13" font-weight="800" fill="#0f766e">出力層から</text>
+
+          <path d="M 335 48 L 300 48 L 300 125" fill="none" stroke="#0f766e" stroke-width="4" class="animate-flow"/>
+          <polygon points="292,121 300,135 308,121" fill="#0f766e"/>
+          <text x="195" y="88" font-size="13" font-weight="800" fill="#0f766e">隠れ層へ入力</text>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // タブ1-B：BPTT ＆ 教師強制 vs 露出バイアス
+    // =========================================================================
+    const biasState = {
+      mode: 'tf', // 'tf' | 'eb'
+      step: 1,    // 1..3
+      showBptt: false
+    };
+
+    const TF_DATA = {
+      inputs:  ['かもぞうは', '大島商船で', '手旗踊りを'],
+      outputs: ['大島商船で', 'ダンスを(誤)', '披露した'],
+      isErr:   [false, true, false]
+    };
+
+    const EB_DATA = {
+      inputs:  ['かもぞうは', '大島商船で', 'ダンスを(誤)'],
+      outputs: ['大島商船で', 'ダンスを(誤)', 'ダンスを(繰返)'],
+      isErr:   [false, true, true]
+    };
+
+    function setBiasMode(m) {
+      biasState.mode = m;
+      biasState.step = 3;
+      document.getElementById('btnModeTF').className = m === 'tf'
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('btnModeEB').className = m === 'eb'
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-red-600 bg-red-50 text-red-700'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      renderBiasSvg();
+    }
+
+    function stepBiasSim() {
+      biasState.step = biasState.step >= 3 ? 1 : biasState.step + 1;
+      renderBiasSvg();
+    }
+
+    function resetBiasSim() {
+      biasState.step = 1;
+      biasState.showBptt = false;
+      document.getElementById('btnBpttAnim').textContent = '◀ BPTT（誤差逆伝播）を表示';
+      renderBiasSvg();
+    }
+
+    function toggleBptt() {
+      biasState.showBptt = !biasState.showBptt;
+      biasState.step = 3;
+      document.getElementById('btnBpttAnim').textContent = biasState.showBptt
+        ? '◀ BPTT表示をオフ'
+        : '◀ BPTT（誤差逆伝播）を表示';
+      renderBiasSvg();
+    }
+
+    function renderBiasSvg() {
+      const svg = document.getElementById('bpttSvg');
+      const data = biasState.mode === 'tf' ? TF_DATA : EB_DATA;
+      const xs = [135, 410, 685];
+      let html = '';
+
+      for (let i = 0; i < 3; i++) {
+        const active = (i < biasState.step);
+        const x = xs[i];
+        const op = active ? '1' : '0.25';
+        const outColor = data.isErr[i] ? '#dc2626' : '#0f766e';
+        const outBg = data.isErr[i] ? '#fef2f2' : '#ccfbf1';
+
+        html += `<g opacity="${op}">`;
+        // 出力ボックス
+        html += `<rect x="${x - 68}" y="12" width="136" height="38" rx="8" fill="${outBg}" stroke="${outColor}" stroke-width="2.5"/>`;
+        html += `<text x="${x}" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="${outColor}">出力: ${data.outputs[i]}</text>`;
+        // RNN -> 出力矢印
+        html += `<line x1="${x}" y1="90" x2="${x}" y2="58" stroke="${outColor}" stroke-width="3"/>`;
+        html += `<polygon points="${x - 6},62 ${x},50 ${x + 6},62" fill="${outColor}"/>`;
+
+        // RNNセル
+        html += `<rect x="${x - 56}" y="90" width="112" height="48" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>`;
+        html += `<text x="${x}" y="119" text-anchor="middle" font-size="16" font-weight="900" fill="#ea580c">RNN (t=${i + 1})</text>`;
+
+        // 入力 -> RNN矢印
+        html += `<line x1="${x}" y1="184" x2="${x}" y2="146" stroke="#475569" stroke-width="3"/>`;
+        html += `<polygon points="${x - 6},150 ${x},138 ${x + 6},150" fill="#475569"/>`;
+
+        // 入力ボックス
+        const inIsErr = (biasState.mode === 'eb' && i === 2);
+        const inStroke = inIsErr ? '#dc2626' : '#475569';
+        const inBg = inIsErr ? '#fef2f2' : '#f8fafc';
+        html += `<rect x="${x - 68}" y="184" width="136" height="38" rx="8" fill="${inBg}" stroke="${inStroke}" stroke-width="2.5"/>`;
+        html += `<text x="${x}" y="208" text-anchor="middle" font-size="14" font-weight="800" fill="${inIsErr ? '#dc2626' : '#0f172a'}">入力: ${data.inputs[i]}</text>`;
+
+        // 次の時刻への隠れ状態矢印
+        if (i < 2) {
+          html += `<line x1="${x + 56}" y1="114" x2="${xs[i + 1] - 64}" y2="114" stroke="#0f766e" stroke-width="3.5" class="${active ? 'animate-flow' : ''}"/>`;
+          html += `<polygon points="${xs[i + 1] - 68},106 ${xs[i + 1] - 56},114 ${xs[i + 1] - 68},122" fill="#0f766e"/>`;
+        }
+        html += `</g>`;
+
+        // テスト時（露出バイアス）：t=2の誤出力がt=3の入力へ渡る赤線
+        if (biasState.mode === 'eb' && i === 1 && biasState.step >= 3) {
+          html += `<path d="M ${x + 68} 31 C 555 31, 540 203, ${xs[2] - 74} 203" fill="none" stroke="#dc2626" stroke-width="3.5" class="animate-flow"/>`;
+          html += `<polygon points="${xs[2] - 78},196 ${xs[2] - 68},203 ${xs[2] - 78},210" fill="#dc2626"/>`;
+          html += `<text x="550" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">誤出力が次入力へ！</text>`;
+        }
+
+        // 訓練時（教師強制）：正解「手旗踊りを」を直接入力する緑バッジ
+        if (biasState.mode === 'tf' && i === 2 && biasState.step >= 3) {
+          html += `<text x="${x}" y="238" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">↑ 正解データ「手旗踊りを」を強制入力（教師強制）</text>`;
+        }
+      }
+
+      // BPTTの逆伝播矢印
+      if (biasState.showBptt) {
+        html += `<line x1="690" y1="158" x2="145" y2="158" stroke="#ea580c" stroke-width="5" class="animate-flow-rev"/>`;
+        html += `<polygon points="150,149 130,158 150,167" fill="#ea580c"/>`;
+        html += `<rect x="295" y="143" width="240" height="28" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>`;
+        html += `<text x="415" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#ea580c">◀ BPTT：時間軸を逆流して誤差更新</text>`;
+      }
+
+      svg.innerHTML = html;
+
+      const box = document.getElementById('biasExplainBox');
+      if (biasState.mode === 'tf') {
+        box.className = 'bg-white border-l-4 border-teal-600 border-y border-r border-slate-200 rounded-r-xl p-4 text-sm text-slate-700 leading-relaxed';
+        box.innerHTML = '<strong class="text-teal-700">訓練時（教師強制 / Teacher Forcing）：</strong>t=2でモデルが誤って「ダンスを」と予測しても、t=3の入力には<strong class="text-orange-600">正解データの「手旗踊りを」</strong>を与えるため、安定して効率よく学習できます。';
+      } else {
+        box.className = 'bg-white border-l-4 border-red-600 border-y border-r border-slate-200 rounded-r-xl p-4 text-sm text-slate-700 leading-relaxed';
+        box.innerHTML = '<strong class="text-red-600">テスト時（露出バイアス / Exposure Bias）：</strong>テスト時は正解が使えないため、t=2の誤出力「ダンスを」がそのままt=3の入力になります。訓練時との入力傾向のズレにより誤差が連鎖し、<strong class="text-orange-600">繰り返し（repetition）・矛盾（incoherence）・ハルシネーション</strong>の原因になります。';
+      }
+    }
+
+    // =========================================================================
+    // タブ2-A：LSTM ＆ GRU ゲートシミュレーター
+    // =========================================================================
+    let gateModel = 'lstm';
+
+    function setGateModel(m) {
+      gateModel = m;
+      const isLstm = (m === 'lstm');
+      document.getElementById('btnGateLstm').className = isLstm
+        ? 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700'
+        : 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('btnGateGru').className = !isLstm
+        ? 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800'
+        : 'px-4 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('lstmSliders').classList.toggle('hidden', !isLstm);
+      document.getElementById('gruSliders').classList.toggle('hidden', isLstm);
+      updateGateSim();
+    }
+
+    function applyLstmPreset(f, i, o) {
+      document.getElementById('slForget').value = f;
+      document.getElementById('slInput').value = i;
+      document.getElementById('slOutput').value = o;
+      updateGateSim();
+    }
+
+    function updateGateSim() {
+      const svg = document.getElementById('gateSvg');
+      const res = document.getElementById('gateResultText');
+      const prevMem = 0.80;
+      const newIn = 1.00;
+
+      if (gateModel === 'lstm') {
+        const f = parseFloat(document.getElementById('slForget').value);
+        const inp = parseFloat(document.getElementById('slInput').value);
+        const out = parseFloat(document.getElementById('slOutput').value);
+
+        document.getElementById('valForget').textContent = f.toFixed(2);
+        document.getElementById('valInput').textContent = inp.toFixed(2);
+        document.getElementById('valOutput').textContent = out.toFixed(2);
+
+        const keptOld = prevMem * f;
+        const addedNew = newIn * inp;
+        const newCell = Math.min(1.5, keptOld + addedNew);
+        const hiddenOut = Math.tanh(newCell) * out;
+
+        const wF = 2 + f * 6;
+        const wI = 2 + inp * 6;
+        const wO = 2 + out * 6;
+
+        svg.innerHTML = `
+          <rect x="20" y="16" width="540" height="232" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+          <!-- CEC (セル状態ルート) -->
+          <text x="45" y="42" font-size="13" font-weight="800" fill="#ea580c">セル（CEC：Constant Error Carousel）</text>
+          <line x1="35" y1="68" x2="528" y2="68" stroke="#ea580c" stroke-width="${2.5 + Math.min(1, newCell) * 5.5}"/>
+          <polygon points="524,58 544,68 524,78" fill="#ea580c"/>
+
+          <!-- 前の記憶 -->
+          <rect x="28" y="82" width="102" height="32" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+          <text x="79" y="102" text-anchor="middle" font-size="12" font-weight="800" fill="#9a3412">旧記憶: ${prevMem.toFixed(2)}</text>
+
+          <!-- 忘却ゲート -->
+          <circle cx="170" cy="68" r="18" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>
+          <text x="170" y="73" text-anchor="middle" font-size="15" font-weight="900" fill="#ea580c">×</text>
+          <line x1="170" y1="158" x2="170" y2="86" stroke="#ea580c" stroke-width="${wF}"/>
+          <rect x="122" y="158" width="96" height="44" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+          <text x="170" y="177" text-anchor="middle" font-size="12" font-weight="800" fill="#ea580c">忘却ゲート</text>
+          <text x="170" y="194" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">${f.toFixed(2)}</text>
+
+          <!-- 入力ゲート -->
+          <circle cx="310" cy="68" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/>
+          <text x="310" y="74" text-anchor="middle" font-size="18" font-weight="900" fill="#0f766e">+</text>
+          <line x1="310" y1="158" x2="310" y2="86" stroke="#0f766e" stroke-width="${wI}"/>
+          <rect x="262" y="158" width="96" height="44" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.5"/>
+          <text x="310" y="177" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">入力ゲート</text>
+          <text x="310" y="194" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">${inp.toFixed(2)}</text>
+
+          <!-- 出力ゲート -->
+          <line x1="450" y1="68" x2="450" y2="158" stroke="#334155" stroke-width="${wO}"/>
+          <rect x="402" y="158" width="96" height="44" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+          <text x="450" y="177" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">出力ゲート</text>
+          <text x="450" y="194" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">${out.toFixed(2)}</text>
+
+          <!-- 結果表示 -->
+          <rect x="442" y="24" width="110" height="30" rx="6" fill="#ea580c"/>
+          <text x="497" y="44" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">新セル: ${newCell.toFixed(2)}</text>
+
+          <line x1="450" y1="202" x2="450" y2="232" stroke="#334155" stroke-width="${wO}"/>
+          <line x1="450" y1="232" x2="532" y2="232" stroke="#334155" stroke-width="${wO}"/>
+          <polygon points="528,225 542,232 528,239" fill="#334155"/>
+          <text x="355" y="236" font-size="13" font-weight="800" fill="#0f172a">現在の出力 h(t) = ${hiddenOut.toFixed(2)}</text>
+        `;
+
+        res.innerHTML = `新セル記憶 = (かもぞう ${prevMem.toFixed(2)} × 忘却 ${f.toFixed(2)}) + (大島丸 ${newIn.toFixed(2)} × 入力 ${inp.toFixed(2)}) = <span class="text-orange-600">${newCell.toFixed(2)}</span> ｜ 出力 h(t) = <span class="text-teal-700">${hiddenOut.toFixed(2)}</span>`;
+      } else {
+        const r = parseFloat(document.getElementById('slReset').value);
+        const z = parseFloat(document.getElementById('slUpdate').value);
+        document.getElementById('valReset').textContent = r.toFixed(2);
+        document.getElementById('valUpdate').textContent = z.toFixed(2);
+
+        const cand = Math.tanh(prevMem * r + newIn * 0.7);
+        const newH = (1 - z) * prevMem + z * cand;
+
+        svg.innerHTML = `
+          <rect x="20" y="16" width="540" height="232" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="45" y="42" font-size="13" font-weight="800" fill="#0f766e">GRU：セル状態を持たず、隠れ状態 h(t) のみを2ゲートで更新</text>
+          <line x1="35" y1="74" x2="528" y2="74" stroke="#0f766e" stroke-width="${3 + newH * 5}"/>
+          <polygon points="524,64 544,74 524,84" fill="#0f766e"/>
+
+          <rect x="110" y="142" width="140" height="54" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+          <text x="180" y="165" text-anchor="middle" font-size="13" font-weight="800" fill="#ea580c">① リセットゲート r</text>
+          <text x="180" y="185" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">${r.toFixed(2)}</text>
+          <line x1="180" y1="142" x2="180" y2="74" stroke="#ea580c" stroke-width="${2 + r * 5}"/>
+
+          <rect x="320" y="142" width="150" height="54" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.5"/>
+          <text x="395" y="165" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">② 更新ゲート z</text>
+          <text x="395" y="185" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">${z.toFixed(2)}</text>
+          <line x1="395" y1="142" x2="395" y2="74" stroke="#0f766e" stroke-width="${2 + z * 5}"/>
+
+          <rect x="420" y="24" width="130" height="32" rx="8" fill="#0f766e"/>
+          <text x="485" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">新 h(t) = ${newH.toFixed(2)}</text>
+        `;
+
+        res.innerHTML = `GRU更新結果：旧記憶を ${(1 - z).toFixed(2)} 倍残し、新候補(${cand.toFixed(2)})を ${z.toFixed(2)} 倍混ぜて <span class="text-teal-700">h(t) = ${newH.toFixed(2)}</span>（LSTMよりゲートが少なく軽量！）`;
+      }
+    }
+
+    // =========================================================================
+    // タブ2-B：BiRNN 穴埋め体験
+    // =========================================================================
+    const BI_CASES = [
+      { future: 'に乗船した', uni: [34, 33, 33], bi: [92, 4, 4] },
+      { future: 'を食べた', uni: [34, 33, 33], bi: [3, 94, 3] },
+      { future: 'を踊った', uni: [34, 33, 33], bi: [4, 5, 91] }
+    ];
+    const BI_WORDS = ['大島丸', 'みかん鍋', '手旗踊り'];
+    const biState = { sentIdx: 0, isBi: true };
+
+    function setBiSentence(idx) {
+      biState.sentIdx = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('biSent' + i).className = (i === idx)
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700'
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      }
+      renderBiRnn();
+    }
+
+    function setBiMode(isBi) {
+      biState.isBi = isBi;
+      document.getElementById('btnUniDir').className = !isBi
+        ? 'flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700'
+        : 'flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('btnBiDir').className = isBi
+        ? 'flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800'
+        : 'flex-1 py-2 rounded-lg text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      renderBiRnn();
+    }
+
+    function renderBiRnn() {
+      const c = BI_CASES[biState.sentIdx];
+      document.getElementById('biFutureWord').textContent = c.future;
+      document.getElementById('biRevArrow').style.opacity = biState.isBi ? '1' : '0.15';
+      document.getElementById('biFutureWord').style.opacity = biState.isBi ? '1' : '0.35';
+      document.getElementById('biExplain').textContent = biState.isBi
+        ? `未来の単語「${c.future}」からも逆向きに情報を伝えるため、正解の単語を自信をもって予測できます。`
+        : '「かもぞうは」という過去の情報だけでは、後ろに何が来るか絞り込めず確率が均等になってしまいます。';
+
+      const probs = biState.isBi ? c.bi : c.uni;
+      document.getElementById('biProbBars').innerHTML = BI_WORDS.map((w, i) => `
+        <div class="grid grid-cols-[72px_1fr_46px] items-center gap-2 text-sm font-extrabold">
+          <span>${w}</span>
+          <div class="h-4 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300 ${probs[i] > 50 ? 'bg-teal-600' : 'bg-orange-400'}" style="width:${probs[i]}%"></div>
+          </div>
+          <span class="text-right font-mono">${probs[i]}%</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // タブ3：Seq2Seq ＆ Attention
+    // =========================================================================
+    const ATT_SRC = ['私は', '山口の', '周防大島が', 'とても', '好きです'];
+    const ATT_TGT = ['I', 'really', 'love', 'Suo-Oshima', 'in', 'Yamaguchi'];
+    const ATT_WEIGHTS = [
+      [0.85, 0.03, 0.04, 0.04, 0.04], // I -> 私は
+      [0.04, 0.03, 0.04, 0.81, 0.08], // really -> とても
+      [0.05, 0.03, 0.04, 0.10, 0.78], // love -> 好きです
+      [0.03, 0.10, 0.82, 0.03, 0.02], // Suo-Oshima -> 周防大島が
+      [0.03, 0.56, 0.30, 0.06, 0.05], // in -> 山口の / 周防大島が
+      [0.03, 0.83, 0.09, 0.03, 0.02]  // Yamaguchi -> 山口の
+    ];
+    const attState = { useAtt: true, tgtIdx: 3, timer: null };
+
+    function setAttMode(useAtt) {
+      attState.useAtt = useAtt;
+      document.getElementById('btnAttOn').className = useAtt
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('btnAttOff').className = !useAtt
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-600 bg-slate-100 text-slate-900'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      renderAtt();
+    }
+
+    function selectAttTarget(idx) {
+      attState.tgtIdx = idx;
+      renderAtt();
+    }
+
+    function playAttCycle() {
+      if (attState.timer) { clearInterval(attState.timer); attState.timer = null; }
+      attState.tgtIdx = 0;
+      renderAtt();
+      attState.timer = setInterval(() => {
+        attState.tgtIdx++;
+        if (attState.tgtIdx >= ATT_TGT.length) {
+          clearInterval(attState.timer);
+          attState.timer = null;
+          attState.tgtIdx = ATT_TGT.length - 1;
+        }
+        renderAtt();
+      }, 950);
+    }
+
+    function renderAtt() {
+      const btnWrap = document.getElementById('attTargetBtns');
+      btnWrap.innerHTML = ATT_TGT.map((w, i) => `
+        <button onclick="selectAttTarget(${i})" class="px-4 py-1.5 rounded-lg text-sm font-extrabold border-2 transition-all ${
+          i === attState.tgtIdx
+            ? 'bg-orange-600 border-orange-600 text-white shadow-sm'
+            : 'bg-white border-slate-200 text-slate-700 hover:border-orange-400'
+        }">${w}</button>
+      `).join('');
+
+      const svg = document.getElementById('attSvg');
+      const srcXs = [100, 255, 410, 565, 720];
+      const tgtX = 410;
+      const weights = ATT_WEIGHTS[attState.tgtIdx];
+      let html = '';
+
+      // デコーダ出力ノード（上）
+      html += `<rect x="${tgtX - 95}" y="16" width="190" height="44" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>`;
+      html += `<text x="${tgtX}" y="44" text-anchor="middle" font-size="16" font-weight="900" fill="#ea580c">デコーダ出力: "${ATT_TGT[attState.tgtIdx]}"</text>`;
+
+      if (attState.useAtt) {
+        // Attention線（エンコーダ各単語 -> デコーダ）
+        weights.forEach((w, i) => {
+          const sx = srcXs[i];
+          const sw = 1.5 + w * 10;
+          const op = 0.2 + w * 0.8;
+          html += `<line x1="${sx}" y1="184" x2="${tgtX}" y2="62" stroke="#ea580c" stroke-width="${sw}" stroke-opacity="${op}"/>`;
+          if (w >= 0.25) {
+            const mx = (sx + tgtX) / 2;
+            const my = 122;
+            html += `<rect x="${mx - 26}" y="${my - 12}" width="52" height="22" rx="6" fill="#ea580c"/>`;
+            html += `<text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">${Math.round(w * 100)}%</text>`;
+          }
+        });
+      } else {
+        // Attentionなし：全単語が右端1ベクトルへ圧縮されるボトルネック
+        html += `<rect x="650" y="102" width="140" height="36" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>`;
+        html += `<text x="720" y="125" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">1つのベクトルへ圧縮</text>`;
+        html += `<line x1="720" y1="184" x2="720" y2="138" stroke="#dc2626" stroke-width="3.5"/>`;
+        html += `<line x1="650" y1="120" x2="${tgtX + 95}" y2="42" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="6,4"/>`;
+      }
+
+      // エンコーダ入力ノード（下）
+      ATT_SRC.forEach((word, i) => {
+        const sx = srcXs[i];
+        const w = weights[i];
+        const hl = attState.useAtt && w >= 0.3;
+        html += `<rect x="${sx - 58}" y="184" width="116" height="44" rx="10" fill="${hl ? '#ccfbf1' : '#ffffff'}" stroke="${hl ? '#0f766e' : '#94a3b8'}" stroke-width="${hl ? 3.5 : 2}"/>`;
+        html += `<text x="${sx}" y="211" text-anchor="middle" font-size="15" font-weight="800" fill="${hl ? '#0f766e' : '#1e293b'}">${word}</text>`;
+        if (i < ATT_SRC.length - 1) {
+          html += `<line x1="${sx + 58}" y1="206" x2="${srcXs[i + 1] - 58}" y2="206" stroke="#94a3b8" stroke-width="2"/>`;
+        }
+      });
+
+      svg.innerHTML = html;
+
+      const bestIdx = weights.indexOf(Math.max(...weights));
+      document.getElementById('attExplain').innerHTML = attState.useAtt
+        ? `Attentionあり：英単語「<span class="text-orange-600">${ATT_TGT[attState.tgtIdx]}</span>」を生成する際、エンコーダの「<span class="text-teal-700">${ATT_SRC[bestIdx]}</span>」に最大の重み（${Math.round(weights[bestIdx] * 100)}%）を置いて直接参照しています。`
+        : 'Attentionなし：入力文の情報をすべて最後の1つのベクトルに押し込めるため、文が長くなるほど前半の情報が薄れ、正確な翻訳が難しくなります。';
+    }
+
+    // =========================================================================
+    // タブ4-A：Self-Attention ＆ Multi-Head Attention
+    // =========================================================================
+    const SA_VERSIONS = [
+      {
+        words: ['今日', 'かもぞうは', '大島大橋を', '渡らなかった', 'なぜなら', 'それは', '疲れていた', 'からだ'],
+        heads: [
+          {
+            5: [0.04, 0.68, 0.06, 0.05, 0.03, 0.04, 0.08, 0.02],
+            6: [0.02, 0.48, 0.03, 0.08, 0.05, 0.28, 0.04, 0.02]
+          },
+          {
+            5: [0.02, 0.16, 0.04, 0.20, 0.10, 0.04, 0.42, 0.02],
+            6: [0.02, 0.10, 0.05, 0.46, 0.22, 0.08, 0.03, 0.04]
+          }
+        ]
+      },
+      {
+        words: ['今日', 'かもぞうは', '大島大橋を', '渡らなかった', 'なぜなら', 'それは', '長すぎた', 'からだ'],
+        heads: [
+          {
+            5: [0.03, 0.08, 0.66, 0.05, 0.03, 0.04, 0.09, 0.02],
+            6: [0.02, 0.05, 0.52, 0.08, 0.05, 0.22, 0.04, 0.02]
+          },
+          {
+            5: [0.02, 0.05, 0.18, 0.20, 0.10, 0.04, 0.39, 0.02],
+            6: [0.02, 0.04, 0.15, 0.44, 0.20, 0.08, 0.03, 0.04]
+          }
+        ]
+      }
+    ];
+    const saState = { ver: 0, head: 0, qIdx: 5 };
+
+    function setSaHead(h) {
+      saState.head = h;
+      document.getElementById('saHead1').className = h === 0
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-orange-600 bg-orange-50 text-orange-700'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      document.getElementById('saHead2').className = h === 1
+        ? 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-teal-600 bg-teal-50 text-teal-800'
+        : 'px-3.5 py-2 rounded-xl text-sm font-extrabold border-2 border-slate-200 bg-white text-slate-600';
+      renderSelfAttention();
+    }
+
+    function setSaVersion(v) {
+      saState.ver = v;
+      document.getElementById('saVer0').className = v === 0
+        ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-700';
+      document.getElementById('saVer1').className = v === 1
+        ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-700';
+      renderSelfAttention();
+    }
+
+    function selectSaWord(i) {
+      saState.qIdx = i;
+      renderSelfAttention();
+    }
+
+    function getSaWeights(ver, head, qIdx) {
+      const preset = SA_VERSIONS[ver].heads[head][qIdx];
+      if (preset) return preset;
+      const n = SA_VERSIONS[ver].words.length;
+      const arr = Array.from({ length: n }, (_, k) => {
+        const dist = Math.abs(k - qIdx);
+        return dist === 0 ? 0.35 : (dist === 1 ? 0.22 : 0.06);
+      });
+      const sum = arr.reduce((a, b) => a + b, 0);
+      return arr.map(v => v / sum);
+    }
+
+    function renderSelfAttention() {
+      const words = SA_VERSIONS[saState.ver].words;
+      const weights = getSaWeights(saState.ver, saState.head, saState.qIdx);
+      const col = saState.head === 0 ? '#ea580c' : '#0f766e';
+
+      document.getElementById('saWordBtns').innerHTML = words.map((w, i) => `
+        <button onclick="selectSaWord(${i})" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border-2 transition ${
+          i === saState.qIdx
+            ? 'bg-orange-600 border-orange-600 text-white'
+            : 'bg-white border-slate-200 text-slate-700 hover:border-orange-400'
+        }">${w}</button>
+      `).join('');
+
+      const svg = document.getElementById('saSvg');
+      const n = words.length;
+      const xs = words.map((_, i) => 56 + i * (708 / (n - 1)));
+      const qx = xs[saState.qIdx];
+      let html = '';
+
+      // 関連度アーチ線
+      weights.forEach((w, k) => {
+        const kx = xs[k];
+        if (k === saState.qIdx) return;
+        const midX = (qx + kx) / 2;
+        const arcH = Math.max(24, 130 - Math.abs(kx - qx) * 0.14);
+        html += `<path d="M ${qx} 135 Q ${midX} ${arcH} ${kx} 135" fill="none" stroke="${col}" stroke-width="${1.2 + w * 11}" stroke-opacity="${0.18 + w * 0.82}"/>`;
+        if (w >= 0.25) {
+          html += `<rect x="${midX - 24}" y="${arcH + 14}" width="48" height="20" rx="6" fill="${col}"/>`;
+          html += `<text x="${midX}" y="${arcH + 28}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${Math.round(w * 100)}%</text>`;
+        }
+      });
+
+      // 単語ノード
+      words.forEach((word, i) => {
+        const x = xs[i];
+        const isQ = (i === saState.qIdx);
+        const w = weights[i];
+        const isStrong = (!isQ && w >= 0.25);
+        const fill = isQ ? '#ea580c' : (isStrong ? (saState.head === 0 ? '#fff7ed' : '#ccfbf1') : '#f8fafc');
+        const stroke = isQ ? '#ea580c' : (isStrong ? col : '#cbd5e1');
+        const txtCol = isQ ? '#ffffff' : (isStrong ? col : '#1e293b');
+        html += `<rect x="${x - 45}" y="138" width="90" height="36" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${isQ || isStrong ? 3 : 1.5}"/>`;
+        html += `<text x="${x}" y="161" text-anchor="middle" font-size="12.5" font-weight="800" fill="${txtCol}">${word}</text>`;
+      });
+
+      svg.innerHTML = html;
+
+      // Q・K・V 説明更新
+      let bestK = 0, bestV = -1;
+      weights.forEach((v, idx) => { if (idx !== saState.qIdx && v > bestV) { bestV = v; bestK = idx; } });
+      document.getElementById('qkvQ').textContent = `「${words[saState.qIdx]}」（この単語の文脈を調べたい）`;
+      document.getElementById('qkvK').textContent = `最も強く一致：Key「${words[bestK]}」(${Math.round(bestV * 100)}%)`;
+      document.getElementById('qkvV').textContent = `「${words[bestK]}」などのValueを重み付け合計して表現を更新`;
+    }
+
+    // =========================================================================
+    // タブ4-B：位置エンコーディング
+    // =========================================================================
+    function renderPosEnc() {
+      const on = document.getElementById('chkPosEnc').checked;
+      const s1 = ['かもぞうが', '学生を', '応援した'];
+      const s2 = ['学生が', 'かもぞうを', '応援した'];
+      const posTags = ['+ PE(位置1)', '+ PE(位置2)', '+ PE(位置3)'];
+      const posColors = ['bg-orange-100 text-orange-700', 'bg-blue-100 text-blue-700', 'bg-teal-100 text-teal-700'];
+
+      const makeRow = (arr) => arr.map((w, i) => `
+        <div class="flex-1 text-center p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="font-extrabold text-sm sm:text-base text-slate-900">${w}</div>
+          <div class="mt-1.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full inline-block ${on ? posColors[i] : 'bg-slate-200 text-slate-400'}">
+            ${on ? posTags[i] : '位置情報なし'}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('posSent1').innerHTML = makeRow(s1);
+      document.getElementById('posSent2').innerHTML = makeRow(s2);
+
+      const st = document.getElementById('posEncStatus');
+      if (on) {
+        st.className = 'mt-3 p-3 rounded-xl text-sm font-bold text-center bg-emerald-50 border border-emerald-300 text-emerald-800';
+        st.textContent = '✅ 位置エンコーディングON：各単語に固有の位置ベクトルが加算されるため、「かもぞうが学生を〜」と「学生がかもぞうを〜」の語順の違いを正しく区別できます！';
+      } else {
+        st.className = 'mt-3 p-3 rounded-xl text-sm font-bold text-center bg-red-50 border border-red-300 text-red-700';
+        st.textContent = '⚠️ 位置エンコーディングOFF：単語の並び順の情報がないため、文1と文2は「同じ単語の集合」に見えてしまい意味を区別できません！';
+      }
+    }
+
+    // =========================================================================
+    // タブ5：オートエンコーダ（25次元 → 2次元 → 25次元）＆ VAE体験
+    // =========================================================================
+    const AE_BASES = {
+      plus: [
+        0,0,1,0,0,
+        0,0,1,0,0,
+        1,1,1,1,1,
+        0,0,1,0,0,
+        0,0,1,0,0
+      ],
+      box: [
+        1,1,1,1,1,
+        1,0,0,0,1,
+        1,0,0,0,1,
+        1,0,0,0,1,
+        1,1,1,1,1
+      ],
+      x: [
+        1,0,0,0,1,
+        0,1,0,1,0,
+        0,0,1,0,0,
+        0,1,0,1,0,
+        1,0,0,0,1
+      ],
+      dot: [
+        0,0,0,0,0,
+        0,1,1,1,0,
+        0,1,1,1,0,
+        0,1,1,1,0,
+        0,0,0,0,0
+      ]
+    };
+
+    const aeState = {
+      input: [...AE_BASES.plus],
+      z1: 1.0,
+      z2: 0.0
+    };
+
+    function setAePreset(name) {
+      aeState.input = [...AE_BASES[name]];
+      encodeInputToLatent();
+      renderAeAll();
+    }
+
+    function encodeInputToLatent() {
+      const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+      const sPlus = dot(aeState.input, AE_BASES.plus) / 9;
+      const sBox  = dot(aeState.input, AE_BASES.box) / 16;
+      const sX    = dot(aeState.input, AE_BASES.x) / 9;
+      const sDot  = dot(aeState.input, AE_BASES.dot) / 9;
+
+      aeState.z1 = Math.max(-1, Math.min(1, (sPlus - sBox) * 1.4));
+      aeState.z2 = Math.max(-1, Math.min(1, (sDot - sX) * 1.4));
+      document.getElementById('slZ1').value = aeState.z1.toFixed(2);
+      document.getElementById('slZ2').value = aeState.z2.toFixed(2);
+    }
+
+    function decodeLatentToOutput(z1, z2) {
+      const wPlus = Math.max(0, z1);
+      const wBox  = Math.max(0, -z1);
+      const wDot  = Math.max(0, z2);
+      const wX    = Math.max(0, -z2);
+      const total = Math.max(0.001, wPlus + wBox + wDot + wX);
+
+      return Array.from({ length: 25 }, (_, i) => {
+        const v = (
+          wPlus * AE_BASES.plus[i] +
+          wBox  * AE_BASES.box[i] +
+          wDot  * AE_BASES.dot[i] +
+          wX    * AE_BASES.x[i]
+        ) / total;
+        return Math.min(1, Math.max(0, v));
+      });
+    }
+
+    function onLatentSlider() {
+      aeState.z1 = parseFloat(document.getElementById('slZ1').value);
+      aeState.z2 = parseFloat(document.getElementById('slZ2').value);
+      renderAeAll();
+    }
+
+    function randomizeLatent() {
+      const randNorm = () => ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.2;
+      aeState.z1 = Math.max(-1, Math.min(1, randNorm()));
+      aeState.z2 = Math.max(-1, Math.min(1, randNorm()));
+      document.getElementById('slZ1').value = aeState.z1.toFixed(2);
+      document.getElementById('slZ2').value = aeState.z2.toFixed(2);
+      renderAeAll();
+    }
+
+    function renderAeAll() {
+      document.getElementById('valZ1').textContent = aeState.z1.toFixed(2);
+      document.getElementById('valZ2').textContent = aeState.z2.toFixed(2);
+
+      // 入力グリッド
+      const inEl = document.getElementById('aeInputGrid');
+      inEl.innerHTML = '';
+      aeState.input.forEach((val, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'ae-cell cursor-pointer';
+        cell.style.backgroundColor = val > 0.5 ? '#0f172a' : '#f8fafc';
+        cell.onclick = () => {
+          aeState.input[idx] = aeState.input[idx] > 0.5 ? 0 : 1;
+          encodeInputToLatent();
+          renderAeAll();
+        };
+        inEl.appendChild(cell);
+      });
+
+      // 出力グリッド（復元）
+      const out = decodeLatentToOutput(aeState.z1, aeState.z2);
+      const outEl = document.getElementById('aeOutputGrid');
+      outEl.innerHTML = '';
+      let errSum = 0;
+      out.forEach((v, idx) => {
+        errSum += (v - aeState.input[idx]) ** 2;
+        const cell = document.createElement('div');
+        cell.className = 'ae-cell';
+        const alpha = 0.06 + v * 0.94;
+        cell.style.backgroundColor = `rgba(234, 88, 12, ${alpha})`;
+        outEl.appendChild(cell);
+      });
+      document.getElementById('aeReconErr').textContent = `復元誤差（MSE）：${(errSum / 25).toFixed(3)}`;
+
+      // 潜在空間マップSVG
+      const svg = document.getElementById('aeLatentSvg');
+      const cx = 110 + aeState.z1 * 80;
+      const cy = 95 - aeState.z2 * 70;
+      svg.innerHTML = `
+        <line x1="20" y1="95" x2="200" y2="95" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="110" y1="15" x2="110" y2="175" stroke="#cbd5e1" stroke-width="1.5"/>
+        <!-- 正規分布の等高線（VAEイメージ） -->
+        <circle cx="110" cy="95" r="35" fill="none" stroke="#fed7aa" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <circle cx="110" cy="95" r="65" fill="none" stroke="#fed7aa" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="195" y="90" text-anchor="end" font-size="11" font-weight="800" fill="#64748b">＋</text>
+        <text x="24" y="90" text-anchor="start" font-size="11" font-weight="800" fill="#64748b">□</text>
+        <text x="115" y="24" font-size="11" font-weight="800" fill="#64748b">●</text>
+        <text x="115" y="174" font-size="11" font-weight="800" fill="#64748b">×</text>
+        <circle cx="${cx}" cy="${cy}" r="9" fill="#ea580c" stroke="#ffffff" stroke-width="2.5"/>
+      `;
+    }
+
+    // =========================================================================
+    // 初期化
+    // =========================================================================
+    window.onload = function() {
+      setRnnArch('elman');
+      renderBiasSvg();
+      updateGateSim();
+      renderBiRnn();
+      renderAtt();
+      renderSelfAttention();
+      renderPosEnc();
+      setAePreset('plus');
+    };
+  </script>
+</body>
+</html>
