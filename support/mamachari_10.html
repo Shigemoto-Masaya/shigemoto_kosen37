@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自由研究：大島商船から大畠駅までママチャリで10往復してみた | 重本研究室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --bg: #fffdf5;
+    --sky: #72ddf7;
+    --sky-light: #e0f7ff;
+    --sea: #0096c7;
+    --kosen-bg: #d0ebff;
+    --kosen-main: #1971c2;
+    --obatake-bg: #ffe8cc;
+    --obatake-main: #e8590c;
+    --yellow: #ffca3a;
+    --coral: #ff595e;
+    --green: #8ac926;
+    --orange: #ff924c;
+    --white: #ffffff;
+    --border: 3px solid var(--ink);
+    --shadow: 6px 6px 0 var(--ink);
+    --shadow-sm: 4px 4px 0 var(--ink);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(26, 26, 46, 0.08) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    overflow-x: hidden;
+    line-height: 1.7;
+  }
+
+  /* 場所カラー強調スパン */
+  .tag-kosen {
+    display: inline-block;
+    padding: 0 7px;
+    background-color: var(--kosen-bg);
+    color: var(--kosen-main);
+    border: 2px solid var(--kosen-main);
+    border-radius: 7px;
+    font-weight: 900;
+    line-height: 1.45;
+  }
+
+  .tag-obatake {
+    display: inline-block;
+    padding: 0 7px;
+    background-color: var(--obatake-bg);
+    color: var(--obatake-main);
+    border: 2px solid var(--obatake-main);
+    border-radius: 7px;
+    font-weight: 900;
+    line-height: 1.45;
+  }
+
+  /* 左上固定：研究室へ戻るボタン */
+  .back-btn {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background-color: var(--yellow);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 13px;
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s;
+  }
+
+  .back-btn:hover {
+    background-color: #ffd966;
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .back-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  /* 右上固定：スクロール連動HUD */
+  .scroll-hud {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    background-color: var(--white);
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+  }
+
+  .hud-pill.round {
+    background-color: var(--kosen-bg);
+    color: var(--kosen-main);
+  }
+
+  .hud-pill.kcal {
+    background-color: #ffe3e3;
+    color: #b5172c;
+  }
+
+  /* ヒーローセクション */
+  .hero {
+    position: relative;
+    padding: 86px 20px 64px;
+    text-align: center;
+    background: linear-gradient(180deg, #56cfe1 0%, #80ed99 68%, #ffca3a 100%);
+    border-bottom: 4px solid var(--ink);
+    overflow: hidden;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    background-color: var(--coral);
+    color: var(--white);
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 2px;
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    transform: rotate(-2deg);
+    margin-bottom: 16px;
+  }
+
+  .hero h1 {
+    margin: 0 auto 14px;
+    max-width: 860px;
+    font-size: clamp(26px, 5vw, 46px);
+    font-weight: 900;
+    line-height: 1.25;
+    color: var(--white);
+    text-shadow:
+      -3px -3px 0 var(--ink),
+       3px -3px 0 var(--ink),
+      -3px  3px 0 var(--ink),
+       3px  3px 0 var(--ink),
+       0px  6px 0 var(--ink);
+    letter-spacing: 1px;
+  }
+
+  .hero-sub {
+    display: inline-block;
+    background-color: var(--white);
+    padding: 8px 20px;
+    border: var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+    font-weight: 800;
+    font-size: clamp(13px, 2.2vw, 16px);
+    margin-bottom: 24px;
+  }
+
+  .hero-scene {
+    max-width: 860px;
+    margin: 0 auto 18px;
+    background-color: var(--sky-light);
+    border: 4px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hero-scene svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ヒーローのママチャリ往復＋復路反転アニメーション */
+  .hero-rider-move {
+    position: absolute;
+    bottom: 11%;
+    left: 14%;
+    width: 11.5%;
+    min-width: 68px;
+    max-width: 102px;
+    transform: translateX(-50%);
+    animation: heroShuttle 9s linear infinite;
+    pointer-events: none;
+  }
+
+  .hero-rider-flip {
+    width: 100%;
+    animation: heroFlip 9s steps(1, end) infinite;
+  }
+
+  @keyframes heroShuttle {
+    0%   { left: 15%; }
+    48%  { left: 85%; }
+    50%  { left: 85%; }
+    98%  { left: 15%; }
+    100% { left: 15%; }
+  }
+
+  @keyframes heroFlip {
+    0%   { transform: scaleX(1); }
+    49%  { transform: scaleX(-1); }
+    99%  { transform: scaleX(1); }
+    100% { transform: scaleX(1); }
+  }
+
+  .scroll-cue {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--ink);
+    animation: bounceY 1.4s infinite ease-in-out;
+  }
+
+  @keyframes bounceY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+
+  /* 共通コンテナ・セクション */
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 42px 20px;
+  }
+
+  .section-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 22px;
+    padding: 8px 22px;
+    background-color: var(--yellow);
+    border: var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    font-size: clamp(19px, 3vw, 25px);
+    font-weight: 900;
+    transform: rotate(-1deg);
+  }
+
+  .section-head-row .section-title {
+    margin-bottom: 0;
+  }
+
+  /* 総合結果まで移動ボタン */
+  .skip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    background-color: var(--coral);
+    color: var(--white);
+    text-decoration: none;
+    font-weight: 900;
+    font-size: 14px;
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s;
+  }
+
+  .skip-btn:hover {
+    background-color: #ff7578;
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .skip-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  .toon-card {
+    background-color: var(--white);
+    border: var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 26px;
+  }
+
+  /* スクロール出現アニメーション */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* 実験概要（左：文章、右：縦長画像） */
+  .intro-flex {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 22px;
+  }
+
+  .intro-text-col {
+    flex: 1 1 360px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .intro-text-col p {
+    margin: 0 0 14px;
+  }
+
+  .intro-text-col p:last-child {
+    margin-bottom: 0;
+  }
+
+  .intro-photo-col {
+    flex: 0 0 260px;
+    max-width: 100%;
+  }
+
+  .photo-frame {
+    position: relative;
+    border: var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: var(--sky-light);
+    box-shadow: var(--shadow-sm);
+    margin: 14px 0;
+  }
+
+  .photo-frame.portrait {
+    margin: 0;
+  }
+
+  .photo-frame.portrait img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: none;
+    object-fit: cover;
+  }
+
+  .photo-frame.portrait .photo-placeholder {
+    aspect-ratio: 3 / 4;
+    min-height: 300px;
+  }
+
+  .photo-frame img {
+    display: block;
+    width: 100%;
+    max-height: 380px;
+    object-fit: cover;
+  }
+
+  .photo-caption {
+    background-color: var(--ink);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .photo-placeholder {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    text-align: center;
+    background: repeating-linear-gradient(
+      -45deg,
+      #e0f7ff,
+      #e0f7ff 14px,
+      #d0f0fd 14px,
+      #d0f0fd 28px
+    );
+    color: var(--ink);
+    font-weight: 800;
+    min-height: 200px;
+  }
+
+  .photo-placeholder.show {
+    display: flex;
+  }
+
+  .photo-placeholder small {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 10px;
+    background: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 11px;
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+  }
+
+  .spec-item {
+    background-color: #fff9db;
+    border: var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    padding: 14px 16px;
+  }
+
+  .spec-item:nth-child(2) { background-color: #e3fafc; }
+  .spec-item:nth-child(3) { background-color: #ebfbee; }
+  .spec-item:nth-child(4) { background-color: #fff0f6; }
+
+  .spec-label {
+    font-size: 12px;
+    font-weight: 900;
+    color: #555;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .spec-value {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+
+  .spec-sub {
+    font-size: 12px;
+    font-weight: 700;
+    color: #444;
+    margin-top: 4px;
+  }
+
+  .goal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  .goal-card {
+    background-color: var(--white);
+    border: var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    padding: 16px;
+  }
+
+  .goal-card.kosen-card {
+    border-top: 8px solid var(--kosen-main);
+  }
+
+  .goal-card.obatake-card {
+    border-top: 8px solid var(--obatake-main);
+  }
+
+  .goal-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .goal-badge.kosen {
+    background-color: var(--kosen-main);
+    color: var(--white);
+  }
+
+  .goal-badge.obatake {
+    background-color: var(--obatake-main);
+    color: var(--white);
+  }
+
+  .goal-card h3 {
+    margin: 2px 0 10px;
+    font-size: 17px;
+    font-weight: 900;
+  }
+
+  /* 往復アニメーションステージ */
+  .round-card {
+    background-color: var(--white);
+    border: var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    margin-bottom: 30px;
+    position: relative;
+  }
+
+  .round-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 3px dashed var(--ink);
+  }
+
+  .round-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 21px;
+    font-weight: 900;
+  }
+
+  .round-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background-color: var(--coral);
+    color: var(--white);
+    border: var(--border);
+    border-radius: 50%;
+    font-family: "Fredoka", sans-serif;
+    font-size: 18px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .round-sum {
+    font-size: 13px;
+    font-weight: 800;
+    background-color: var(--sky-light);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  /* 各区間の走行トラック */
+  .leg-block {
+    background-color: #f8fbff;
+    border: var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .leg-block:last-of-type {
+    margin-bottom: 0;
+  }
+
+  .leg-block.to-obatake {
+    background-color: #fff6ed;
+    border-left: 8px solid var(--obatake-main);
+  }
+
+  .leg-block.to-kosen {
+    background-color: #eef7ff;
+    border-left: 8px solid var(--kosen-main);
+  }
+
+  .leg-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .leg-dir {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 15px;
+  }
+
+  .no-tag {
+    background-color: var(--ink);
+    color: var(--white);
+    font-family: "Fredoka", sans-serif;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+
+  .leg-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .metric-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 11px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 900;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .metric-pill.time { background-color: var(--yellow); }
+  .metric-pill.kcal { background-color: #ffccd5; color: #9b111e; }
+
+  /* スクロール連動トラック */
+  .track-stage {
+    position: relative;
+    height: 98px;
+    background: linear-gradient(180deg, #b8e8ff 0%, #e0f7ff 62%, #0096c7 62%, #0096c7 76%, #6c757d 76%, #495057 100%);
+    border: var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  /* 道路の白線 */
+  .track-stage::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, #ffffff 0 18px, transparent 18px 34px);
+    opacity: 0.9;
+  }
+
+  /* 大島大橋のシルエット（背景） */
+  .bridge-bg {
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: 20px;
+    height: 44px;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  .point-label {
+    position: absolute;
+    top: 6px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    z-index: 3;
+  }
+
+  .point-label.left {
+    left: 8px;
+    background-color: var(--kosen-main);
+    color: var(--white);
+  }
+
+  .point-label.right {
+    right: 8px;
+    background-color: var(--obatake-main);
+    color: var(--white);
+  }
+
+  .wind-tag {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 1px 8px;
+    z-index: 3;
+    white-space: nowrap;
+  }
+
+  /* 走るママチャリラッパー（JSでleftを制御） */
+  .rider-wrap {
+    position: absolute;
+    bottom: 10px;
+    left: 8%;
+    width: 86px;
+    height: 68px;
+    transform: translateX(-50%);
+    z-index: 5;
+    will-change: left;
+  }
+
+  .rider-wrap.flip svg {
+    transform: scaleX(-1);
+  }
+
+  .rider-bob {
+    animation: riderBob 0.35s infinite alternate ease-in-out;
+  }
+
+  @keyframes riderBob {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-2.5px); }
+  }
+
+  .wheel-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spinWheel 0.55s linear infinite;
+  }
+
+  @keyframes spinWheel {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .leg-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #444;
+  }
+
+  /* グルメ・イベントメモカード */
+  .event-box {
+    margin-top: 12px;
+    padding: 14px 16px;
+    background-color: #fff3bf;
+    border: var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .event-badge {
+    display: inline-block;
+    background-color: var(--coral);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 2px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .event-text {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0;
+  }
+
+  /* 朝ごはん・おやつアニメーション */
+  .breakfast-anim {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    padding: 12px;
+    background-color: var(--white);
+    border: 2px dashed var(--ink);
+    border-radius: 14px;
+  }
+
+  .food-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 900;
+    animation: foodPop 1.6s infinite ease-in-out;
+  }
+
+  .food-kcal {
+    font-size: 11px;
+    color: #c92a2a;
+    background-color: #fff0f6;
+    border: 1.5px solid #c92a2a;
+    border-radius: 999px;
+    padding: 0 7px;
+  }
+
+  .food-item:nth-child(2) { animation-delay: 0.25s; }
+  .food-item:nth-child(3) { animation-delay: 0.5s; }
+
+  @keyframes foodPop {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    40% { transform: translateY(-7px) rotate(-4deg); }
+    70% { transform: translateY(-3px) rotate(4deg); }
+  }
+
+  .mogu-bubble {
+    padding: 8px 14px;
+    background-color: var(--yellow);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+    animation: pulsePop 1.4s infinite ease-in-out;
+  }
+
+  @keyframes pulsePop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* リザルトセクション */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .result-card {
+    background-color: var(--white);
+    border: 4px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+
+  .result-card.to-kosen {
+    border-top: 12px solid var(--kosen-main);
+  }
+
+  .result-card.to-obatake {
+    border-top: 12px solid var(--obatake-main);
+  }
+
+  .result-card h3 {
+    margin: 0 0 14px;
+    font-size: 19px;
+    font-weight: 900;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stat-block {
+    background-color: #f8f9fa;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .stat-block:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-head {
+    font-size: 12px;
+    font-weight: 900;
+    color: #555;
+    margin-bottom: 4px;
+  }
+
+  .stat-avg {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  .stat-avg span {
+    font-size: 14px;
+    margin-left: 4px;
+  }
+
+  .stat-minmax {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .stat-minmax div {
+    flex: 1;
+    background-color: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 4px 8px;
+    text-align: center;
+  }
+
+  .bar-track {
+    height: 16px;
+    background-color: #e9ecef;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bar-fill.blue { background-color: var(--kosen-main); }
+  .bar-fill.orange-bar { background-color: var(--obatake-main); }
+  .bar-fill.yellow-bar { background-color: var(--yellow); }
+
+  .summary-banner {
+    background-color: #e7f5ff;
+    border: var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 16px;
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  .summary-item .s-label {
+    font-size: 12px;
+    font-weight: 900;
+    color: #444;
+  }
+
+  .summary-item .s-val {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  /* COMING SOON バナー */
+  .coming-soon {
+    text-align: center;
+    padding: 42px 24px;
+    background: repeating-linear-gradient(
+      -45deg,
+      #ffca3a,
+      #ffca3a 22px,
+      #ffd966 22px,
+      #ffd966 44px
+    );
+    border: 4px solid var(--ink);
+    border-radius: 26px;
+    box-shadow: 8px 8px 0 var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .coming-soon p {
+    margin: 0 0 12px;
+    font-size: clamp(16px, 2.8vw, 22px);
+    font-weight: 900;
+    background-color: var(--white);
+    display: inline-block;
+    padding: 8px 20px;
+    border: var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .coming-soon-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif;
+    font-size: clamp(36px, 7vw, 64px);
+    font-weight: 900;
+    color: var(--coral);
+    letter-spacing: 3px;
+    margin: 10px 0 4px;
+    text-shadow:
+      -3px -3px 0 var(--ink),
+       3px -3px 0 var(--ink),
+      -3px  3px 0 var(--ink),
+       3px  3px 0 var(--ink),
+       0px  7px 0 var(--ink);
+    animation: comingPulse 1.8s infinite ease-in-out;
+  }
+
+  @keyframes comingPulse {
+    0%, 100% { transform: scale(1) rotate(-1.5deg); }
+    50% { transform: scale(1.05) rotate(1.5deg); }
+  }
+
+  footer {
+    text-align: center;
+    padding: 26px 16px 40px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #555;
+  }
+
+  footer a {
+    color: var(--ink);
+    font-weight: 900;
+  }
+
+  @media (max-width: 720px) {
+    .intro-flex {
+      flex-direction: column;
+    }
+    .intro-photo-col {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 280px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .back-btn {
+      top: 10px;
+      left: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .scroll-hud {
+      top: 10px;
+      right: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      gap: 6px;
+    }
+    .hero {
+      padding: 76px 14px 48px;
+    }
+    .wrap {
+      padding: 28px 14px;
+    }
+    .toon-card, .round-card {
+      padding: 16px;
+    }
+    .track-stage {
+      height: 88px;
+    }
+    .rider-wrap {
+      width: 72px;
+      height: 58px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- 左上固定：研究室ページへ戻るリンク -->
+<a class="back-btn" href="https://shigemoto-masaya.github.io/shigemoto_kosen37/">
+  <span>←</span> 重本研究室のページに戻る
+</a>
+
+<!-- 右上固定：スクロール連動HUD -->
+<div class="scroll-hud" aria-live="polite">
+  <span class="hud-pill round">🚲 <span id="hud-round">0</span>/5往復</span>
+  <span class="hud-pill kcal">🔥 <span id="hud-kcal">0</span> kcal</span>
+</div>
+
+<!-- ヒーローセクション -->
+<header class="hero">
+  <div class="hero-badge">自由研究 SPECIAL</div>
+  <h1>大島商船から大畠駅まで<br>ママチャリで10往復してみた</h1>
+  <div class="hero-sub">年末年始の休養期間に、通学路の所要時間と消費カロリーをガチ実測！</div>
+
+  <div class="hero-scene">
+    <svg viewBox="0 0 840 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="大島大橋をママチャリで走るイラスト">
+      <!-- 空と雲 -->
+      <rect width="840" height="230" fill="#b8ecff"/>
+      <g fill="#ffffff" stroke="#1a1a2e" stroke-width="3">
+        <path d="M90,62 C90,48 112,42 124,52 C136,40 162,48 160,64 C172,66 172,82 156,82 L94,82 C78,82 78,64 90,62 Z"/>
+        <path d="M620,50 C620,38 638,34 648,42 C658,32 680,38 678,52 C688,54 688,68 674,68 L624,68 C610,68 610,52 620,50 Z"/>
+      </g>
+      <!-- 太陽 -->
+      <circle cx="760" cy="54" r="24" fill="#ffca3a" stroke="#1a1a2e" stroke-width="3.5"/>
+      <!-- 瀬戸内海の島影 -->
+      <path d="M0,152 Q90,95 190,152 Z" fill="#8ac926" stroke="#1a1a2e" stroke-width="3"/>
+      <path d="M650,152 Q745,88 840,152 Z" fill="#8ac926" stroke="#1a1a2e" stroke-width="3"/>
+      <!-- 大島大橋トラス -->
+      <g stroke="#ff595e" stroke-width="4" fill="none" stroke-linejoin="round">
+        <path d="M130,152 L210,114 L320,96 L420,96 L520,96 L630,114 L710,152"/>
+        <path d="M210,152 L210,114 L265,152 L320,96 L370,152 L420,96 L470,152 L520,96 L575,152 L630,114 L630,152"/>
+      </g>
+      <!-- 橋脚 -->
+      <rect x="255" y="152" width="18" height="30" fill="#dee2e6" stroke="#1a1a2e" stroke-width="3"/>
+      <rect x="567" y="152" width="18" height="30" fill="#dee2e6" stroke="#1a1a2e" stroke-width="3"/>
+      <!-- 海 -->
+      <rect y="152" width="840" height="36" fill="#0096c7" stroke="#1a1a2e" stroke-width="3"/>
+      <path d="M30,168 Q50,162 70,168 T110,168 M340,172 Q360,166 380,172 T420,172 M660,167 Q680,161 700,167 T740,167" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- 道路 -->
+      <rect y="182" width="840" height="48" fill="#495057" stroke="#1a1a2e" stroke-width="3"/>
+      <line x1="0" y1="206" x2="840" y2="206" stroke="#ffffff" stroke-width="4" stroke-dasharray="26 20"/>
+      <!-- 標識（左：大島商船＝青調 / 右：大畠駅＝オレンジ調） -->
+      <g transform="translate(22,122)">
+        <rect x="0" y="0" width="98" height="32" rx="9" fill="#1971c2" stroke="#1a1a2e" stroke-width="3"/>
+        <text x="49" y="21" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">大島商船</text>
+      </g>
+      <g transform="translate(720,122)">
+        <rect x="0" y="0" width="98" height="32" rx="9" fill="#e8590c" stroke="#1a1a2e" stroke-width="3"/>
+        <text x="49" y="21" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">大畠駅</text>
+      </g>
+    </svg>
+
+    <!-- ヒーロー用ママチャリ（往復＋復路反転アニメーション） -->
+    <div class="hero-rider-move">
+      <div class="hero-rider-flip" id="hero-rider-slot"></div>
+    </div>
+  </div>
+
+  <div class="scroll-cue">
+    <span>下にスクロールしてママチャリを走らせよう！</span>
+    <span>▼ ▼ ▼</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. 実験概要 -->
+  <section id="overview" class="reveal">
+    <h2 class="section-title">📋 実験概要</h2>
+
+    <div class="toon-card">
+      <!-- 左に文章・右に縦長の1枚目画像 -->
+      <div class="intro-flex">
+        <div class="intro-text-col">
+          <p>
+            <span class="tag-kosen">大島商船高等専門学校(大島商船)</span>の通学生の多くは、毎日<span class="tag-obatake">大畠駅</span>を降りて、<span class="tag-kosen">大島商船</span>まで自転車で通います。
+          </p>
+          <p>
+            学生はおそらく、「通学にはこのくらいの時間がかかるな」というのは感覚として持っていると思いますが、実際にちゃんと測定したことはないと思います。
+          </p>
+          <p>
+            そこで今回は、年末年始の休養期間を利用して、実際にどのくらいの時間がかかるか検証してみました。
+          </p>
+        </div>
+
+        <div class="intro-photo-col">
+          <div class="photo-frame portrait">
+            <img src="mamachari_1.jpg" alt="大畠駅から大島商船までの通学路（1枚目の画像）"
+                 onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');">
+            <div class="photo-placeholder">
+              <div>🖼️ 1枚目の画像（縦長）</div>
+              <small>「mamachari_1.jpg」を配置</small>
+            </div>
+            <div class="photo-caption">
+              <span>📷 通学ルート</span>
+              <span>Photo 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 実験条件カード -->
+      <div class="spec-grid">
+        <div class="spec-item">
+          <div class="spec-label">🚲 自転車</div>
+          <div class="spec-value">ママチャリ</div>
+          <div class="spec-sub">タイヤはノーパンク仕様</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">🧑 実験者</div>
+          <div class="spec-value">男性 32歳</div>
+          <div class="spec-sub">年末年始の休養期間に挑む</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">📅 実験日</div>
+          <div class="spec-value">2026年12月30日</div>
+          <div class="spec-sub">09:42 〜 14:20（5往復実施）</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">☀️ 天気・風速（平均）</div>
+          <div class="spec-value">快晴 / 平均 3.15 m/s</div>
+          <div class="spec-sub">平均気温 8.0℃・北東の風・湿度 64.2%</div>
+        </div>
+      </div>
+
+      <!-- ゴール位置（2枚目・3枚目の画像） -->
+      <div class="goal-grid">
+        <div class="goal-card kosen-card">
+          <span class="goal-badge kosen">大島商船のゴール位置</span>
+          <h3>商船橋</h3>
+          <div class="photo-frame" style="margin:0;">
+            <img src="mamachari_2.jpg" alt="大島商船のゴール位置：商船橋（2枚目の画像）"
+                 onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');">
+            <div class="photo-placeholder">
+              <div>🌉 2枚目の画像（商船橋）</div>
+              <small>「mamachari_2.jpg」を配置</small>
+            </div>
+            <div class="photo-caption">
+              <span>📍 商船橋</span>
+              <span>Photo 2</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="goal-card obatake-card">
+          <span class="goal-badge obatake">大畠駅のゴール位置</span>
+          <h3>大畠駅前の木村駐輪場の前</h3>
+          <div class="photo-frame" style="margin:0;">
+            <img src="mamachari_3.jpg" alt="大畠駅のゴール位置：木村駐輪場の前（3枚目の画像）"
+                 onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');">
+            <div class="photo-placeholder">
+              <div>🚉 3枚目の画像（木村駐輪場の前）</div>
+              <small>「mamachari_3.jpg」を配置</small>
+            </div>
+            <div class="photo-caption">
+              <span>📍 大畠駅前 木村駐輪場の前</span>
+              <span>Photo 3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 検証結果（スクロール連動往復アニメーション） -->
+  <section id="runs">
+    <div class="section-head-row reveal">
+      <h2 class="section-title">🚲 検証結果（スクロールで往復アニメーション！）</h2>
+      <a href="#results" class="skip-btn">総合結果まで移動 ↓</a>
+    </div>
+    <div id="rounds-container"></div>
+  </section>
+
+  <!-- 3. 最終リザルト -->
+  <section id="results" class="reveal">
+    <h2 class="section-title">🏆 リザルト（5往復・10区間まとめ）</h2>
+
+    <div class="summary-banner">
+      <div class="summary-item">
+        <div class="s-label">実施往復数（12/30）</div>
+        <div class="s-val">5往復（10区間）</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">合計走行時間</div>
+        <div class="s-val">3時間08分18秒</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">合計消費カロリー</div>
+        <div class="s-val" style="color:#c92a2a;">1,196 kcal</div>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <!-- 大畠駅 → 大島商船 -->
+      <div class="result-card to-kosen">
+        <h3>
+          <span><span class="tag-obatake">大畠駅</span> → <span class="tag-kosen">大島商船</span></span>
+          <span class="goal-badge kosen" style="margin:0;">登校ルート</span>
+        </h3>
+
+        <div class="stat-block">
+          <div class="stat-head">⏱️ 平均所要時間（5回平均）</div>
+          <div class="stat-avg">17分57秒</div>
+          <div class="stat-minmax">
+            <div>最小：<strong>17分41秒</strong></div>
+            <div>最大：<strong>18分21秒</strong></div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill blue" data-width="84%"></div>
+          </div>
+        </div>
+
+        <div class="stat-block">
+          <div class="stat-head">🔥 消費カロリー（5回平均）</div>
+          <div class="stat-avg">114.2<span>kcal</span></div>
+          <div class="stat-minmax">
+            <div>最小：<strong>95 kcal</strong></div>
+            <div>最大：<strong>123 kcal</strong></div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill yellow-bar" data-width="82%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 大島商船 → 大畠駅 -->
+      <div class="result-card to-obatake">
+        <h3>
+          <span><span class="tag-kosen">大島商船</span> → <span class="tag-obatake">大畠駅</span></span>
+          <span class="goal-badge obatake" style="margin:0;">下校ルート</span>
+        </h3>
+
+        <div class="stat-block">
+          <div class="stat-head">⏱️ 平均所要時間（5回平均）</div>
+          <div class="stat-avg">19分43秒</div>
+          <div class="stat-minmax">
+            <div>最小：<strong>18分56秒</strong></div>
+            <div>最大：<strong>20分40秒</strong></div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill orange-bar" data-width="95%"></div>
+          </div>
+        </div>
+
+        <div class="stat-block">
+          <div class="stat-head">🔥 消費カロリー（5回平均）</div>
+          <div class="stat-avg">125.0<span>kcal</span></div>
+          <div class="stat-minmax">
+            <div>最小：<strong>113 kcal</strong></div>
+            <div>最大：<strong>134 kcal</strong></div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill yellow-bar" data-width="92%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMING SOON -->
+    <div class="coming-soon reveal">
+      <p>12月30日は5往復で終了。残りの5往復は・・・</p>
+      <div class="coming-soon-title">COMING SOON...</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  大島商船 情報工学科 重本研究室 自由研究ページ ／
+  <a href="https://shigemoto-masaya.github.io/shigemoto_kosen37/">重本研究室のページに戻る</a>
+</footer>
+
+<script>
+  // 実測データ（5往復・10区間）
+  const ROUNDS = [
+    {
+      round: 1,
+      legs: [
+        {
+          no: 1, toObatake: true,
+          start: "09:42:02", goal: "10:00:58", dur: "18:56",
+          preKcal: 734, postKcal: 856, kcal: 122,
+          weatherStart: "記録なし",
+          weatherGoal: "快晴 7.4℃ 風速2.58m/s 北東 湿度65%",
+          windShort: "北東 2.58m/s",
+          special: "breakfast",
+          badge: "🍙 朝食",
+          memo: "朝ごはんにセブンのしゃけおにぎり、たい焼き、飲むヨーグルトをいただく"
+        },
+        {
+          no: 2, toObatake: false,
+          start: "10:14:31", goal: "10:32:29", dur: "17:58",
+          preKcal: 907, postKcal: 1029, kcal: 122,
+          weatherStart: "快晴 7.4℃ 風速2.58m/s 北東 湿度65%",
+          weatherGoal: "快晴 7.7℃ 風速3.00m/s 北東 湿度65%",
+          windShort: "北東 2.58→3.00m/s"
+        }
+      ]
+    },
+    {
+      round: 2,
+      legs: [
+        {
+          no: 3, toObatake: true,
+          start: "10:38:02", goal: "10:57:31", dur: "19:29",
+          preKcal: 1047, postKcal: 1181, kcal: 134,
+          weatherStart: "記録なし",
+          weatherGoal: "快晴 7.8℃ 風速3.20m/s 北東 湿度65%",
+          windShort: "北東 3.20m/s"
+        },
+        {
+          no: 4, toObatake: false,
+          start: "10:59:32", goal: "11:17:25", dur: "17:52",
+          preKcal: 1186, postKcal: 1299, kcal: 113,
+          weatherStart: "快晴 7.8℃ 風速3.20m/s 北東 湿度65%",
+          weatherGoal: "快晴 8.0℃ 風速3.48m/s 北東 湿度65%",
+          windShort: "北東 3.20→3.48m/s"
+        }
+      ]
+    },
+    {
+      round: 3,
+      legs: [
+        {
+          no: 5, toObatake: true,
+          start: "11:19:46", goal: "11:38:55", dur: "19:08",
+          preKcal: 1310, postKcal: 1438, kcal: 128,
+          weatherStart: "快晴 8.0℃ 風速3.48m/s 北東 湿度65%",
+          weatherGoal: "快晴 8.1℃ 風速3.56m/s 北東 湿度65%",
+          windShort: "北東 3.48→3.56m/s"
+        },
+        {
+          no: 6, toObatake: false,
+          start: "11:39:57", goal: "11:57:38", dur: "17:41",
+          preKcal: 1444, postKcal: 1562, kcal: 118,
+          weatherStart: "快晴 8.1℃ 風速3.56m/s 北東 湿度65%",
+          weatherGoal: "記録なし",
+          windShort: "北東 3.56m/s"
+        }
+      ]
+    },
+    {
+      round: 4,
+      legs: [
+        {
+          no: 7, toObatake: true,
+          start: "12:01:24", goal: "12:21:44", dur: "20:20",
+          preKcal: 1566, postKcal: 1679, kcal: 113,
+          weatherStart: "記録なし",
+          weatherGoal: "快晴 8.2℃ 風速3.52m/s 北東 湿度65%",
+          windShort: "北東 3.52m/s",
+          special: "uni",
+          badge: "🍽️ 昼食",
+          memo: "終了後に大島観光センターの「丼とカフェ はちよん」でウニ丼セット＋食後のアイスクリーム（計3,100円）を食べる"
+        },
+        {
+          no: 8, toObatake: false,
+          start: "13:04:12", goal: "13:22:05", dur: "17:53",
+          preKcal: 1852, postKcal: 1947, kcal: 95,
+          weatherStart: "快晴 8.3℃ 風速3.14m/s 北東 湿度64%",
+          weatherGoal: "記録なし",
+          windShort: "北東 3.14m/s"
+        }
+      ]
+    },
+    {
+      round: 5,
+      legs: [
+        {
+          no: 9, toObatake: true,
+          start: "13:22:44", goal: "13:43:24", dur: "20:40",
+          preKcal: 1947, postKcal: 2075, kcal: 128,
+          weatherStart: "記録なし",
+          weatherGoal: "快晴 8.5℃ 風速3.11m/s 北東 湿度63%",
+          windShort: "北東 3.11m/s",
+          special: "mentaiko",
+          badge: "🥖 おやつ",
+          memo: "セブンの「お店で焼いた 大きなメェ〜ンたいフランス」を食べる"
+        },
+        {
+          no: 10, toObatake: false,
+          start: "14:02:27", goal: "14:20:49", dur: "18:21",
+          preKcal: 2183, postKcal: 2306, kcal: 123,
+          weatherStart: "晴れ 8.6℃ 風速3.08m/s 北東 湿度61%",
+          weatherGoal: "快晴 8.7℃ 風速2.56m/s 北東 湿度61%",
+          windShort: "北東 3.08→2.56m/s"
+        }
+      ]
+    }
+  ];
+
+  // ママチャリに乗った小太り男性キャラクター（目・鼻・口・ぽっこりお腹付きトゥーン調SVG）
+  function createRiderSvg(tired) {
+    const sweat = tired
+      ? `<path d="M40,12 Q36,18 40,20 Q44,18 40,12 Z" fill="#4cc9f0" stroke="#1a1a2e" stroke-width="1.4"/>`
+      : "";
+    const mouth = tired
+      ? `<path d="M58,20 Q60,18 62,20" fill="none" stroke="#1a1a2e" stroke-width="1.6" stroke-linecap="round"/>`
+      : `<path d="M57,19 Q60,22 63,19" fill="none" stroke="#1a1a2e" stroke-width="1.6" stroke-linecap="round"/>`;
+    return `
+      <svg viewBox="0 0 104 82" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <g class="rider-bob">
+          <!-- スピード線 -->
+          <line x1="2" y1="36" x2="14" y2="36" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="0" y1="48" x2="10" y2="48" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <!-- 後輪 -->
+          <g class="wheel-spin">
+            <circle cx="24" cy="62" r="14" fill="#fffdf5" stroke="#1a1a2e" stroke-width="3.5"/>
+            <line x1="24" y1="48" x2="24" y2="76" stroke="#1a1a2e" stroke-width="1.5"/>
+            <line x1="10" y1="62" x2="38" y2="62" stroke="#1a1a2e" stroke-width="1.5"/>
+            <circle cx="24" cy="62" r="3" fill="#1a1a2e"/>
+          </g>
+          <!-- 前輪 -->
+          <g class="wheel-spin">
+            <circle cx="78" cy="62" r="14" fill="#fffdf5" stroke="#1a1a2e" stroke-width="3.5"/>
+            <line x1="78" y1="48" x2="78" y2="76" stroke="#1a1a2e" stroke-width="1.5"/>
+            <line x1="64" y1="62" x2="92" y2="62" stroke="#1a1a2e" stroke-width="1.5"/>
+            <circle cx="78" cy="62" r="3" fill="#1a1a2e"/>
+          </g>
+          <!-- ママチャリフレーム -->
+          <path d="M24,62 L48,60 L66,34 L78,62 M48,60 L40,38 M32,38 L46,38" fill="none" stroke="#ff595e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- 前かご -->
+          <polygon points="71,34 91,34 88,48 73,48" fill="#ffca3a" stroke="#1a1a2e" stroke-width="2.5"/>
+          <!-- 太めの脚（ズボン） -->
+          <path d="M40,46 Q52,46 53,58 L48,64" fill="none" stroke="#2b2d42" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- 靴 -->
+          <ellipse cx="49" cy="66" rx="5.5" ry="3" fill="#ffffff" stroke="#1a1a2e" stroke-width="2"/>
+          <!-- ふっくらした胴体（ダウンジャケット＋ぽっこりお腹） -->
+          <ellipse cx="48" cy="36" rx="14.5" ry="13.5" fill="#1982c4" stroke="#1a1a2e" stroke-width="2.8"/>
+          <!-- ジャケットの横ステッチ -->
+          <path d="M35,34 Q48,37 61,34 M36,41 Q48,44 60,41" fill="none" stroke="#125e8f" stroke-width="1.6"/>
+          <!-- なびくマフラー -->
+          <path d="M46,24 Q30,19 20,26" fill="none" stroke="#ff595e" stroke-width="5" stroke-linecap="round"/>
+          <path d="M48,24 Q55,27 59,25" fill="none" stroke="#ff595e" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- ふっくらした腕＋手（ハンドルを握る） -->
+          <path d="M51,31 Q60,31 67,33" fill="none" stroke="#1982c4" stroke-width="6.5" stroke-linecap="round"/>
+          <circle cx="68" cy="33" r="3.4" fill="#ffd6a5" stroke="#1a1a2e" stroke-width="2"/>
+          <!-- ふっくらした顔 -->
+          <ellipse cx="55" cy="16" rx="11" ry="10.5" fill="#ffd6a5" stroke="#1a1a2e" stroke-width="2.6"/>
+          <!-- 髪の毛 -->
+          <path d="M44,14 C44,5 54,3 63,8 C65,10 65,12 63,13 C58,10 51,10 46,15 Z" fill="#1a1a2e"/>
+          <!-- 眉 -->
+          <path d="M56,11 L61,11.5" stroke="#1a1a2e" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- 目（白目＋黒目） -->
+          <circle cx="59" cy="14.2" r="2.1" fill="#ffffff" stroke="#1a1a2e" stroke-width="1"/>
+          <circle cx="59.6" cy="14.2" r="1.1" fill="#1a1a2e"/>
+          <!-- 鼻 -->
+          <path d="M64.5,14.5 Q67.5,16 64.5,17.5" fill="none" stroke="#1a1a2e" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- ほっぺ -->
+          <ellipse cx="57" cy="18.2" rx="2.2" ry="1.3" fill="#ff8fa3" opacity="0.75"/>
+          <!-- 口 -->
+          ${mouth}
+          ${sweat}
+        </g>
+      </svg>`;
+  }
+
+  // ヒーローのママチャリを挿入
+  document.getElementById("hero-rider-slot").innerHTML = createRiderSvg(false);
+
+  // 大島大橋のミニ背景SVG
+  const BRIDGE_SVG = `
+    <svg class="bridge-bg" viewBox="0 0 400 50" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,48 L50,24 L130,10 L270,10 L350,24 L400,48" fill="none" stroke="#ff595e" stroke-width="3"/>
+      <path d="M50,48 L50,24 L90,48 L130,10 L165,48 L200,10 L235,48 L270,10 L310,48 L350,24 L350,48" fill="none" stroke="#ff595e" stroke-width="2.2"/>
+    </svg>`;
+
+  // 朝食SVGアニメーション（各食品の目安カロリー＋合計カロリー表示）
+  const BREAKFAST_HTML = `
+    <div class="breakfast-anim">
+      <div class="food-item">
+        <svg width="54" height="54" viewBox="0 0 60 60">
+          <path d="M30,8 L52,48 Q54,52 49,52 L11,52 Q6,52 8,48 Z" fill="#ffffff" stroke="#1a1a2e" stroke-width="3"/>
+          <rect x="20" y="34" width="20" height="18" rx="3" fill="#1a1a2e"/>
+          <circle cx="30" cy="24" r="5" fill="#ff758f" stroke="#1a1a2e" stroke-width="2"/>
+        </svg>
+        <span>しゃけおにぎり</span>
+        <span class="food-kcal">約175 kcal</span>
+      </div>
+      <div class="food-item">
+        <svg width="62" height="54" viewBox="0 0 70 60">
+          <path d="M12,32 Q28,12 50,22 Q58,26 60,32 Q58,38 50,42 Q28,52 12,32 Z" fill="#e09f3e" stroke="#1a1a2e" stroke-width="3"/>
+          <polygon points="14,32 4,20 6,44" fill="#e09f3e" stroke="#1a1a2e" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="48" cy="28" r="2.5" fill="#1a1a2e"/>
+          <path d="M26,24 Q30,32 26,40 M35,23 Q39,32 35,41" stroke="#9e5b16" stroke-width="2.2" fill="none"/>
+        </svg>
+        <span>たい焼き</span>
+        <span class="food-kcal">約220 kcal</span>
+      </div>
+      <div class="food-item">
+        <svg width="46" height="54" viewBox="0 0 50 60">
+          <rect x="13" y="16" width="24" height="36" rx="6" fill="#ffffff" stroke="#1a1a2e" stroke-width="3"/>
+          <rect x="17" y="8" width="16" height="8" rx="2" fill="#4cc9f0" stroke="#1a1a2e" stroke-width="3"/>
+          <rect x="13" y="28" width="24" height="14" fill="#72ddf7" stroke="#1a1a2e" stroke-width="2"/>
+          <text x="25" y="38" text-anchor="middle" font-size="8" font-weight="900" fill="#1a1a2e">YOGURT</text>
+        </svg>
+        <span>飲むヨーグルト</span>
+        <span class="food-kcal">約145 kcal</span>
+      </div>
+      <div class="mogu-bubble">
+        朝食 合計カロリー：約 540 kcal<br>
+        <span style="font-size:11px; color:#555;">（この日の走行合計消費：1,196 kcal）</span>
+      </div>
+    </div>`;
+
+  // おやつ（明太フランス）SVG
+  const MENTAIKO_HTML = `
+    <div class="breakfast-anim">
+      <div class="food-item">
+        <svg width="96" height="48" viewBox="0 0 110 52">
+          <rect x="6" y="12" width="98" height="28" rx="14" fill="#f4a261" stroke="#1a1a2e" stroke-width="3"/>
+          <path d="M22,18 Q55,28 88,18" fill="none" stroke="#ff595e" stroke-width="6" stroke-linecap="round"/>
+          <path d="M26,14 L34,24 M52,14 L60,24 M78,14 L86,24" stroke="#9e5b16" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>お店で焼いた 大きなメェ〜ンたいフランス</span>
+        <span class="food-kcal">約330 kcal</span>
+      </div>
+      <div class="mogu-bubble">おやつ補給：約 330 kcal 🔥</div>
+    </div>`;
+
+  // 昼食（ウニ丼＆アイス：4枚目の画像枠）
+  const UNI_HTML = `
+    <div class="photo-frame" style="margin-top:12px;">
+      <img src="mamachari_4.jpg" alt="大島観光センター「丼とカフェ はちよん」ウニ丼セット＋アイスクリーム（4枚目の画像）"
+           onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');">
+      <div class="photo-placeholder">
+        <div>🍚🍦 4枚目の画像（はちよん ウニ丼セット＋アイスクリーム）</div>
+        <small>同じフォルダに「mamachari_4.jpg」を配置すると自動表示されます</small>
+      </div>
+      <div class="photo-caption">
+        <span>🍽️ 丼とカフェ はちよん：ウニ丼セット＋食後のアイスクリーム（計3,100円）</span>
+        <span>Photo 4</span>
+      </div>
+    </div>`;
+
+  // 往復カードを描画
+  const container = document.getElementById("rounds-container");
+  let cumKcal = 0;
+
+  ROUNDS.forEach((r) => {
+    const roundKcal = r.legs[0].kcal + r.legs[1].kcal;
+    let html = `<article class="round-card reveal" data-round="${r.round}">`;
+    html += `
+      <div class="round-header">
+        <div class="round-title">
+          <span class="round-num">${r.round}</span>
+          <span>第${r.round}往復目（No.${r.legs[0].no} &amp; No.${r.legs[1].no}）</span>
+        </div>
+        <div class="round-sum">この往復の消費：🔥 ${roundKcal} kcal</div>
+      </div>`;
+
+    r.legs.forEach((leg) => {
+      cumKcal += leg.kcal;
+      const dirClass = leg.toObatake ? "to-obatake" : "to-kosen";
+      const flipClass = leg.toObatake ? "" : "flip";
+      const initLeft = leg.toObatake ? "8%" : "92%";
+      const tired = leg.no >= 7;
+      const dirHtml = leg.toObatake
+        ? `<span class="tag-kosen">大島商船</span> → <span class="tag-obatake">大畠駅</span>`
+        : `<span class="tag-obatake">大畠駅</span> → <span class="tag-kosen">大島商船</span>`;
+
+      html += `
+        <div class="leg-block ${dirClass}" data-no="${leg.no}" data-dir="${leg.toObatake ? 'right' : 'left'}" data-cum-kcal="${cumKcal}" data-round="${r.round}">
+          <div class="leg-top">
+            <div class="leg-dir">
+              <span class="no-tag">No.${leg.no}</span>
+              ${dirHtml}
+            </div>
+            <div class="leg-metrics">
+              <span class="metric-pill time">⏱️ ${leg.dur}</span>
+              <span class="metric-pill kcal">🔥 ${leg.kcal} kcal</span>
+            </div>
+          </div>
+
+          <div class="track-stage">
+            <span class="point-label left">🏫 大島商船（商船橋）</span>
+            <span class="wind-tag">💨 ${leg.windShort}</span>
+            <span class="point-label right">🚉 大畠駅（木村駐輪場）</span>
+            ${BRIDGE_SVG}
+            <div class="rider-wrap ${flipClass}" style="left:${initLeft};">
+              ${createRiderSvg(tired)}
+            </div>
+          </div>
+
+          <div class="leg-meta">
+            <span>🕒 ${leg.start} → ${leg.goal}</span>
+            <span>🔋 ${leg.preKcal} → ${leg.postKcal} kcal</span>
+            <span>☀️ 開始：${leg.weatherStart} ／ 到着：${leg.weatherGoal}</span>
+          </div>`;
+
+      if (leg.memo) {
+        let extra = "";
+        if (leg.special === "breakfast") extra = BREAKFAST_HTML;
+        if (leg.special === "uni") extra = UNI_HTML;
+        if (leg.special === "mentaiko") extra = MENTAIKO_HTML;
+        html += `
+          <div class="event-box">
+            <span class="event-badge">${leg.badge}</span>
+            <p class="event-text">${leg.memo}</p>
+            ${extra}
+          </div>`;
+      }
+
+      html += `</div>`;
+    });
+
+    html += `</article>`;
+    container.insertAdjacentHTML("beforeend", html);
+  });
+
+  // スクロール出現アニメーション（IntersectionObserver）
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        entry.target.querySelectorAll(".bar-fill[data-width]").forEach(bar => {
+          bar.style.width = bar.dataset.width;
+        });
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
+
+  // スクロール連動：各トラックのママチャリ位置と右上HUDを更新
+  const legBlocks = Array.from(document.querySelectorAll(".leg-block"));
+  const hudRound = document.getElementById("hud-round");
+  const hudKcal = document.getElementById("hud-kcal");
+
+  function updateScrollAnimations() {
+    const vh = window.innerHeight;
+    let activeRound = 0;
+    let activeKcal = 0;
+
+    legBlocks.forEach(block => {
+      const rect = block.getBoundingClientRect();
+      const startY = vh * 0.85;
+      const endY = vh * 0.20;
+      const progress = Math.min(1, Math.max(0, (startY - rect.top) / (startY - endY)));
+
+      const rider = block.querySelector(".rider-wrap");
+      if (rider) {
+        const isRight = block.dataset.dir === "right";
+        const pct = isRight ? (8 + progress * 84) : (92 - progress * 84);
+        rider.style.left = pct.toFixed(2) + "%";
+      }
+
+      if (progress > 0.15) {
+        activeRound = Math.max(activeRound, Number(block.dataset.round));
+        activeKcal = Math.max(activeKcal, Number(block.dataset.cumKcal));
+      }
+    });
+
+    hudRound.textContent = String(activeRound);
+    hudKcal.textContent = activeKcal.toLocaleString();
+  }
+
+  let ticking = false;
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      window.requestAnimationFrame(() => {
+        updateScrollAnimations();
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener("resize", updateScrollAnimations);
+  updateScrollAnimations();
+</script>
+</body>
+</html>
