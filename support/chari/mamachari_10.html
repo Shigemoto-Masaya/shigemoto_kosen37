@@ -103,43 +103,6 @@
     box-shadow: 0 0 0 var(--ink);
   }
 
-  /* 右上固定：スクロール連動HUD */
-  .scroll-hud {
-    position: fixed;
-    top: 14px;
-    right: 14px;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 14px;
-    background-color: var(--white);
-    border: var(--border);
-    border-radius: 999px;
-    box-shadow: var(--shadow-sm);
-    font-size: 12px;
-    font-weight: 800;
-  }
-
-  .hud-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 2px solid var(--ink);
-  }
-
-  .hud-pill.round {
-    background-color: var(--kosen-bg);
-    color: var(--kosen-main);
-  }
-
-  .hud-pill.kcal {
-    background-color: #ffe3e3;
-    color: #b5172c;
-  }
-
   /* ヒーローセクション */
   .hero {
     position: relative;
@@ -1078,13 +1041,6 @@
       padding: 6px 12px;
       font-size: 12px;
     }
-    .scroll-hud {
-      top: 10px;
-      right: 10px;
-      padding: 5px 10px;
-      font-size: 11px;
-      gap: 6px;
-    }
     .hero {
       padding: 76px 14px 48px;
     }
@@ -1110,12 +1066,6 @@
 <a class="back-btn" href="https://shigemoto-masaya.github.io/shigemoto_kosen37/">
   <span>←</span> 重本研究室のページに戻る
 </a>
-
-<!-- 右上固定：スクロール連動HUD -->
-<div class="scroll-hud" aria-live="polite">
-  <span class="hud-pill round">🚲 <span id="hud-round">0</span>/5往復</span>
-  <span class="hud-pill kcal">🔥 <span id="hud-kcal">0</span> kcal</span>
-</div>
 
 <!-- ヒーローセクション -->
 <header class="hero">
@@ -1682,9 +1632,9 @@
           </div>
 
           <div class="track-stage">
-            <span class="point-label left">🏫 大島商船（商船橋）</span>
+            <span class="point-label left">🏫 大島商船</span>
             <span class="wind-tag">💨 ${leg.windShort}</span>
-            <span class="point-label right">🚉 大畠駅（木村駐輪場）</span>
+            <span class="point-label right">🚉 大畠駅</span>
             ${BRIDGE_SVG}
             <div class="rider-wrap ${flipClass}" style="left:${initLeft};">
               ${createRiderSvg(tired)}
@@ -1731,15 +1681,11 @@
 
   document.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
 
-  // スクロール連動：各トラックのママチャリ位置と右上HUDを更新
+  // スクロール連動：各トラックのママチャリ位置を更新
   const legBlocks = Array.from(document.querySelectorAll(".leg-block"));
-  const hudRound = document.getElementById("hud-round");
-  const hudKcal = document.getElementById("hud-kcal");
 
   function updateScrollAnimations() {
     const vh = window.innerHeight;
-    let activeRound = 0;
-    let activeKcal = 0;
 
     legBlocks.forEach(block => {
       const rect = block.getBoundingClientRect();
@@ -1753,15 +1699,7 @@
         const pct = isRight ? (8 + progress * 84) : (92 - progress * 84);
         rider.style.left = pct.toFixed(2) + "%";
       }
-
-      if (progress > 0.15) {
-        activeRound = Math.max(activeRound, Number(block.dataset.round));
-        activeKcal = Math.max(activeKcal, Number(block.dataset.cumKcal));
-      }
     });
-
-    hudRound.textContent = String(activeRound);
-    hudKcal.textContent = activeKcal.toLocaleString();
   }
 
   let ticking = false;
